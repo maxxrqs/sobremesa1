@@ -816,7 +816,7 @@ html body .bnav button.on *{color:#fff}
 body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 
 /* Points à travailler : cartes rangées */
-html body .wk{display:grid;gap:14px;margin:6px 0 18px}
+html body .wkpage .wk{display:grid;gap:14px;margin:6px 0 18px}
 html body .wkc{background:var(--card);border:2.5px solid var(--sk);border-radius:20px;box-shadow:var(--hs);padding:14px 14px 12px}
 html body .wkh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin:0 0 10px;color:var(--sk)}
 html body .wks{padding:10px 0;border-top:1.5px dashed var(--line)}
@@ -6408,7 +6408,7 @@ function adv(){if(ADVB)return;if(R.mode==="test"){qOut(()=>{T.i++;tnext()})}else
 function draw(){
   const q=R.q,t=R.mode==="test",sp=`<button class="spk" data-a="q" onclick="aud('q',R.q.sa||[R.q.say])" aria-label="Écouter ou arrêter">🔊</button>`;let b="";
   if(NXD[q.ty])b=NXD[q.ty](q,sp);
-  else if(q.ty==="build")b=`<h2>Traduis : <span class="w">${q.fr}</span></h2><div class="line" id="bl">${q.cur.map(i=>`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${q.toks[i]}</button>`).join("")}</div><div class="chips" id="bc">${q.toks.map((x,i)=>`<span class="sl" data-i="${i}">${q.cur.includes(i)?"":`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${x}</button>`}</span>`).join("")}</div><button class="btn" id="chk" onclick="chk()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
+  else if(q.ty==="build")b=`<h2>Traduis : <span class="w">${q.fr}</span></h2><div class="line" id="bl" translate="no">${q.cur.map(i=>`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${q.toks[i]}</button>`).join("")}</div><div class="chips" id="bc" translate="no">${q.toks.map((x,i)=>`<span class="sl" data-i="${i}">${q.cur.includes(i)?"":`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${x}</button>`}</span>`).join("")}</div><button class="btn" id="chk" onclick="chk()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
   else if(q.ty==="rep")b=`<h2>${tr("Écoute et répète :")} ${q.hide?`<button class="chip" onclick="repShow()">${tr("Voir le texte")}</button>`:`<span class="w">${q.es}</span>`}${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
   else if(q.ty==="speakF")b=`<h2>${tr("Dis en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
   else if(q.ty==="speakC")b=`<h2>${tr("Complète à voix haute :")} <span class="w" translate="no">${q.txt}</span></h2><p class="sub">${q.fr}</p><p class="sub" style="margin:0 0 8px">${tr("Dis la phrase entière.")}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
