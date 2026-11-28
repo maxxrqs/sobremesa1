@@ -5249,8 +5249,8 @@ const pqHard=w=>String(w[0]).trim().split(/\s+/).length>=3||String(w[0]).length>
 /* groupes de 3-4 nouveautés (3 si plusieurs éléments longs) */
 function chunkN(a,hard){const o=[];let i=0;while(i<a.length){const r=a.length-i,g=a.slice(i,i+4),h=hard?g.filter(hard).length>=2:false;const n=r<=4?r:r===5||r===6?3:r===7?4:h?3:4;o.push(a.slice(i,i+n));i+=n}return o}
 /* ---- prérequis : vocabulaire et temps réellement enseignés ---- */
-const PQ={};
-const pqToks=s=>nzI(String(s).replace(/\([^)]*\)/g," ").replace(/[\/|;]/g," ")).split(" ").filter(Boolean);
+const PQ={},PQSRC={};
+const PQTM=new Map(),pqToks=s=>{const k=String(s);let r=PQTM.get(k);if(r===undefined){r=nzI(k.replace(/\([^)]*\)/g," ").replace(/[\/|;]/g," ")).split(" ").filter(Boolean);if(PQTM.size>60000)PQTM.clear();PQTM.set(k,r)}return r.slice()};/* mémorisé : fonction pure */
 const PQEN=/(me|te|se|lo|la|le|nos|os|los|las|les|melo|mela|selo|sela|selos|selas|telo|lle|lles|che|vos|no|na)$/;
 function pqTenseHint(l,raw){/* temps devinés par la terminaison, pour les verbes absents des tableaux de conjugaison */
   const w=raw.toLowerCase();
@@ -5262,11 +5262,16 @@ function pqData(F0){
   const RT_=ru=>F0?(ru.ts??ru.t)+" "+(ru.r0??ru.r):ru.t+" "+ru.r,WF_=w=>F0&&w.f!=null?w.f:w[1];
   const E={},TR={},plans={},put=(t,r)=>{if(E[t]==null||E[t]>r)E[t]=r};
   const lad=TLAD[l]||[];(lad[0]||[]).forEach(k=>TR[k]=0);
-  for(let L=1;L<=5;L++){const pc=planCore(L);plans[L]=pc;pc.flat.forEach((st,i)=>{const r=L*1000+i;st.rk=r;if(!st.nw)return;
+  /* contenu des étapes (mots, règles, expressions, temps) : identique quelle que soit la variante (interface, fr0) ; relevé une fois au premier planCore,
+     puis réutilisé par la variante fr0, qui n'a besoin que de ce contenu (ses plans, jamais lus, restent calculables à la demande, à l'identique) */
+  const k0=l+"|"+LP.length+"|"+ALL.length+"|"+XP.length,src=PQSRC[k0],rec=src?null:[];
+  const steps=L=>{if(src&&F0)return src[L];const pc=planCore(L);plans[L]=pc;pc.flat.forEach((st,i)=>{st.rk=L*1000+i});const a=pc.flat.map(st=>({nw:st.nw,ws:st.ws,ru:st.ru,xi:st.xi,tn:st.tn}));if(rec)rec[L]=a;return a};
+  for(let L=1;L<=5;L++){steps(L).forEach((st,i)=>{const r=L*1000+i;if(!st.nw)return;
     (st.ws||[]).forEach(w=>pqToks(w[0]).forEach(t=>put(t,r)));
     (st.ru||[]).forEach(ru=>{const ex=new Set(ru.e.flatMap(e=>pqToks(e[0])));pqToks(RT_(ru)).forEach(t=>{if(ex.has(t)&&t.length>=2)put(t,r)})});(st.xi||[]).forEach(x=>pqToks(x.e).forEach(t=>put(t,r)));
     (st.tn||[]).forEach(k=>{if(TR[k]==null)TR[k]=r});
     (st.ru||[]).forEach(ru=>PCMR.forEach((re,ci)=>{if(TR["cmp"+ci]==null&&re.test(RT_(ru))&&/particip|haber|haver|he |había|havia/i.test(RT_(ru)))TR["cmp"+ci]=r}))})}
+  if(rec)PQSRC[k0]=rec;
   /* temps jamais introduits (hors échelle) : jamais exigés */
   const V={};for(const vk of Object.keys(VD[l]||{})){const d=VD[l][vk];for(const t of vlist(l,d)){if(t.c)continue;let rr;try{rr=vrows(l,d,t)}catch(e){continue}
     const kk=t.imv?"imv":t.k;(rr.F||[]).concat(rr.alt||[]).forEach(f=>pqToks(f).forEach(x=>{const o=V[x]=V[x]||{};(o[vk]=o[vk]||new Set()).add(kk)}))}}
@@ -5276,13 +5281,18 @@ function pqData(F0){
   const XR=XP.map(x=>[x,er([x.e])]);
   const FRL=new Set();[...ALL,...LP].forEach(w=>pqToks(WF_(w)).forEach(t=>{if(t.length>=4)FRL.add(t)}));XP.forEach(x=>pqToks(F0&&x.m0!=null?x.m0:x.m).forEach(t=>{if(t.length>=4)FRL.add(t)}));PH.forEach(x=>pqToks(WF_(x)).forEach(t=>{if(t.length>=4)FRL.add(t)}));
   const FRB={};FRL.forEach(f=>{(FRB[f.slice(0,3)]=FRB[f.slice(0,3)]||[]).push(f)});
-  return PQ[key]={E,TR,V,B,plans,l,WR,XR,FRB,mem:new Map()};
+  const pdo={E,TR,V,B,plans,l,WR,XR,FRB,mem:new Map()};
+  if(src&&F0){let lz=null;Object.defineProperty(pdo,"plans",{enumerable:true,configurable:true,get(){if(!lz){lz={};for(let L=1;L<=5;L++){const pc=planCore(L);pc.flat.forEach((st,i)=>{st.rk=L*1000+i});lz[L]=pc}}return lz}})}
+  return PQ[key]=pdo;
 }
 /* contractions (préposition + article) : connues quand leurs deux éléments le sont */
 const PCTR={es:{al:"a el",del:"de el"},va:{al:"a el",als:"a els",del:"de el",dels:"de els",pel:"per el",pels:"per els"},ca:{al:"a el",als:"a els",del:"de el",dels:"de els",pel:"per el",pels:"per els"},
  gl:{co:"con o",coa:"con a",cos:"con os",coas:"con as",nun:"en un",nunha:"en unha",nuns:"en uns",nunhas:"en unhas",no:"en o",na:"en a",nos:"en os",nas:"en as",do:"de o",da:"de a",dos:"de os",das:"de as",ao:"a o",aos:"a os",polo:"por o",pola:"por a",dun:"de un",dunha:"de unha"}};
+/* pqFuzzy ne dépend que de pd (figé après sa construction) et du mot : résultat mémorisé par pd */
 function pqFuzzy(pd,t){
-  if(pd.E[t]!=null)return pd.E[t];let best=Infinity;
+  if(pd.E[t]!=null)return pd.E[t];const fz=pd.fz||(pd.fz=new Map());let m0=fz.get(t);if(m0===undefined){m0=pqFuzzy0(pd,t);fz.set(t,m0)}return m0}
+function pqFuzzy0(pd,t){
+  let best=Infinity;
   const tryk=k=>{const r=pd.E[k];if(r!=null&&r<best)best=r};
   const ct=(PCTR[pd.l]||{})[t];if(ct){const rs=ct.split(" ").map(x=>pd.E[x]!=null?pd.E[x]:Infinity);if(Math.max(...rs)<best)best=Math.max(...rs)}
   /* genre et nombre : otra → otro, aquestes → aquest, dues → dos */
@@ -5330,8 +5340,8 @@ function pqRank(txt,fr,F0){
       if(ci>=0&&(/^(haber|haver|habiendo|havent)/.test(tt)||PPART[l].test(nx))){r=Math.max(r===Infinity?0:r,tr0("cmp"+ci));if(ci===3)r=Math.max(r,tr0("sp"))}}
     if(r===Infinity&&t.length<=2)r=pd.E[t]!=null?pd.E[t]:Infinity;
     /* mot transparent (même mot dans la traduction française) : compris sans leçon, mais son temps éventuel reste exigé */
-    if(r>0&&t.length>=3&&!v){let c=false;for(const f of FR){if(f===t||(t.length>=4&&f.length>=4&&lev(t,f)<=(t.length>=6?2:1))){c=true;break}}
-      if(!c&&t.length>=4)for(const f of pd.FRB[t.slice(0,3)]||[]){if(f===t||(t.length>=6&&lev(t,f)<=Math.min(2,Math.floor(t.length/4)))){c=true;break}}
+    if(r>0&&t.length>=3&&!v){let c=false;for(const f of FR){if(f===t||(t.length>=4&&f.length>=4&&Math.abs(t.length-f.length)<=(t.length>=6?2:1)&&lev(t,f)<=(t.length>=6?2:1))){c=true;break}}
+      if(!c&&t.length>=4){const tb=pd.tb||(pd.tb=new Map());let cb=tb.get(t);if(cb===undefined){cb=false;for(const f of pd.FRB[t.slice(0,3)]||[]){if(f===t||(t.length>=6&&Math.abs(t.length-f.length)<=Math.min(2,Math.floor(t.length/4))&&lev(t,f)<=Math.min(2,Math.floor(t.length/4)))){cb=true;break}}tb.set(t,cb)}c=cb}
       if(c){const h=pqTenseHint(l,w0);r=Math.min(r,h?tr0(h):0)}}
     nt++;tkl.push([t,r]);if(r===Infinity)bad.push(t);else if(r>rk2)rk2=r;if(r>rk)rk=r})});
   const o={r:rk,bad,rk2,nt,tk:tkl};pd.mem.set(key,o);return o}
@@ -6572,7 +6582,7 @@ function fin(good,sol,key,msg){
   fxOk(s>0);const hd=full?"¡Muy bien!":half?tr("Presque !"):"Pas tout à fait.",mm=msg?(half?msg+" · ":" · "+msg):"";
   document.getElementById("fb").innerHTML=`<div class="fb fbm ${full?"ok":half?"pt":"ko"}">${mas(full?"bravo":half?"content":"triste",76)}<div><span>${hd}</span> ${half?mm+sol:sol+(full?mm:"")}${tp?`<small class="tip">💡 <b>${gl("Bon à savoir")}</b> · ${gl(tp[2])}</small>`:""}${xpHtml(X)}</div></div>${full&&!tp&&!X?"":`<button class="btn" onclick="adv()">Continuer</button>`}`;
   const c=document.getElementById("chk");if(c)c.remove();
-  /*N8 : retour et « Continuer » toujours visibles sur petit écran*/try{const f=document.getElementById("fb");if(f&&f.getBoundingClientRect().bottom>innerHeight)requestAnimationFrame(()=>f.scrollIntoView({block:"end",behavior:"smooth"}))}catch(x){}
+  /*N8 : retour et « Continuer » toujours visibles sur petit écran ; sur téléphone, si la carte ne tient pas, elle défile à l'intérieur (qsc) et l'écran reste entier*/try{const f=document.getElementById("fb"),qc=f&&f.closest(".q");if(f&&qc&&qc.getBoundingClientRect().bottom>innerHeight-40&&matchMedia("(max-width:600px)").matches)qc.classList.add("qsc");if(f&&qc&&!qc.classList.contains("qsc")&&window.ResizeObserver&&matchMedia("(max-width:600px)").matches){const ro=new ResizeObserver(()=>{if(!qc.isConnected){ro.disconnect();return}if(qc.getBoundingClientRect().bottom>innerHeight){ro.disconnect();qc.classList.add("qsc");requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}))}});ro.observe(f);setTimeout(()=>ro.disconnect(),8000)}/* la correction grandit encore (bulle ajoutée après coup) : même bascule *//* marge de 40 px : la bulle « On la reverra » peut encore s'ajouter ; sans débordement, qsc ne change pas la carte */const lim=qc&&qc.classList.contains("qsc")?Math.min(innerHeight,qc.getBoundingClientRect().bottom):innerHeight;if(qc&&qc.classList.contains("qsc"))requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}));else if(f&&f.getBoundingClientRect().bottom>lim+1)requestAnimationFrame(()=>f.scrollIntoView({block:"end",behavior:"smooth"}))}catch(x){}
   if(!full)try{erRec(sol,msg,tp)}catch(e){}
   const oral=EOT.includes(q.ty);if(full||oral){const t0=Date.now(),dl=tp?7000:X?5000:!full?4500:msg?2800:1600,w=()=>{if(R.q!==q||!R.done||!document.querySelector(".fbm")||R.xpo)return;const el=Date.now()-t0;if(el<dl||(AU.id&&el<10000)){setTimeout(w,150);return}adv()};setTimeout(w,dl)}
 }
@@ -9226,7 +9236,8 @@ function xkFind(q,sol,ua,err){const L=lv(),T=x=>EV.raw(String(x||"")).split(" ")
 function xkH(k){return `<b translate="no">${esc(k.t)}</b> — ${esc(gl(k.x))}${xpEx(k.ea,gl(k.fa))}${xpEx(k.eb,gl(k.fb))}`}
 /*XPL-END*/
 const sf=n=>Number.isInteger(n)?String(n):String(n).replace(".",",");
-const nzI=x=>String(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
+/* fonction pure, appelée des dizaines de milliers de fois au calcul du parcours : résultats mémorisés (même sortie, sans recalcul) */
+const NZM=new Map(),nzI=x=>{const k=String(x);let r=NZM.get(k);if(r===undefined){r=k.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();if(NZM.size>60000)NZM.clear();NZM.set(k,r)}return r};
 const XIT={};
 function scT(s){const x=(XIT[UI]||{})[lg()+":"+s.id];return x?{t:x.t,c:x.c}:{t:gl(s.ti),c:gl(s.cx)}}
 const IMMC={};let IM=null,IMV=[];
@@ -10982,6 +10993,16 @@ function rpUI(){if(!window.SOB_PUSH)return "";
 /* écrans larges mais peu hauts (portables 768–860 px) : la leçon tient aussi sur une page */
 @media (min-width:601px) and (max-height:860px){html body #app:has(>.q)>.lm{zoom:.6;min-height:0}html body #app:has(>.q)>.lm .mlb{zoom:1.5}html body #fb .fbm>.mas{width:56px!important}}
 @media (min-width:601px) and (max-height:780px){html body #app:has(>.q){padding-top:10px}html body #app:has(>.q)>.lm{zoom:.5}html body #app:has(>.q)>.lm .mlb{zoom:1.7}}
+/* téléphones, après la réponse, quand la carte (question + correction) ne tient pas dans l'écran (classe qsc posée par fin()) :
+   l'écran de leçon tient exactement dans l'écran ; en-tête, barre et compagnon restent en place, la carte défile à l'intérieur et « Continuer » reste visible en bas.
+   Quand tout tient, rien ne change. */
+@media (max-width:600px){
+ html body #app:has(>.q.qsc){display:flex;flex-direction:column;box-sizing:border-box;padding-bottom:12px;height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+ html body #app:has(>.q.qsc)>*{flex:none}
+ html body #app>.q.qsc{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:10px}
+ html body #app>.q.qsc:has(.smRv){padding-top:46px}html body #app>.q.qsc .smRv{top:7px}/* le tampon « à revoir » reste entier dans la carte qui défile, dans l'espace réservé au-dessus du titre */
+ html body:has(#app>.q.qsc){padding-bottom:0}
+}
 /* une fois la réponse donnée, « Je ne sais pas » ne fait plus rien (tidk ignore R.done) : on le retire comme « Vérifier », la correction remonte d'autant */
 html body .q:has(#fb .fbm) .btn[onclick="tidk()"]{display:none}
 /*N8-END*/</style>
