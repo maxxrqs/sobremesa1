@@ -273,6 +273,9 @@ html body .mpick{border-radius:12px;border:1.5px solid var(--line);background:va
 html body .stats .sel{border-radius:10px}
 html body .chip.ico{border-radius:12px;width:40px;height:40px;font-size:18px;background:var(--card)}
 html body .mn,html body #mp{border-radius:14px;border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(27,42,74,.18)}
+/* menus déroulants : jamais cachés sous la barre du bas, défilent eux-mêmes si l'écran est court */
+html body .mn,html body #mp{max-height:calc(100vh - 176px);max-height:calc(100dvh - 176px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html body .mnr>span:first-child{flex:1 1 auto;min-width:0}html body .mnr>.sel,html body .mnr>span+span{flex:none}html body header .mn select.sel{max-width:none}/* le menu est dans l'en-tête : la largeur réduite des sélecteurs de l'en-tête coupait « English » */
 html body .mhint{border-radius:12px}
 html body .mpo{border-radius:12px;border:1.5px solid var(--line);border-bottom-width:1.5px}
 html body .mpo.on{border-color:var(--az);background:var(--card)}
@@ -859,9 +862,9 @@ html body .lmhi b{font-size:20px;font-weight:800;line-height:1.2}
 html body .lmhi small{font-size:13px;font-weight:700;opacity:.75}
 @keyframes lmHi{0%{opacity:0;transform:translateY(14px) scale(.9)}3%{opacity:1;transform:translateY(-3px) scale(1.04)}5%,17%{opacity:1;transform:none}20%,100%{opacity:0;transform:translateY(-12px) scale(.96)}}
 @keyframes lmIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-html body .lmm{position:relative;height:150px;max-width:480px;width:100%;margin:0 auto}
-html body .lmmas{touch-action:pan-y;user-select:none;-webkit-user-select:none;position:absolute;right:16px;bottom:-34px;width:190px;height:190px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;animation:lmFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
-html body .lmmas svg{width:100%;height:100%}
+html body .lmm{position:relative;height:172px;max-width:480px;width:100%;margin:0 auto}
+html body .lmmas{touch-action:pan-y;user-select:none;-webkit-user-select:none;position:absolute;right:16px;bottom:-4px;width:190px;height:190px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;animation:lmFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+html body .lmmas svg{width:100%;height:100%}html body .lmmas .mas{display:block;width:100%!important;height:100%}
 html body .lmmas.hop{animation:lmHop .55s cubic-bezier(.34,1.56,.64,1),lmFloat 3.2s ease-in-out .55s infinite}
 @keyframes lmFloat{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-3deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-4px) rotate(3deg)}}
 @keyframes lmHop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-26px) scale(1.06,.94)}70%{transform:translateY(0) scale(.96,1.05)}100%{transform:none}}
@@ -875,7 +878,7 @@ html body .lmcta:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--
 html body .lmfree{margin:-4px auto 0;font:600 12px Nunito,sans-serif;color:var(--azk);opacity:.7;text-align:center;letter-spacing:.2px}
 html body .lmlk{font:800 16px "Baloo 2",sans-serif;color:var(--azk);background:none;border:0;padding:8px;cursor:pointer}
 @keyframes lmUp{from{transform:translateY(100%)}to{transform:none}}
-@media (max-height:620px){html body .lmm{height:110px}html body .lmmas{width:150px;height:150px}}
+@media (max-height:620px){html body .lmm{height:132px}html body .lmmas{width:150px;height:150px}}
 @media (prefers-reduced-motion:reduce){html body .lmlogo,html body .lmsub,html body .lmhi,html body .lmf,html body .lmmas{animation:none!important}html body .lmhi span{animation:none;opacity:0}html body .lmhi span:first-child{opacity:1;transform:none}}
 </style>
 <style id="sm-sthome">
@@ -891,7 +894,7 @@ html[data-scr="home"] .stats .sel{max-width:118px}
 .sthero>small{max-width:58%;font-size:15px;font-weight:600;color:#fff;opacity:.95}
 .sthero .stgo{margin-top:10px;height:48px;padding:0 22px;border-radius:16px;border:2.5px solid var(--sk);background:var(--card);color:var(--sk);box-shadow:var(--hs2);font:800 17px "Baloo 2",system-ui,sans-serif;cursor:pointer}
 .sthero .stgo:active{transform:translate(2px,2px);box-shadow:none}
-.sthero .stmas{position:absolute;right:-10px;top:-30px;width:150px;height:150px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(8deg)}
+.sthero .stmas{position:absolute;right:-4px;top:-21px;width:150px;height:150px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(8deg)}
 .sthero .stmas .mas{width:150px!important}
 .sthero .stmas.tk .mas{animation:mTick .9s cubic-bezier(.3,.7,.4,1);transform-origin:50% 90%}
 @keyframes mTick{0%{transform:none}8%{transform:scale(1.06,.92)}16%{transform:rotate(-11deg) scale(1.02,.98)}26%{transform:rotate(10deg)}36%{transform:rotate(-10deg)}46%{transform:rotate(9deg)}56%{transform:rotate(-7deg)}66%{transform:rotate(6deg)}76%{transform:rotate(-4deg)}86%{transform:rotate(2deg)}100%{transform:none}}
@@ -10944,10 +10947,12 @@ function rpUI(){if(!window.SOB_PUSH)return "";
 }
 @media (max-width:600px) and (max-height:760px){
  html body #app:has(>.q){padding-top:8px;padding-bottom:12px}
- html body:has(#app>.q){padding-bottom:0}
+ html body:has(#app>.q):not(:has(#app>.bnav)){padding-bottom:0}/* leçon seulement : les écrans avec la barre du bas gardent leur marge, sinon la fin du contenu passe dessous */
  html body #app:has(>.q)>header{margin-bottom:6px}
  html body #app:has(>.q)>.bar{margin-bottom:0}
  html body #app:has(>.q)>.lm{zoom:.5;min-height:0}
+ html body #app:has(>.q)>.lm .mlb{zoom:1.7}/* la bulle garde un texte lisible malgré le compagnon réduit de moitié */
+ html body #app:has(>.q)>.lm .mlb{top:2px}html body #app>.q .smRv{top:-9px}/* bulle et tampon « à revoir » ne se touchent pas */
  html body .q{padding:14px 14px 12px}
  html body .q h2{font-size:20px;line-height:1.22;margin:0 0 8px}
  html body .q .skl{margin:0 0 4px}
@@ -10957,8 +10962,14 @@ function rpUI(){if(!window.SOB_PUSH)return "";
  html body .q .btn{min-height:44px}
  html body #fb .fb{margin-top:8px;padding:9px 12px}
  html body #fb .fbm>svg{width:46px;height:46px}
+ html body #fb .fbm>.mas{width:46px!important}/* la mascotte est désormais dans un span.mas : même taille compacte que l'ancien svg */
  html body #fb>.btn{margin-top:8px}
 }
+/* écrans larges mais peu hauts (portables 768–860 px) : la leçon tient aussi sur une page */
+@media (min-width:601px) and (max-height:860px){html body #app:has(>.q)>.lm{zoom:.6;min-height:0}html body #app:has(>.q)>.lm .mlb{zoom:1.5}html body #fb .fbm>.mas{width:56px!important}}
+@media (min-width:601px) and (max-height:780px){html body #app:has(>.q){padding-top:10px}html body #app:has(>.q)>.lm{zoom:.5}html body #app:has(>.q)>.lm .mlb{zoom:1.7}}
+/* une fois la réponse donnée, « Je ne sais pas » ne fait plus rien (tidk ignore R.done) : on le retire comme « Vérifier », la correction remonte d'autant */
+html body .q:has(#fb .fbm) .btn[onclick="tidk()"]{display:none}
 /*N8-END*/</style>
 <style id="sm-why">
 /* chantier 3 : explication repliée sous « Pourquoi ? » dans la correction */
@@ -10996,7 +11007,7 @@ html body #fb .fbm.ko .smBub{display:inline-block;margin-top:6px;background:var(
 @keyframes smNo{0%,100%{transform:none}30%{transform:translateX(-6px)}65%{transform:translateX(4px)}}
 @keyframes smDim{to{opacity:.6}}
 /* D1 : barre de leçon vivante */
-.smBarW{position:relative;margin:0 0 6px}
+.smBarW{position:relative;margin:12px 0 6px}
 .smBarW>.bar{margin:0!important}
 .smBarW>.bar i{transition:none!important}
 .smHd{position:absolute;top:50%;width:34px;margin:-19px 0 0 -17px;pointer-events:none;z-index:2;line-height:0}
@@ -11005,9 +11016,11 @@ html body #fb .fbm.ko .smBub{display:inline-block;margin-top:6px;background:var(
 .smBarW.glow>.bar i{animation:smGlow .6s ease 2}
 @keyframes smGlow{50%{filter:brightness(1.45)}}
 /* B2 : barre en feu à partir de 5 bonnes réponses d'affilée */
-.smBarW>.bar i.smFire{background:linear-gradient(90deg,#E3A52E,#F57C1F,#E2342B,#F57C1F,#E3A52E)!important;background-size:200% 100%!important;animation:smFireMv .9s linear infinite}
-@keyframes smFireMv{to{background-position:200% 0}}
-@media (prefers-reduced-motion:reduce){.smFill,.smChk path,html body #fb .fbm.ok>.mas,html body .q .opt.ko.smKo,.smOut rect,.smHd.hop .mas,.smBarW.glow>.bar i,.smBarW>.bar i.smFire{animation:none!important}.smFill{transform:none}.smChk path,.smOut rect{stroke-dashoffset:0}}
+/* même dégradé qui défile, mais porté par un calque déplacé en transform (compositeur) au lieu de repeindre background-position à chaque image */
+html body .smBarW>.bar i.smFire{background:#F57C1F!important;overflow:hidden}
+.smBarW>.bar i.smFire::before{content:"";position:absolute;left:0;top:0;bottom:0;width:400%;border-radius:inherit;background:linear-gradient(90deg,#E3A52E,#F57C1F,#E2342B,#F57C1F,#E3A52E) 0 0/50% 100% repeat-x;animation:smFireMv .9s linear infinite;will-change:transform;pointer-events:none}
+@keyframes smFireMv{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media (prefers-reduced-motion:reduce){.smFill,.smChk path,html body #fb .fbm.ok>.mas,html body .q .opt.ko.smKo,.smOut rect,.smHd.hop .mas,.smBarW.glow>.bar i,.smBarW>.bar i.smFire::before{animation:none!important}.smFill{transform:none}.smChk path,.smOut rect{stroke-dashoffset:0}}
 </style>
 <script id="sm-anim-js">
 /* ===== Orchestrateur des animations et des sons (SMAO) =====
@@ -11063,22 +11076,24 @@ function burst(x,y,n,cols){if(RM()||SMAO.confRecent())return;/* une pluie de con
   for(let i=0;i<n;i++){const p=document.createElement("i");p.className="smPt";p.style.left=(x-4)+"px";p.style.top=(y-4)+"px";p.style.background=cols[i%cols.length];document.body.appendChild(p);
     const a=Math.PI*2*i/n+Math.random()*.4,r=45+Math.random()*35;
     try{p.animate([{transform:"translate(0,0) scale(.4)",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(1) rotate(${Math.random()*200}deg)`,opacity:1,offset:.7},{transform:`translate(${Math.cos(a)*r*1.1}px,${Math.sin(a)*r*1.1+18}px) scale(.6)`,opacity:0}],{duration:700+Math.random()*200,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>p.remove()}catch(e){p.remove()}}}
+/* tête de la mascotte : son centre va de 17px à (largeur − 17px), elle reste dans la barre aux deux extrémités */
+const hdL=p=>`calc(${p}% + ${17-p*.34}px)`;
 function lessonBar(){const lm=document.querySelector("#app .lm"),b=lm&&lm.previousElementSibling;return b&&b.classList.contains("bar")?b:null}
 /* D1 + B2 : barre enveloppée, tête de la mascotte au bout, départ depuis la position précédente */
 function barSetup(){
   if(!R||R.mode==="test")return;const b=lessonBar();if(!b||b.parentNode.classList.contains("smBarW"))return;
   const w=document.createElement("div");w.className="smBarW";b.parentNode.insertBefore(w,b);w.appendChild(b);
   const i=b.querySelector("i");const to=parseFloat(i.style.width)||0;if(R.n===0)BP=0;const from=Math.min(BP,to);
-  w.insertAdjacentHTML("beforeend",`<span class="smHd" style="left:${from}%">${mas(FXS>=5?"bravo":"content",34)}</span>`);
+  w.insertAdjacentHTML("beforeend",`<span class="smHd" style="left:${hdL(from)}">${mas(FXS>=5?"bravo":"content",34)}</span>`);
   i.classList.toggle("smFire",FXS>=5);barTo(from,to,false)}
 function barTo(from,to,hop){const w=document.querySelector(".smBarW");if(!w)return;const i=w.querySelector(".bar i"),hd=w.querySelector(".smHd");BP=to;
   BA.forEach(a=>{try{a.cancel()}catch(e){}});BA=[];/* une réponse rapide remplace l'animation précédente au lieu de s'y superposer */
-  i.style.width=to+"%";if(hd)hd.style.left=to+"%";
+  i.style.width=to+"%";if(hd)hd.style.left=hdL(to);
   if(RM()||from===to)return;
   const o={duration:520,easing:"cubic-bezier(.34,1.56,.64,1)"};
   try{BA.push(i.animate([{width:from+"%"},{width:to+"%"}],o));
     /* la tête se déplace par transform (composité, fluide sur mobile) */
-    if(hd){const dx=(from-to)/100*w.clientWidth;BA.push(hd.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],o))}}catch(e){}
+    if(hd){const dx=(from-to)/100*(w.clientWidth-34);BA.push(hd.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],o))}}catch(e){}
   if(hd&&hop){hd.classList.remove("hop");void hd.offsetWidth;hd.classList.add("hop")}}
 const d0=window.draw;
 if(typeof d0==="function")window.draw=function(){const r=d0.apply(this,arguments);try{barSetup();
@@ -11149,8 +11164,8 @@ html body #app .q.smRvQ{position:relative}
 /* E1 : pile de cartes (les exercices restants apparaissent derrière la carte) */
 html body #app .q.smDk1{box-shadow:var(--hs),0 10px 0 -6px var(--card),0 10px 0 -3.5px var(--sk,#1B2A4A)!important}
 html body #app .q.smDk2{box-shadow:var(--hs),0 10px 0 -6px var(--card),0 10px 0 -3.5px var(--sk,#1B2A4A),0 18px 0 -12px var(--card),0 18px 0 -9.5px var(--sk,#1B2A4A)!important}
-html body #app .q.qin.smIn{animation:smIn .42s cubic-bezier(.34,1.56,.64,1) both!important}
-@keyframes smIn{from{transform:translateY(12px) scale(.96);filter:brightness(.95)}to{transform:none;filter:none}}
+html body #app .q.qin.smIn{animation:smQIn .42s cubic-bezier(.34,1.56,.64,1) both!important}
+@keyframes smQIn{from{transform:translateY(12px) scale(.96);filter:brightness(.95)}to{transform:none;filter:none}}
 .smCl{position:fixed!important;margin:0!important;z-index:9970;pointer-events:none;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){html body .nxp .opt.ko,.smDf .smDx,.smDf .smDok,.smRv,.smRvN.bump,html body #app .q.qin.smIn{animation:none!important}.smDf .smDdel{animation:none;display:none}}
 </style>
@@ -11302,8 +11317,8 @@ html body .enb.smEnb.out{animation:none!important;opacity:1!important;transform:
 html body .pn.smNd>i{animation:smNd .7s cubic-bezier(.34,1.56,.64,1) both;position:relative}
 @keyframes smNd{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:none}}
 .smCrown{position:fixed;z-index:9984;pointer-events:none;font-size:26px;line-height:1;margin:-13px 0 0 -13px}
-html body .pn.smNx>i{animation:smGlow 1s ease-out 3}
-@keyframes smGlow{0%{box-shadow:0 0 0 0 rgba(227,165,46,.75)}100%{box-shadow:0 0 0 16px rgba(227,165,46,0)}}
+html body .pn.smNx>i{animation:smNxGlow 1s ease-out 3}
+@keyframes smNxGlow{0%{box-shadow:0 0 0 0 rgba(227,165,46,.75)}100%{box-shadow:0 0 0 16px rgba(227,165,46,0)}}
 /* E3 : la carte du nouveau chapitre se retourne (face cachée façon azulejo) */
 html body .chok.smFlip{animation:smFlip .9s cubic-bezier(.3,.7,.3,1) both;transform-style:preserve-3d;position:relative}
 html body .chok.smFlip::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-conic-gradient(from 45deg,var(--az,#17756A) 0 25%,var(--card,#fff) 0 50%) 0 0/28px 28px;border:inherit;animation:smFace .9s linear both}
