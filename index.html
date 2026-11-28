@@ -11158,7 +11158,7 @@ if(typeof f0==="function")window.fin=function(good){const q=R&&R.q;const r=f0.ap
     const k=document.querySelector(".q .opt.ko");if(k)k.classList.add("smKo");
     const o=document.querySelector(".q .opt.ok");if(o&&!o.querySelector(".smOut")){o.classList.add("smSol");o.insertAdjacentHTML("beforeend",`<svg class="smOut" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="98" height="38" rx="9" fill="none" stroke="var(--ok)" stroke-width="2.5" vector-effect="non-scaling-stroke" pathLength="100"/></svg>`)}
     /* la mascotte du bandeau fait la moue, puis se reprend (sauf si on a déjà quitté la question) */
-    if(fb&&q.key){const m=fb.querySelector(":scope>.mas");setTimeout(()=>{if(SMAO.ep!==ep||!fb.isConnected||!m)return;m.dataset.st="content";m.innerHTML=FX.svg(S.mas||"gecko","content",m.dataset.ax);const d=fb.querySelector(":scope>div");if(d&&!d.querySelector(".smBub"))d.insertAdjacentHTML("beforeend",`<br><span class="smBub">${tr("On la reverra en révision 💪")}</span>`)},1500)}
+    if(fb&&q.key){const m=fb.querySelector(":scope>.mas");setTimeout(()=>{if(SMAO.ep!==ep||!fb.isConnected||!m)return;m.dataset.st="content";m.innerHTML=FX.svg(S.mas||"gecko","content",m.dataset.ax);const d=fb.querySelector(":scope>div");if(d&&!d.querySelector(".smBub")){d.insertAdjacentHTML("beforeend",`<br><span class="smBub">${tr("On la reverra en révision 💪")}</span>`);/* carte qui défile déjà (qsc) : la bulle allonge la correction, on garde « Continuer » en vue */const qc=d.closest(".q.qsc");if(qc)requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:RM()?"auto":"smooth"}))}},1500)}
   }
   /* D1 : la barre avance tout de suite ; « ¡Vamos! » à mi-parcours (priorité 1) ; éclat à la fin */
   const to=Math.min(100,(R.n+1)*10);barTo(BP,to,true);if(to===50)SMAO.say(VAM[lg()]||VAM.es,1);
@@ -11342,7 +11342,7 @@ html body .pill.fl.smFl.smOff{filter:grayscale(1);opacity:.6}
 .smWk span.on{background:#E3A52E}
 .smWk span.now{animation:smDay .45s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes smDay{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
-.smBub{position:absolute;z-index:4;left:50%;top:-6px;transform:translateX(8px);max-width:200px;white-space:normal;background:var(--card);border:2px solid var(--sk,#1B2A4A);border-radius:14px;padding:4px 10px;font-weight:800;font-size:14px;line-height:1.25;box-shadow:3px 3px 0 var(--sk,#1B2A4A);color:var(--ink);text-align:left;animation:smPopIn .35s cubic-bezier(.34,1.56,.64,1) both}
+.wm .smBub{position:absolute;z-index:4;left:50%;top:-6px;transform:translateX(8px);max-width:200px;white-space:normal;background:var(--card);border:2px solid var(--sk,#1B2A4A);border-radius:14px;padding:4px 10px;font-weight:800;font-size:14px;line-height:1.25;box-shadow:3px 3px 0 var(--sk,#1B2A4A);color:var(--ink);text-align:left;animation:smPopIn .35s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes smPopIn{from{transform:translateX(8px) scale(.4);opacity:0}to{transform:translateX(8px);opacity:1}}
 .btn.smNudge{animation:smNudge .7s ease-in-out 3 alternate}
 /* la bulle « Encore une ? » reste affichée (la bulle de fin s'efface sinon au bout de quelques secondes) */
