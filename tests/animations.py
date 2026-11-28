@@ -26,7 +26,7 @@ with sync_playwright() as p:
     # ---------- présence ----------
     r=ev("""()=>{const css=(document.getElementById('sm-anim')||{}).textContent||'';const cls=['.smW','.smFill','.smChk','.smKo','.smSol','.smOut','.smBarW','.smHd','.hop','.glow','.smFire','.smPt','.smBub'];
         return {css:cls.filter(k=>!css.includes(k)),js:!!document.getElementById('sm-anim-js'),smao:['say','once','clean','confRecent','holdToasts','rm'].filter(k=>typeof SMAO[k]!=='function'),
-          draw:CH_(window.draw,/barSetup/),fin:CH_(window.fin,/SMAO\\.once/),end:/holdToasts/.test(String(window.end)),toasts:/unlOpen|hold/.test(String(window.toasts)),
+          draw:CH_(window.draw,/barSetup/),fin:CH_(window.fin,/SMAO\\.once/),end:CH_(window.end,/holdToasts/),toasts:/unlOpen|hold/.test(String(window.toasts)),
           play:/celEnd|fbAt/.test(String(FX.play)),conf:/lastConf/.test(String(FX.confetti)),tr:[tr("Plus que 2 !"),tr("Tu l'as retenu ! 💪"),tr("On la reverra en révision 💪")].every(Boolean)}}""")
     ck("présence : styles du lot 1, orchestrateur SMAO, enveloppes de draw, fin, end, toasts, sons et confettis",not r["css"] and r["js"] and not r["smao"] and r["draw"] and r["fin"] and r["end"] and r["toasts"] and r["play"] and r["conf"] and r["tr"],r)
     # ---------- barre et mascotte ----------

@@ -1,0 +1,76 @@
+# Animations, lot 3 (B3 précision, B4 pièces, D2 étape validée, D3 montée de niveau, D4 compétences, E2 entrée de leçon,
+# E3 nouveau chapitre, H1 flamme du jour, H2 objectif du jour) : présence, une seule fois, nettoyage, aucun effet sur les données,
+# mode « réduire les animations ». Usage : python3 tests/anim_lot3.py URL
+import sys
+from playwright.sync_api import sync_playwright
+BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8774/"
+R=[]
+def ck(n,c,i=""):R.append(bool(c));print("OK  " if c else "FAIL",n,"" if c else str(i)[:700],flush=True)
+H=r"""
+window.LES_=(lang)=>{S.lang=lang||'es';S.lvl=1;S.ob=0;PLC=null;build();XDIRTY=1;xens();S.sr={};S.sc={};S.cns={};S.pthAll=1;home();
+  const id=pathItems().find(x=>!x.test&&pathPlan().map[x.id].nw&&pathPlan().map[x.id].ws).id;pstart(id);if(DISC)discGo();return id};
+window.W_=ms=>new Promise(r=>setTimeout(r,ms||30));
+/* fin de leçon simulée : ok bonnes réponses, première leçon du jour ou non, objectif du jour à x XP avant */
+window.END_=(ok,first,dx)=>{const id=LES_();R.ok=ok;R.xp=ok*3;R.n=10;R.rec=[];R.miss=[];S.pth={};S.pa={};
+  const y=new Date(Date.now()-864e5).toDateString();S.last=first?y:new Date().toDateString();S.streak=4;S.goal=100;S.dx={d:dayK(),x:dx};
+  const st={co:S.co||0,xp:S.xp||0,pth:JSON.stringify(S.pth)};end();return {id,st}};
+0;
+"""
+def run(rm):
+  with sync_playwright() as p:
+    b=p.chromium.launch();c=b.new_context(service_workers="block",reduced_motion="reduce" if rm else "no-preference",viewport={"width":390,"height":800});pg=c.new_page()
+    errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+    pg.goto(BASE+"index.html");pg.wait_for_timeout(2500);ev=pg.evaluate;ev(H);T=" (réduit)" if rm else ""
+    if not rm:
+      r=ev("""()=>({css:!!document.getElementById('sm-anim3'),js:!!document.getElementById('sm-anim3-js'),w:['end','home','pstart','tend','prog'].every(k=>window[k]&&window[k]._sm0),lv:typeof SMAO.lvUp})""")
+      ck("présence : styles, script et enveloppes du lot 3",r["css"] and r["js"] and r["w"] and r["lv"]=="function",r)
+    # ---------- fin de leçon, première du jour, objectif presque atteint ----------
+    r=ev("""async()=>{const o=END_(8,true,40);const box=document.querySelector('#app .q.end.win');const t0={
+        rg:!!box.querySelector('.smSc .smRg'),co:box.querySelectorAll('.pill.smCo').length,go:box.querySelectorAll('.pill.smGo').length,wk:box.querySelectorAll('.smWk span').length,now:box.querySelectorAll('.smWk span.now').length,ro:!!box.querySelector('.pill.fl .smRo'),
+        dco:(S.co||0)-o.st.co,validated:(S.pth||{})[pthK(o.id)]};
+        await W_(4200);const cb=box.querySelector('.pill.smCo b');return Object.assign(t0,{coinTxt:cb?cb.textContent:'',flying:document.querySelectorAll('.smCoin').length,bub:box.querySelectorAll('.smBub,.enb.smEnb').length,bubT:(box.querySelector('.smBub,.enb.smEnb')||{}).textContent||'',nudge:box.querySelectorAll('.btn.smNudge').length,
+          rgOff:+box.querySelector('.smRg .v').getAttribute('stroke-dashoffset'),rgL:+box.querySelector('.smRg .v').getAttribute('stroke-dasharray'),goTxt:box.querySelector('.pill.smGo b').textContent,streak:curStreak(),fl:box.querySelector('.pill.fl').textContent.replace(/\\s+/g,' ')})}""")
+    ck("B3"+T+" : anneau de précision autour du score, rempli à 80 %",r["rg"] and abs(r["rgOff"]-r["rgL"]*0.2)<1,r)
+    ck("B4"+T+" : pastille des pièces gagnées, compteur juste à la fin, aucune pièce restée à l'écran",r["co"]==1 and r["coinTxt"]==str(r["dco"]) and r["dco"]>0 and r["flying"]==0,r)
+    ck("H1"+T+" : première leçon du jour, rangée de la semaine avec aujourd'hui coché, série 4 → 5",r["wk"]==7 and r["now"]==1 and r["streak"]==5 and ("5" in r["fl"]) and (r["ro"]!=rm),r)
+    ck("H2"+T+" : objectif du jour proche, pastille 64/100, bulle « Encore une ? », bouton « Encore une série » mis en avant"+(" (sans mouvement)" if rm else ""),r["go"]==1 and r["goTxt"]=="64/100" and r["bub"]==1 and "36" in r["bubT"] and (r["nudge"]==(0 if rm else 1)),r)
+    # ---------- deuxième leçon du jour, objectif atteint ----------
+    r=ev("""async()=>{END_(9,false,90);const box=document.querySelector('#app .q.end.win');await W_(3200);return {wk:box.querySelectorAll('.smWk').length,ro:!!box.querySelector('.smRo'),go:(b=>b?(b.querySelector('svg,.ic')?'✓':b.textContent):'')(box.querySelector('.pill.smGo b')),bub:box.querySelectorAll('.smBub,.enb.smEnb').length}}""")
+    ck("H1/H2"+T+" : deuxième leçon du jour, pas de flamme qui s'allume ; objectif atteint, ✓ sans bulle",r["wk"]==0 and not r["ro"] and r["go"]=="✓" and r["bub"]==0,r)
+    r=ev("""async()=>{END_(5,false,10);const box=document.querySelector('#app .q.end');await W_(300);return {go:box.querySelectorAll('.pill.smGo').length,co:box.querySelectorAll('.pill.smCo').length}}""")
+    ck("H2"+T+" : objectif encore loin, pas de pastille d'objectif",r["go"]==0,r)
+    # ---------- toucher pour passer ----------
+    if not rm:
+      r=ev("""async()=>{END_(7,true,0);const box=document.querySelector('#app .q.end.win');await W_(120);box.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(30);
+          return {cu:[...box.querySelectorAll('.cu')].map(e=>e.textContent+'/'+e.dataset.to)}}""")
+      ck("B3 : toucher l'écran de fin affiche tout de suite les valeurs finales",all(x.split('/')[0]==x.split('/')[1] for x in r["cu"]),r)
+    # ---------- D2 : retour au parcours après une étape validée ----------
+    r=ev("""async()=>{const o=END_(8,false,0);home();await W_(700);const nd=[...document.querySelectorAll('#app .pn.done')].find(e=>(e.getAttribute('onclick')||'').includes("pstart('"+o.id+"')"));
+        const t={nd:!!nd,smNd:nd?nd.classList.contains('smNd'):false,crown:document.querySelectorAll('.smCrown').length};await W_(2000);
+        t.crown2=document.querySelectorAll('.smCrown').length;t.nx=document.querySelectorAll('#app .pn.cur.smNx').length;home();await W_(800);t.again=document.querySelectorAll('#app .pn.smNd').length;return t}""")
+    ck("D2"+T+" : l'étape validée s'anime au retour sur le parcours"+("" if rm else ", couronne puis retrait, étape suivante qui s'éveille")+", une seule fois",r["nd"] and r["again"]==0 and r["crown2"]==0 and (r["smNd"]==(not rm)) and (r["crown"]==(0 if rm else 1)) and (r["nx"]==(0 if rm else 1)),r)
+    r=ev("""async()=>{END_(5,false,0);home();await W_(700);return document.querySelectorAll('#app .pn.smNd,.smCrown').length}""")
+    ck("D2"+T+" : étape non validée (5/10), aucune animation au retour",r==0,r)
+    # ---------- E3 : carte du chapitre ----------
+    r=ev("""async()=>{const ph=window.pathHtml;window.pathHtml=()=>'<div class="chok"><div><b>Chapitre 1 terminé !</b><button class="stgo" onclick="chSeen(\\'t:1\\')">ok</button></div></div>';
+        try{home();await W_(50);const a=!!document.querySelector('#app .chok.smFlip');home();await W_(50);const b=!!document.querySelector('#app .chok.smFlip');return {a,b}}finally{window.pathHtml=ph;home()}}""")
+    ck("E3"+T+" : la carte « Chapitre terminé » se retourne une seule fois"+(" (pas en mode réduit)" if rm else ""),r["a"]==(not rm) and not r["b"],r)
+    # ---------- E2 : entrée dans une leçon ----------
+    r=ev("""async()=>{LES_();home();await W_(100);const go=document.querySelector('#app .stgo');if(!go)return 'pas de bouton';go.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));go.click();await W_(80);
+        const o=document.querySelector('.smEn');const t={ov:!!o,words:o?o.querySelectorAll('b span').length:0,lesson:!!document.querySelector('#app .q')&&R.mode!=='test'};await W_(2800);t.after=document.querySelectorAll('.smEn').length;
+        home();await W_(100);const g2=document.querySelector('#app .stgo');g2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));g2.click();await W_(80);const o2=document.querySelector('.smEn');if(o2)o2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(450);t.skip=document.querySelectorAll('.smEn').length;
+        home();await W_(100);pstart(pathItems().find(x=>!x.test).id);await W_(80);t.direct=document.querySelectorAll('.smEn').length;await W_(100);return t}""")
+    ck("E2"+T+" : toucher « C'est parti ! » ouvre l'entrée de leçon"+(" (pas en mode réduit)" if rm else " (titre mot par mot), la leçon est prête dessous, l'écran s'efface seul ou au toucher"),isinstance(r,dict) and r["lesson"] and r["after"]==0 and r["skip"]==0 and r["direct"]==0 and (r["ov"]==(not rm)) and (rm or r["words"]>=1),r)
+    # ---------- D3 : montée de niveau ----------
+    r=ev("""async()=>{SMAO.lvUp(2);await W_(100);const o=document.querySelector('.smLv');const t={ov:!!o,bd:o?o.querySelector('.bd').textContent:''};SMAO.lvUp(2);t.one=document.querySelectorAll('.smLv').length;if(o)o.click();await W_(450);t.after=document.querySelectorAll('.smLv').length;return t}""")
+    ck("D3"+T+" : écran « Nouveau niveau ! » avec le badge, une seule fois, fermé au toucher"+(" (pas en mode réduit)" if rm else ""),(r["ov"]==(not rm)) and r["after"]==0 and r["one"]<=1 and (rm or len(r["bd"])>=2),r)
+    # ---------- D4 : compétences du profil ----------
+    r=ev("""async()=>{S.sk=Object.assign(S.sk||{},{co:.62,ce:.5,ee:.4,eo:.3});localStorage.setItem('smSk:'+lg()+':'+lv(),JSON.stringify({co:50,ce:50,ee:40,eo:30}));prog('p');await W_(150);
+        const g=document.querySelector('#app .smSkG');const t={n:g?g.children.length:0};await W_(1500);t.up=document.querySelectorAll('#app .smSkG .up').length;t.upT=(document.querySelector('#app .smSkG .up')||{}).textContent||'';
+        t.vals=g?[...g.querySelectorAll('b[data-k]')].map(b=>b.textContent):[];t.snap=localStorage.getItem('smSk:'+lg()+':'+lv());await W_(2200);t.up2=document.querySelectorAll('#app .smSkG .up').length;prog('p');await W_(1600);t.upAgain=document.querySelectorAll('#app .smSkG .up').length;t.n2=document.querySelectorAll('#app .smSkG').length;return t}""")
+    exp=None
+    ck("D4"+T+" : quatre jauges (Écouter, Lire, Écrire, Parler) dans le profil, « +N % » sur celle qui a le plus progressé, valeurs mémorisées",r["n"]==4 and r["up2"]==0 and r["upAgain"]==0 and r["n2"]==1 and r["vals"][1:]==["50","40","30"] and (r["up"]==(0 if rm else 1)) and (rm or r["upT"].startswith("+")),r)
+    ck("aucune erreur JavaScript"+T,not errs,errs[:3])
+    b.close()
+run(False);run(True)
+print(sum(R),"/",len(R),"OK");sys.exit(0 if all(R) else 1)
