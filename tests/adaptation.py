@@ -16,8 +16,9 @@ window.PR_=()=>Object.values(pathPlan().map).find(s=>!s.nw&&s.kn&&s.ws&&s.ws.len
 /* réserve de mots du niveau (listes comprises), hors mots des premières étapes (pour ne pas tomber sur la notion de l'étape jouée) */
 window.POOL_=()=>{const ex=new Set();Object.values(pathPlan().map).slice(0,12).forEach(s=>(s.ws||[]).forEach(w=>ex.add(w[0])));const r=PR_();if(r)(r.ws||[]).forEach(w=>ex.add(w[0]));
   const sn=new Set();return ALL.concat(LP).filter(w=>w&&w[0]&&(w[2]||1)<=lv()&&!ex.has(w[0])&&!sn.has(w[0])&&sn.add(w[0]))};
-/* n mots récents fragiles (vus aujourd'hui, palier 1) / solides (palier 4) / échus */
-window.FRAG_=(n,from)=>{const w=POOL_().slice(from||0,(from||0)+n);w.forEach(w=>S.sr[w[0]]={b:1,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:2,k:0,s:dayN()});return w.map(w=>w[0])};
+/* n mots récents fragiles (vus aujourd'hui, déjà ratés une fois, restés au palier 1) / solides (palier 4) / échus
+   (C1 : une notion nouvelle jamais ratée n'est plus comptée comme fragile, voir tests/c1_adaptatif.py) */
+window.FRAG_=(n,from)=>{const w=POOL_().slice(from||0,(from||0)+n);w.forEach(w=>S.sr[w[0]]={b:1,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:2,k:1,s:dayN()});return w.map(w=>w[0])};
 window.SOLID_=(n,from)=>{const w=POOL_().slice(from||30,(from||30)+n);w.forEach(w=>S.sr[w[0]]={b:3,d:dayN()+5,p:4,m:1.1,c:[1,1,2,2],n:6,k:0,s:dayN()-1});return w.map(w=>w[0])};
 window.DUE_=(n,late,from)=>{const w=POOL_().slice(from||100,(from||100)+n);w.forEach(w=>S.sr[w[0]]={b:2,d:dayN()-(late||1),p:3,m:1,c:[1,1,2,0],n:5,k:0,s:dayN()-(late||1)-3});return w.map(w=>w[0])};
 /* déroule une étape du parcours en répondant juste : nombre de questions de révision et leurs positions */

@@ -87,9 +87,15 @@ with sync_playwright() as p:
     ck("révision ciblée : mots, expressions, grammaire et conjugaison reviennent, 5 langues × A1–C1",not bad,bad)
     print("    détail :",{k:{t:v[t].split(':')[0] for t in v} for k,v in list(res.items())[:3]},"…")
     r=ev("""()=>{S.lang='es';S.lvl=2;PLC=null;build();XDIRTY=1;xens();FRESH_();const pl=pathPlan();const st=Object.values(pl.map).find(s=>s.kn&&s.ws&&s.ws.length);const k='q:'+EQ.find(x=>x.l===1).k;
-        const T={};for(const p of [1,2,4]){S.sr[k]={b:2,d:dayN()-1,p,m:1,c:[1,2,p>=3?2:0,p>=4?2:0],j:[0,0,0,0],n:3,k:0};const ts=new Set();
-          for(let i=0;i<15;i++){R={mode:'lesson',t:'',n:3,ok:0,xp:0,pid:st.id,ws:st.ws,dp:st.dp,kn:st.kn,pt:st.pt,tn:null};const q=rvQ();if(q&&q.key===k)ts.add(q.ty)}T[p]=[...ts]}return T}""")
-    ck("révision ciblée : l'exercice suit le palier (grammaire : vrai/faux → choix → réponse écrite)",r["1"]==["excV"] and r["2"]==["exc"] and set(r["4"])<= {"excT","exc"} and "excT" in r["4"],r)
+        const T={};for(const b of [0,2])for(const p of [1,2,4]){S.sr[k]={b,d:dayN()-1,p,m:1,c:[1,2,p>=3?2:0,p>=4?2:0],j:[0,0,0,0],n:3,k:b?0:1};const ts=new Set();
+          for(let i=0;i<15;i++){R={mode:'lesson',t:'',n:3,ok:0,xp:0,pid:st.id,ws:st.ws,dp:st.dp,kn:st.kn,pt:st.pt,tn:null};const q=rvQ();if(q&&q.key===k)ts.add(q.ty)}T[(b?'ok':'ko')+p]=[...ts].sort();
+          /* séance « Réviser » (non notée) : même notion, hors parcours */
+          const tr2=new Set(),x=EQ.find(z=>'q:'+z.k===k);for(let i=0;i<15;i++){R={mode:'lesson',t:'Révision',n:0,ok:0,xp:0,pid:null};let q=null;try{q=mkRvQ({key:k,t:'q',x},[])}catch(e){}if(q&&q.key===k)tr2.add(q.ty)}T['rv'+(b?'ok':'ko')+p]=[...tr2].sort()}return T}""")
+    # C1 : hors parcours (séances Réviser / Consolidation), dernière réponse réussie → un cran au-dessus du palier ; dans une étape notée, palier inchangé
+    ck("révision ciblée, dernière réponse ratée : l'exercice suit le palier (grammaire : vrai/faux → choix → réponse écrite)",r["ko1"]==["excV"] and r["ko2"]==["exc"] and set(r["ko4"])<= {"excT","exc"} and "excT" in r["ko4"],r)
+    ck("étape du parcours (notée) : la révision reste au palier même après une réussite (l'étape n'est pas durcie)",r["ok1"]==["excV"] and r["ok2"]==["exc"] and "excT" in r["ok4"],r)
+    ck("séance « Réviser » : dernière réponse réussie → un cran au-dessus du palier (palier 1 → choix ; palier 2 → réponse écrite ; jamais au-delà de la production seule) ; ratée → son palier",
+       r["rvok1"]==["exc"] and "excT" in r["rvok2"] and set(r["rvok2"])<={"excT","exc"} and set(r["rvok4"])<={"excT","exc"} and r["rvko1"]==["excV"] and r["rvko2"]==["exc"],r)
     r=ev("""()=>{FRESH_();const pl=pathPlan();const st=Object.values(pl.map).find(s=>s.kn&&s.ws&&s.ws.length);S.sr['hola']={b:1,d:dayN()-1};
         const P=[];for(const n of [0,1,2,3,4,5,6,7,8,9]){R={mode:'lesson',t:'',n,ok:0,xp:0,pid:st.id,ws:st.ws,dp:st.dp,kn:st.kn,pt:st.pt,tn:null};P.push(!!rvQ())}
         R={mode:'lesson',t:'',n:3,pid:null};const nop=!rvQ();R={mode:'lesson',t:'',n:3,ok:0,pid:st.id,ws:[['hola','x',1]].concat(st.ws),dp:st.dp,kn:st.kn,tn:null};const cur=!rvQ();return {P,nop,cur}}""")

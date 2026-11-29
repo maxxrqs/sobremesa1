@@ -1939,8 +1939,8 @@ const mkDueN=()=>{try{return mkDue().length}catch(e){return 0}};
 function mkStats(){const r={w:[0,0,0,0,0,0],e:[0,0,0,0,0,0],q:[0,0,0,0,0,0],v:[0,0,0,0,0,0]};for(const k in (S.sr||{})){const e=mkGet(k);if(!e)continue;const t=k.startsWith("e:")?"e":k.startsWith("q:")?"q":k.startsWith("v:")?"v":"w";r[t][e.p||0]++}return r}
 /* ===== Intelligence pédagogique (chantier 2) =====
    S'appuie uniquement sur le carnet (S.sr, par langue) : aucune donnée nouvelle par notion, aucun système parallèle.
-   1. Charge de l'apprenant (adLoad) : notions récentes (vues depuis ≤ 14 j) encore fragiles (palier ≤ 1, ou dernière réponse
-      ratée), notions échues et notions très en retard. Les paliers estimés depuis l'ancienne progression (sans date) ne comptent pas.
+   1. Charge de l'apprenant (adLoad) : notions récentes (vues depuis ≤ 14 j) encore fragiles (déjà ratées et restées au palier ≤ 1,
+      ou dernière réponse ratée), notions échues et notions très en retard. Les paliers estimés depuis l'ancienne progression (sans date) ne comptent pas.
    2. Révisions adaptatives (adSlots) : 0 révision si rien n'est échu ; 2 comme avant pour une charge normale ; 3 puis 4 quand le
       retard s'accumule (jamais plus de 3 dans une étape de nouveautés, jamais plus de 4 sur 10 questions).
    3. Nouveautés adaptatives : avant une étape de nouveautés, si trop de notions récentes restent fragiles, une consolidation ciblée
@@ -1959,7 +1959,10 @@ function mkStats(){const r={w:[0,0,0,0,0,0],e:[0,0,0,0,0,0],q:[0,0,0,0,0,0],v:[0
 const ADCFG={recent:14,fragN:8,fragMin:5,fragPart:.5,retard:7,slots:{1:[3],2:[3,7],3:[3,6,8],4:[2,4,6,8]},capNew:3,capMax:4,due3:10,due4:25};
 function adLoad(){const t=dayN(),sr=S.sr||{},ix=mkIdx(),fl=[];let rec=0;
   for(const k in sr){const e=sr[k];if(!e||e.s==null||e.p===undefined||t-e.s>ADCFG.recent)continue;const c=mkCand(k,ix);if(!c)continue;rec++;
-    if(e.p<=1||(e.b===0&&(e.k||0)>0))fl.push(c)}
+    /* C1 : fragile = notion déjà ratée qui reste au palier 1 ou dont la dernière réponse est ratée ; une notion nouvelle
+       jamais ratée (palier 1 parce qu'elle vient d'être reconnue) n'est pas fragile, sinon l'apprenant qui réussit tout
+       se verrait proposer plus de consolidations que celui qui se trompe */
+    if((e.k||0)>0&&(e.p<=1||e.b===0))fl.push(c)}
   const due=mkDue(),od=due.filter(c=>t-((sr[c.key]||{}).d||t)>=ADCFG.retard).length;
   fl.sort((a,b)=>(sr[a.key].p-sr[b.key].p)||mkPri(a,b));
   return{rec,frag:fl.length,fl,due:due.length,od}}
@@ -5113,19 +5116,24 @@ function mkConj(){
   return null;
 }
 function mkExc(){
-  let p=EQ.filter(x=>x.l<=lv()&&(!R.cat||x.c===R.cat));if(!p.length)p=EQ.filter(x=>!R.cat||x.c===R.cat);if(RLs()&&R.qs){const f=p.filter(x=>R.qs.has(x.k));if(f.length>=3||(R.kn&&f.length))p=f}if(!p.length)return null;
+  const p=excPool();if(!p.length)return null;
   const x=wk(p,z=>"q:"+z.k,z=>z.l),o=uniq4(x.a,x.w);if(!o)return null;
   return{ty:"exc",key:"q:"+x.k,g:x.a,o,h:x.q,sol:`${x.a}. ${x.x}`};
 }
 function mkExp(ty){
-  const kx=RLs()&&R.kn?R.kn.xk:null;let p=XP.filter(x=>x.l<=lv()&&(!kx||kx.has(x.e)));if(RLs()&&R.xs){const f=XP.filter(x=>R.xs.has(x.e));if(f.length>=4||(kx&&f.length))p=f}if(p.length<(kx?1:4))p=XP;if(!p.length)return null;
+  const kx=RLs()&&R.kn?R.kn.xk:null;let p=XP.filter(x=>x.l<=lv()&&(!kx||kx.has(x.e)));if(RLs()&&R.xs){const f=XP.filter(x=>R.xs.has(x.e));if(f.length>=4)p=f;else if(kx&&f.length)p=f.length<3&&R.pid&&!R.rvq?rsvFill(f,p,3,f[0].c,x=>x.l<=lv()&&adIn("e:"+x.e)):f}if(p.length<(kx?1:4))p=XP;if(!p.length)return null;
   const x=wk(p,z=>"e:"+z.e,z=>z.l),oth1=kx?XP.filter(z=>z!==x&&(kx.has(z.e)||R.xs&&R.xs.has(z.e))):[],oth0=oth1.length>=3?oth1:XP.filter(z=>z!==x&&z.l<=Math.max(x.l,lv())),oth=oth0.length>=3?oth0:XP.filter(z=>z!==x);
   const sol=`${x.e} = ${x.m}${x.lit?" ("+tr("mot à mot : {0}",x.lit)+")":""}`;
   if(ty==="exE"){const o=uniq4(x.e,oth.map(z=>z.e));return o&&{ty,key:"e:"+x.e,g:x.e,o,m:x.m,sol}}
   const o=uniq4(x.m,oth.map(z=>z.m));return o&&{ty,key:"e:"+x.e,say:x.e,g:x.m,o,e:x.e,sol}
 }
 /* variantes des exercices de grammaire et de conjugaison : vrai/faux sur la phrase complétée, réponse à écrire */
-function excPool(){let p=EQ.filter(x=>x.l<=lv()&&(!R.cat||x.c===R.cat));if(!p.length)p=EQ.filter(x=>!R.cat||x.c===R.cat);if(RLs()&&R.qs){const f=p.filter(x=>R.qs.has(x.k));if(f.length>=3||(R.kn&&f.length))p=f}return p}
+/* C1 : une étape du parcours qui n'a qu'une ou deux notions (grammaire, expressions) ne pose plus dix fois la même question :
+   la réserve est complétée jusqu'à 3 par des notions réellement rencontrées par l'apprenant (même règle que les prérequis), même catégorie d'abord ;
+   sans notion rencontrée (rien d'autre n'a été appris), l'étape reste sur ses seuls points ;
+   la notion de l'étape reste prioritaire (poids du niveau courant et anti-répétition de mkQ) */
+function rsvFill(f,p,n,c,ok){if(f.length>=n)return f;const fs=new Set(f),a=shuf(p.filter(x=>!fs.has(x)&&ok(x)));return f.concat(a.filter(x=>x.c===c).concat(a.filter(x=>x.c!==c)).slice(0,n-f.length))}
+function excPool(){let p=EQ.filter(x=>x.l<=lv()&&(!R.cat||x.c===R.cat));if(!p.length)p=EQ.filter(x=>!R.cat||x.c===R.cat);if(RLs()&&R.qs){const f=p.filter(x=>R.qs.has(x.k));if(f.length>=3)p=f;else if(R.kn&&f.length)p=R.pid&&!R.rvq?rsvFill(f,p,3,f[0].c,x=>adIn("q:"+x.k)):f}return p}
 function mkExcV(ty){const p=excPool().filter(x=>x.w&&x.w.length&&(ty!=="excT"?true:/_{3}/.test(x.q)&&String(x.a).length<=24));if(!p.length)return null;
   const x=wk(p,z=>"q:"+z.k,z=>z.l),body=x.q.replace(/^[^:_]{0,40}:\s*(?=.*_{3})/,""),sol=`${x.a}. ${x.x}`;
   if(ty==="excT")return{ty,key:"q:"+x.k,g:x.a,acc:[x.a],h:body,sol};
@@ -6401,8 +6409,11 @@ function rvQ(){
   return null}
 /* question de révision ciblée : exercice du niveau d'autonomie correspondant au palier (sans dépasser la production seule) */
 function mkRvQ(c,dw){
-  const e=mkGet(c.key)||{p:0},A=mkCl(e.p||1,1,4),sv={ws:R.ws,dp:R.dp,xs:R.xs,qs:R.qs,vs:R.vs,tn:R.tn,kn:R.kn};let q=null;
-  try{R.lock=1;
+  /* C1 : séances « Réviser » et « Consolidation » (non notées) : notion réussie à sa dernière réponse → l'exercice vise le palier
+     suivant (montée progressive, un cran à la fois) ; dernière réponse ratée → exercice de son palier.
+     Dans une étape du parcours (notée, seuil de 7/10), la révision reste au palier, pour ne pas rendre l'étape plus difficile. */
+  const e=mkGet(c.key)||{p:0},up=!R.pid&&(e.b||0)>=1,A=mkCl((e.p||0)+(up?1:0),1,4),sv={ws:R.ws,dp:R.dp,xs:R.xs,qs:R.qs,vs:R.vs,tn:R.tn,kn:R.kn};let q=null;
+  try{R.lock=1;R.rvq=1;
     /* hors parcours (séance « Réviser ») : contexte minimal des notions connues au niveau actuel */
     if(!R.kn){const L=lv(),l=lg();R.kn={xk:new Set(XP.filter(x=>x.l<=L).map(x=>x.e)),vb:Object.keys(VD[l]||{}).filter(v=>vLvl(l,v)<=L),tk:typeof tLad==="function"?tLad(l):undefined,ph:[],tx:[],sc:new Set(),kw:[]}}
     /* chantier 3, lot B : la notion échue peut être revue dans un exercice intégré (même cible, difficulté selon son palier) */
@@ -6411,11 +6422,11 @@ function mkRvQ(c,dw){
       const tys=A<=1?["es2fr","listen"]:A===2?["es2fr","listen","fr2es"]:A===3?["fr2es"]:["type","fr2es"];R.ws=[c.w];if(!R.dp||R.dp.length<4)R.dp=ALLL(0);
       const first=typeof adpPick==="function"?adpPick(tys):pick(tys);for(const ty of [first,...tys.filter(t=>t!==first)]){q=mkQ0(ty,0);if(q&&q.key===c.key)return q}
       return null}
-    if(c.t==="e"){R.xs=new Set([c.x.e]);q=mkExp(A>=3?"exE":pick(["exM","exL"]))}
+    if(c.t==="e"){R.xs=new Set([c.x.e]);q=mkExp(A>=3||up&&A>=2?"exE":pick(["exM","exL"]))}
     else if(c.t==="q"){R.qs=new Set([c.x.k]);q=A<=1?mkExcV("excV"):A>=3?(mkExcV("excT")||mkExc()):mkExc()}
     else if(c.t==="v"){R.vs=[c.v];if(!Array.isArray(R.tn))R.tn=null;q=A>=3?(mkConjT()||mkConj()):mkConj()}
     return q&&q.key===c.key?q:null
-  }finally{R.lock=0;Object.assign(R,sv)}}
+  }finally{R.lock=0;R.rvq=0;Object.assign(R,sv)}}
 function next(){if(R.n>=10)return end();let q=null;try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=q;show()}
 function show(){stopSp();R.done=false;R.idk=0;R.mf=0;draw();/*N8 : texte long trop haut pour l'écran → son encadré défile (au moins 120 px visibles), le reste de l'exercice reste à l'écran*/try{const q=document.querySelector('.q');document.querySelectorAll('.q h2 .txt').forEach(t=>{if(innerWidth<=600&&q){let y=0,e=q;while(e){y+=e.offsetTop;e=e.offsetParent}const ov=y+q.offsetHeight-scrollY+12-innerHeight;/* mesure sans l'animation d'entrée (transform) */if(ov>0)t.style.maxHeight=Math.max(120,t.clientHeight-ov)+'px'}const u=()=>{t.classList.toggle('n8s',t.scrollHeight>t.clientHeight+2);t.classList.toggle('n8e',t.scrollTop+t.clientHeight>=t.scrollHeight-2)};u();t.addEventListener('scroll',u,{passive:true})})}catch(x){}try{if(R.q&&R.q.rvw){const e=document.querySelector('.q');if(e&&!e.querySelector('.rvb'))e.insertAdjacentHTML('afterbegin','<span class="rvb">🔁 '+tr("Révision")+'</span>')}}catch(x){}try{const e=document.querySelector('.q');if(e){if(e.classList.contains('qin')){e.classList.remove('qin');void e.offsetWidth}e.classList.add('qin')}}catch(x){}try{axPre(R.q.sa||(R.q.say?[R.q.say]:[]));if(R.q.es&&["speak","speakF","speakC","speakQ"].includes(R.q.ty))axPre([R.q.es])}catch(x){}if(["listen","listenP","listenT","exL","dict","rep","speakQ","pic","tfL"].includes(R.q.ty))aud("q",R.q.sa||[R.q.say]);setTimeout(()=>{const e=document.getElementById("ti");if(e&&!R.done)e.focus()},60)}
 var ADVB=0;
