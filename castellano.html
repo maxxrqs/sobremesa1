@@ -1000,6 +1000,7 @@ html body .mlb.out{animation:bdOut .26s cubic-bezier(.4,0,1,1) forwards}
 
 
 <main id="app"></main>
+<script id="pq-pre">var PQPRE=null</script>
 <script>
 const ST=(()=>{const m={};let ok=false;try{localStorage.setItem("_t","1");localStorage.removeItem("_t");ok=true}catch(e){}return{ok,get:k=>{if(ok){try{return localStorage.getItem(k)}catch(e){}}return k in m?m[k]:null},set:(k,v)=>{m[k]=String(v);if(ok){try{localStorage.setItem(k,v)}catch(e){}}},del:k=>{delete m[k];if(ok){try{localStorage.removeItem(k)}catch(e){}}}}})();
 function sha256(s){const K=[],H0=[];let p=2;const pr=n=>{for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
@@ -5412,10 +5413,19 @@ function planCore(L){
 }
 /* types d'exercice selon ce qui est déjà enseigné à cette étape (jamais de phrase, texte ou temps non vus) */
 const PQPH=["err","tfL","sep","listenP","readP","fr2P","build","cloze","speak","speakC"],PQTX=["read","listenT"],PQSC=["speakQ","replyQ","dlg","ord"];
+/* rangs des phrases, textes, dialogues et verbes de la langue (partie coûteuse de l'index de pqKn) */
+function pqIxR(pd){const l=pd.l;return{ph:PH.map(x=>pqPH(x)),tx:TX.map(x=>pqTX(x)),sc:xdP(l).map(z=>pqSC(z)),vb:Object.keys(VD[l]||{}).map(v=>pqFuzzy(pd,nzI(v).split(" ")[0]))}}
+/* rangs précalculés par build_pwa.py (PQPRE, dans index.html seulement, écrit avec la page dans la même construction) :
+   utilisés seulement si le contenu et la variante sont ceux du précalcul (même clé que pqData, traductions chargées, mêmes longueurs), sinon calcul ici */
+const pqPreD=a=>a.map(v=>v<0?Infinity:v);
+function pqPreR(pd){try{const l=pd.l,k=l+"|"+LP.length+"|"+ALL.length+"|"+XP.length+"|"+UI,P=PQPRE&&PQPRE.r&&PQPRE.r[k];
+  if(!P||PQ[k]!==pd||(UI!=="fr"&&!TR[UI])||P.ph.length!==PH.length||P.tx.length!==TX.length||P.sc.length!==xdP(l).length||P.vb.length!==Object.keys(VD[l]||{}).length)return null;
+  return{ph:pqPreD(P.ph),tx:pqPreD(P.tx),sc:pqPreD(P.sc),vb:pqPreD(P.vb)}}catch(e){return null}}
 function pqKn(pd,L,rk){
   const l=pd.l;if(!pd.ix||pd.ix.d!==PH){/* rangs calculés une fois par langue */
-    pd.ix={d:PH,ph:PH.map(x=>[x,pqPH(x)]).sort((a,b)=>b[1]-a[1]),tx:TX.map(x=>[x,pqTX(x)]),sc:xdP(l).map(z=>[z.n+"|"+z.m,pqSC(z)]),
-      vb:Object.keys(VD[l]||{}).map(v=>[v,pqFuzzy(pd,nzI(v).split(" ")[0])]),wr:pd.WR.slice().sort((a,b)=>a[1]-b[1])}}
+    const R=pqPreR(pd)||pqIxR(pd);
+    pd.ix={d:PH,ph:PH.map((x,i)=>[x,R.ph[i]]).sort((a,b)=>b[1]-a[1]),tx:TX.map((x,i)=>[x,R.tx[i]]),sc:xdP(l).map((z,i)=>[z.n+"|"+z.m,R.sc[i]]),
+      vb:Object.keys(VD[l]||{}).map((v,i)=>[v,R.vb[i]]),wr:pd.WR.slice().sort((a,b)=>a[1]-b[1])}}
   const ix=pd.ix,ok=a=>a.filter(x=>x[1]<=rk).map(x=>x[0]);
   return{ph:ok(ix.ph),tx:ok(ix.tx),sc:new Set(ok(ix.sc)),vb:ok(ix.vb),xk:new Set(pd.XR.filter(x=>x[1]<=rk).map(x=>x[0].e)),tk:Object.keys(pd.TR).filter(k=>pd.TR[k]<=rk),kw:ok(ix.wr)}}
 function pqFit(pt,kn){return pt.filter(x=>PQPH.includes(x)?kn.ph.length>=4:PQTX.includes(x)?kn.tx.length>=1:PQSC.includes(x)?kn.sc.size>=1:x==="conj"?kn.vb.length>=2&&kn.tk.length>=1:x==="exM"||x==="exE"||x==="exL"?kn.xk.size>=(kn.xmin?1:4):true)}
@@ -9485,7 +9495,10 @@ function imEnd(){
 }
 /* ===== Situations A1–A2 : rang des notions, ouverture selon la progression réellement effectuée, place dans le parcours ===== */
 function sitTx(s){const o=[];s.st.forEach(st=>{const fr=st.i||"";o.push([st.n,fr]);if(st.k==="T"||st.k==="W"||st.k==="O")o.push([st.m,fr]);if(st.g)o.push([st.g,fr]);(st.o||[]).forEach(x=>o.push([x,fr]))});return o}
-function sitRk(s){if(s.rk!=null)return s.rk;let r=0;try{sitTx(s).forEach(([t,fr])=>{const q=pqRank(t,fr,1);if(q.r>r)r=q.r})}catch(e){r=Infinity}return s.rk=r}
+function sitRk(s){if(s.rk!=null)return s.rk;const pr=sitPreR(s);if(pr!=null)return s.rk=pr;let r=0;try{sitTx(s).forEach(([t,fr])=>{const q=pqRank(t,fr,1);if(q.r>r)r=q.r})}catch(e){r=Infinity}return s.rk=r}
+/* rang précalculé par build_pwa.py (PQPRE.s : variante fr0, indépendante de l'interface), si le contenu est celui du précalcul */
+function sitPreR(s){try{const l=lg(),m=PQPRE&&PQPRE.s&&PQPRE.s[l+"|"+LP.length+"|"+ALL.length+"|"+XP.length+"|fr0"],ss=immP(l);
+  if(!m||!Object.prototype.hasOwnProperty.call(m,s.id)||Object.keys(m).length!==ss.length||!ss.includes(s))return null;const v=m[s.id];return v<0?Infinity:v}catch(e){return null}}
 /* rang de progression atteint (niveaux précédents entièrement parcourus, puis étapes de nouveautés faites sans interruption) */
 function sitR0(){try{const pl=pathPlanMain(),f=pl.flat.filter(x=>x.rk!=null&&!x.opt);if(!f.length)return 0;const r=adRk(f[f.length-1]);return r==null?0:r}catch(e){return 0}}
 function sitOK(s,R0,K){if(s.l>lv())return false;if(sitRk(s)<=R0)return true;if(sitRk(s)===Infinity)return false;

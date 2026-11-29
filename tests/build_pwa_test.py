@@ -40,10 +40,11 @@ def snap(d):
 
 
 def mini_root(t):
-    """copie minimale du projet (sources + faux tr/, a/, v/)"""
-    for f in ("castellano.html", "index.html", "sw.js"):
+    """copie minimale du projet (sources, vraies traductions tr/ : les rangs précalculés en dépendent ; faux a/, v/)"""
+    for f in ("castellano.html", "index.html", "sw.js", "config.js", "shim.js"):
         shutil.copy2(os.path.join(ROOT, f), t)
-    for d in ("tr", "a", "v/x"):
+    shutil.copytree(os.path.join(ROOT, "tr"), os.path.join(t, "tr"), copy_function=shutil.copy2)
+    for d in ("a", "v/x"):
         os.makedirs(os.path.join(t, d))
         with open(os.path.join(t, d, "f.json"), "w") as f:
             f.write("{}")

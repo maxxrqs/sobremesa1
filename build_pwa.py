@@ -9,12 +9,19 @@ Source unique : castellano.html, dans le même dossier que ce script.
 Options de test : --root DIR (dossier source), --out DIR (dossier de sortie, par défaut = --root).
 
 Le script n'écrit QUE index.html et sw.js (dans --out). Il ne touche ni à tr/, ni à a/, ni à v/.
+
+Rangs précalculés (si castellano.html contient <script id="pq-pre">var PQPRE=null</script>, une seule fois) :
+la construction ouvre la PWA dans Chromium (Playwright) et y calcule, pour chaque langue et chaque langue
+d'interface, les rangs de l'index du parcours (pqIxR) et ceux des situations (sitRk). Ils sont écrits dans
+index.html seulement, à la place de null, avec l'empreinte (sha256) des fichiers dont ils dépendent :
+castellano.html et tr/*.json. L'appli ne les utilise que si le contenu chargé a la même clé ; sinon elle calcule.
+--check vérifie, sans navigateur, que le bloc est présent et que son empreinte est celle des fichiers actuels.
 Il ne dépend pas du contenu de la page : il insère deux blocs propres à la PWA à deux repères,
 chacun devant exister exactement une fois dans castellano.html :
   - l'en-tête PWA, juste avant <meta charset="utf-8"> ;
   - les scripts de mise à jour / d'enregistrement du service worker, juste avant <script id="sm-app-js">.
 """
-import argparse, os, re, sys, time
+import argparse, glob, hashlib, json, os, re, sys, time
 
 # 11 lignes insérées avant <meta charset="utf-8"> (la ligne vide et la répétition de la balise
 # « notranslate » et du script de thème clair sont voulues : c'est l'index publié actuel, à l'octet près)
@@ -42,6 +49,29 @@ if("serviceWorker"in navigator){let pend=0;const sobRl=()=>{if(document.visibili
 
 # ligne de version de sw.js : const V="sobremesa-<version>" (le préfixe sert au nettoyage des anciens caches)
 V_RE = re.compile(r'^(const V=")sobremesa-([A-Za-z0-9._-]+)(")', re.M)
+
+
+# rangs précalculés : repère dans castellano.html, rempli dans index.html
+PRE_ANCHOR = '<script id="pq-pre">var PQPRE=null</script>'
+PRE_RE = re.compile(r'<script id="pq-pre">var PQPRE=(.*?)</script>', re.S)
+
+# calcul dans la page (mêmes fonctions que l'appli : pqData, pqIxR, sitRk), pour chaque langue et chaque interface
+PRE_JS = r"""async()=>{
+  const cold=()=>{for(const k in PQ)delete PQ[k];for(const k in PQSRC)delete PQSRC[k];PLC=null;for(const k in SITLAY)delete SITLAY[k]};
+  const enc=a=>a.map(v=>v===Infinity?-1:v),r={},s={};
+  if(PQPRE!==null)throw new Error("la page contient déjà des rangs précalculés");
+  for(const l of Object.keys(LANGS)){let s0=null;
+    for(const u of Object.keys(UIL)){
+      await trLoad(u);if(u!=="fr"&&!TR[u])throw new Error("traduction de l'interface introuvable : tr/"+u+".json");
+      UI=u;S.lang=l;build();cold();
+      const pd=pqData(),c=l+"|"+LP.length+"|"+ALL.length+"|"+XP.length,k=c+"|"+u;
+      if(PQ[k]!==pd)throw new Error("clé de pqData inattendue : "+k);
+      const R=pqIxR(pd);r[k]={ph:enc(R.ph),tx:enc(R.tx),sc:enc(R.sc),vb:enc(R.vb)};
+      const ss=immP(l),m={};ss.forEach(x=>{delete x.rk});ss.forEach(x=>{const v=sitRk(x);m[x.id]=v===Infinity?-1:v});
+      if(Object.keys(m).length!==ss.length)throw new Error("situations "+l+" : identifiants en double");
+      const js=JSON.stringify(m);if(s0===null){s0=js;s[c+"|fr0"]=m}
+      else if(js!==s0)throw new Error("situations "+l+" : rangs différents selon l'interface ("+u+")")}}
+  return{r,s}}"""
 
 
 class BuildError(Exception):
@@ -78,6 +108,76 @@ def build_index(src):
     return out
 
 
+def pre_hash(root, src):
+    """empreinte des fichiers dont dépendent les rangs : castellano.html et les traductions de l'interface"""
+    h = hashlib.sha256()
+    h.update(b"castellano.html\0" + src.encode("utf-8") + b"\0")
+    for p in sorted(glob.glob(os.path.join(root, "tr", "*.json"))):
+        with open(p, "rb") as f:
+            h.update(("tr/" + os.path.basename(p) + "\0").encode("utf-8") + f.read() + b"\0")
+    return h.hexdigest()
+
+
+def pre_compute(root, idx):
+    """ouvre la PWA (sans rangs) dans Chromium, servie depuis root, et calcule les rangs"""
+    import functools, http.server, threading
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise BuildError("Playwright (Python) est nécessaire pour précalculer les rangs : pip install playwright")
+
+    class Q(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=root))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            ex = "/opt/pw-browsers/chromium"
+            b = p.chromium.launch(executable_path=ex) if os.path.exists(ex) else p.chromium.launch()
+            try:
+                c = b.new_context(locale="fr-FR", service_workers="block")
+                pg = c.new_page()
+                url = f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+                pg.route(url, lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=idx))
+                pg.goto(url)
+                pg.wait_for_function("typeof pqIxR==='function'&&typeof LANGS==='object'", timeout=30000)
+                return pg.evaluate(PRE_JS)
+            finally:
+                b.close()
+    except BuildError:
+        raise
+    except Exception as e:
+        raise BuildError(f"précalcul des rangs impossible : {e}")
+    finally:
+        srv.shutdown()
+
+
+def fill_pre(idx, data, h):
+    blob = json.dumps({"h": h, "r": data["r"], "s": data["s"]}, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return idx.replace(PRE_ANCHOR, '<script id="pq-pre">var PQPRE=' + blob + "</script>", 1)
+
+
+def check_pre(root, src, have, idx):
+    """None si index.html est à jour (page et rangs), sinon la raison"""
+    blocks = PRE_RE.findall(have)
+    if len(blocks) != 1:
+        return f"bloc des rangs précalculés trouvé {len(blocks)} fois dans index.html (il en faut 1)"
+    if blocks[0] == "null":
+        return "rangs précalculés absents de index.html"
+    try:
+        h = json.loads(blocks[0]).get("h")
+    except ValueError:
+        return "bloc des rangs précalculés illisible"
+    if h != pre_hash(root, src):
+        return "rangs précalculés obsolètes (castellano.html ou tr/*.json a changé depuis leur calcul)"
+    base = PRE_RE.sub(lambda m: PRE_ANCHOR, have, count=1)
+    if base != idx:
+        return f"index.html PAS à jour par rapport à castellano.html (premier écart ligne {first_diff_line(base, idx)})"
+    return None
+
+
 def sw_version(sw):
     m = V_RE.findall(sw)
     if len(m) != 1:
@@ -111,12 +211,23 @@ def main(argv=None):
     root = os.path.abspath(a.root)
     out = os.path.abspath(a.out or root)
     try:
-        idx = build_index(read(os.path.join(root, "castellano.html")))
+        src = read(os.path.join(root, "castellano.html"))
+        idx = build_index(src)
+        npre = src.count(PRE_ANCHOR)
+        if npre > 1:
+            raise BuildError(f"repère des rangs précalculés trouvé {npre} fois dans castellano.html (il en faut 0 ou 1)")
         sw = read(os.path.join(root, "sw.js"))
         cur = sw_version(sw)
         if a.check:
             p = os.path.join(out, "index.html")
             have = read(p) if os.path.exists(p) else ""
+            if npre:
+                why = check_pre(root, src, have, idx)
+                if why:
+                    print(why + ". Lancer : python3 build_pwa.py")
+                    return 1
+                print(f"index.html à jour, rangs précalculés à jour ; sw.js version sobremesa-{cur}")
+                return 0
             if have != idx:
                 print(f"index.html PAS à jour par rapport à castellano.html (premier écart ligne {first_diff_line(have, idx)})."
                       " Lancer : python3 build_pwa.py")
@@ -131,6 +242,8 @@ def main(argv=None):
             v = str(int(time.time()))
             if v == cur:
                 v = str(int(v) + 1)
+        if npre:
+            idx = fill_pre(idx, pre_compute(root, idx), pre_hash(root, src))
         os.makedirs(out, exist_ok=True)
         new_sw = None if a.index_only else set_version(sw, v)
         write(os.path.join(out, "index.html"), idx)
