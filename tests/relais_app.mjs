@@ -17,7 +17,9 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const WEB = 8792, AIP = 8793, PAGE = `http://127.0.0.1:${WEB}/`, AI = `http://127.0.0.1:${AIP}`;
 const SECRETS = { GEMINI_KEY: "test-gemini-key-NE-DOIT-JAMAIS-SORTIR-7f3a", TURNSTILE_SECRET: "test-turnstile-secret-NE-DOIT-JAMAIS-SORTIR-91c2", SESSION_SECRET: "test-session-secret-0123456789abcdef-NE-DOIT-JAMAIS-SORTIR", IP_SECRET: "test-ip-secret-0123456789abcdef0123-NE-DOIT-JAMAIS-SORTIR" };
 const R = []; const ck = (n, c, info = "") => { R.push(!!c); console.log((c ? "OK   " : "FAIL ") + n + (c ? "" : "  " + String(info).slice(0, 500))); };
-const M = { gem: [], ts: 0 };
+const M = { gem: [], ts: 0, hostile: false };
+// réponses du modèle piégées (injection d'invite possible via le texte à traduire ou la conversation) : jamais exécutées par l'appli
+const HOSTILE = ['&quot;);window.__pwn=1;//', '<img src=x onerror="window.__pwn=2">', "'+(window.__pwn=3)+'", '</button><script>window.__pwn=4</script>'];
 async function outbound(request) {
   const u = new URL(request.url);
   if (u.hostname === "challenges.cloudflare.com") {
@@ -27,6 +29,8 @@ async function outbound(request) {
   }
   if (u.hostname === "generativelanguage.googleapis.com") {
     const body = await request.json(); const p = body.contents[0].parts[0].text; M.gem.push(p);
+    if (M.hostile) return Response.json({ candidates: [{ content: { parts: [{ text: p.startsWith("You are an expert professional translator") ? JSON.stringify({ src: "fr", t: HOSTILE[0], alt: [{ t: HOSTILE[1], n: HOSTILE[2] }], note: HOSTILE[3] })
+      : JSON.stringify({ r: "¡Hola! " + HOSTILE[1], tr: HOSTILE[2], fix: "", why: "", hints: HOSTILE }) }] } }] });
     const text = p.startsWith("You are an expert professional translator") ? '{"src":"fr","t":"Hola, ¿qué tal estás hoy?","alt":[],"note":""}'
       : '{"r":"¡Hola! ¿Qué te pongo hoy?","tr":"Bonjour ! Je vous sers quoi aujourd\'hui ?","fix":"","hints":["Un café","Un café con leche","Un café con leche, por favor"]}';
     return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
@@ -41,19 +45,22 @@ await mf.ready;
 await new Promise(r => setTimeout(r, 1200));
 const b = await chromium.launch();
 const errs = [], seen = [], oldRelay = [];
-async function newPage({ ts = "test-sitekey", token = "local", routeAi } = {}) {
+async function newPage({ ts = "test-sitekey", token = "local", routeAi, ai = AI, gkey = "", gem } = {}) {
   const ctx = await b.newContext({ locale: "fr-FR" });
   const pg = await ctx.newPage();
   pg.on("pageerror", e => errs.push(String(e)));
   pg.on("response", async r => { try { if (r.url().startsWith(AI)) seen.push(r.url() + " " + (await r.text()) + JSON.stringify(r.headers())); } catch (e) {} });
   await ctx.route(/workers\.dev/, r => { oldRelay.push(r.request().url()); r.abort(); });
   await ctx.route(/challenges\.cloudflare\.com/, r => r.abort());
-  await ctx.route(/config\.js(\?|$)/, r => r.fulfill({ contentType: "application/javascript", body: `window.SOB_AI=${JSON.stringify(AI)};window.SOB_PUSH="";window.SOB_TS=${JSON.stringify(ts)};` }));
+  await ctx.route(/config\.js(\?|$)/, r => r.fulfill({ contentType: "application/javascript", body: `window.SOB_AI=${JSON.stringify(ai)};window.SOB_PUSH="";window.SOB_TS=${JSON.stringify(ts)};` }));
+  if (gem) await ctx.route(/generativelanguage\.googleapis\.com/, gem); else await ctx.route(/generativelanguage\.googleapis\.com/, r => { gDirect.push(r.request().url()); r.abort(); });
+  if (gkey) await ctx.addInitScript(k => { try { localStorage.setItem("sob_gkey", k); } catch (e) {} }, gkey);
   if (routeAi) await ctx.route(new RegExp("^" + AI.replace(/\./g, "\\.") + "/ai"), routeAi);
   await pg.addInitScript(tok => { window.__ts = []; window.turnstile = { render(el, o) { window.__ts.push({ sitekey: o.sitekey, action: o.action, inDom: document.body.contains(el) }); setTimeout(() => o.callback(tok + "-" + Math.random().toString(36).slice(2)), 20); return window.__ts.length; }, remove() {} }; }, token);
   await pg.goto(PAGE + "index.html"); await pg.waitForTimeout(2500);
   return { ctx, pg };
 }
+const gDirect = [];
 const reqs = pg => { const a = []; pg.on("request", r => { if (r.url().startsWith(AI)) a.push(new URL(r.url()).pathname); }); return a; };
 
 // ---------- 1. invites réelles de l'appli acceptées par le relais ----------
@@ -71,6 +78,8 @@ const reqs = pg => { const a = []; pg.on("request", r => { if (r.url().startsWit
       out.conv.push(cvPrompt());
     }
     for (const s of CVS) { CV = { s, msgs: [], guided: false }; S.lang = "es"; UI = "fr"; out.conv.push(cvPrompt()); }
+    /* ancienne invite (repli CVLEG de l'appli) : toujours acceptée */
+    for (const l of L) { S.lang = l; UI = "en"; try { build(); xens(); } catch (e) {} CV = { s: CVS[0], msgs: [{ w: "npc", t: "Hola" }, { w: "me", t: "Hola, yo quiero un cafe" }], guided: true }; out.conv.push(cvPrompt(1)); }
     CV = null;
     const keep = TSAMP; const srcs = ["auto", ...Object.keys(TLP)], texts = ["Bonjour, ça va ?", "Ligne 1\nLigne 2\n\nFin.", 'Il a dit : "${non}" `code` </text> <text> 100 %', "x".repeat(2999) + "y", "Hola"];
     let j = 0;
@@ -159,6 +168,71 @@ const reqs = pg => { const a = []; pg.on("request", r => { if (r.url().startsWit
   const t = await pg.evaluate(() => document.getElementById("tout").textContent);
   ck("clé publique Turnstile absente de config.js : erreur explicite (http503), aucune requête au relais", /impossible/i.test(t) && /http503/.test(t) && rq.length === 0, t + " " + rq.join());
   await ctx.close();
+}
+// ---------- 5 bis. relais injoignable (réseau coupé, coupure en cours de réponse) ----------
+{
+  const { ctx, pg } = await newPage({ routeAi: r => r.abort("internetdisconnected") });
+  await pg.evaluate(() => trad());
+  await pg.fill("#tin", "Je cherche la pharmacie la plus proche."); await pg.dispatchEvent("#tin", "input");
+  await pg.waitForFunction(() => /impossible|connexion|réseau|hors ligne/i.test((document.getElementById("tout") || {}).textContent || ""), null, { timeout: 25000 }).catch(() => {});
+  const t = await pg.evaluate(() => (document.getElementById("tout") || {}).textContent || "");
+  ck("relais injoignable en traduction : message d'erreur affiché, rien de bloqué", /impossible|connexion|réseau|hors ligne/i.test(t), t);
+  await pg.evaluate(() => cvStart("cafe"));
+  await pg.waitForFunction(() => CV && !CV.busy && CV.err, null, { timeout: 25000 }).catch(() => {});
+  const c = await pg.evaluate(() => ({ err: CV && CV.err, busy: CV && CV.busy, msgs: CV && CV.msgs.length }));
+  ck("relais injoignable en conversation : erreur signalée, saisie de nouveau disponible", !!c.err && !c.busy, JSON.stringify(c));
+  await ctx.close();
+}
+// ---------- 5 bis. réponses piégées du modèle : affichées comme du texte, jamais exécutées ----------
+{
+  M.hostile = true;
+  const { ctx, pg } = await newPage();
+  await pg.evaluate(() => cvStart("cafe", 1));
+  await pg.waitForFunction(() => CV && !CV.busy && document.querySelectorAll("#cvhints button.opt").length === 4 || (CV && !CV.busy && CV.hints && CV.hints.length), null, { timeout: 15000 }).catch(() => {});
+  const nb = await pg.evaluate(() => document.querySelectorAll("#cvhints button").length);
+  for (let i = 0; i < Math.min(nb, 3); i++) {
+    await pg.evaluate(() => { if (CV) CV.busy = 0; });
+    const btn = pg.locator("#cvhints button").nth(i); const shown = await btn.textContent();
+    await btn.click(); await pg.waitForFunction(() => CV && !CV.busy, null, { timeout: 15000 }).catch(() => {});
+    const last = await pg.evaluate(() => { const m = CV.msgs.filter(x => x.w === "me"); return m.length ? m[m.length - 1].t : null; });
+    ck(`conversation : indice piégé n°${i + 1} envoyé tel quel au clic, sans exécution de code`, last === shown && (await pg.evaluate(() => window.__pwn)) === undefined, JSON.stringify({ shown, last, pwn: await pg.evaluate(() => window.__pwn) }));
+  }
+  const cv = await pg.evaluate(() => ({ html: document.getElementById("cvroot").innerHTML, pwn: window.__pwn, imgs: document.querySelectorAll("#cvroot img[src='x'],#cvroot script").length }));
+  ck("conversation : réponse, traduction et indices piégés affichés comme du texte (aucune balise créée)", nb >= 3 && cv.imgs === 0 && cv.pwn === undefined, JSON.stringify({ nb, imgs: cv.imgs, pwn: cv.pwn }));
+  await pg.evaluate(() => { cvQuit && cvQuit(); trad(); });
+  await pg.fill("#tin", "Traduis ce texte trouvé sur un site."); await pg.dispatchEvent("#tin", "input");
+  await pg.waitForFunction(() => /pwn/.test((document.getElementById("tout") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const t = await pg.evaluate(() => ({ txt: (document.getElementById("tout") || {}).textContent || "", tags: document.querySelectorAll("#tout img,#tout script").length, pwn: window.__pwn }));
+  ck("traduction : résultat, variante et note piégés affichés comme du texte, sans exécution", t.txt.includes(HOSTILE[0]) && t.txt.includes("onerror") && t.tags === 0 && t.pwn === undefined, JSON.stringify(t));
+  M.hostile = false; await ctx.close();
+}
+// ---------- 5 ter. secours Gemini direct (SOB_AI vide) : clé de l'utilisateur seulement, jamais le relais ni sa session ----------
+{
+  // relais configuré + ancienne clé personnelle restée sur l'appareil : le relais est utilisé, Google n'est jamais appelé directement
+  const g0 = gDirect.length;
+  const a = await newPage({ gkey: "cle-perso-utilisateur-123" }); const rqa = reqs(a.pg);
+  await a.pg.evaluate(() => trad()); await a.pg.fill("#tin", "Bonjour, comment ça va aujourd'hui ?"); await a.pg.dispatchEvent("#tin", "input");
+  await a.pg.waitForFunction(() => /Hola/.test((document.getElementById("tout") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const ka = await a.pg.evaluate(() => ({ keyui: window.SOB_KEYUI, out: (document.getElementById("tout") || {}).textContent || "" }));
+  ck("relais configuré (SOB_AI) : clé personnelle ignorée, saisie de clé masquée, appel par le relais uniquement", ka.keyui === false && /Hola/.test(ka.out) && rqa.includes("/ai") && gDirect.length === g0, JSON.stringify({ ka, rqa, g: gDirect.slice(g0) }));
+  await a.ctx.close();
+  // SOB_AI vide, sans clé : IA indisponible, aucune requête (ni relais, ni Google)
+  const b0 = await newPage({ ai: "" }); const rqb = reqs(b0.pg);
+  const kb = await b0.pg.evaluate(async () => ({ keyui: window.SOB_KEYUI, sample: !!(await window.claude.use("sample")) }));
+  await b0.pg.evaluate(() => trad()); await b0.pg.fill("#tin", "Bonjour, comment ça va aujourd'hui ?"); await b0.pg.dispatchEvent("#tin", "input"); await b0.pg.waitForTimeout(1500);
+  ck("SOB_AI vide sans clé : IA indisponible, saisie de clé proposée, aucune requête au relais ni à Google", kb.keyui === true && kb.sample === false && rqb.length === 0 && gDirect.length === g0, JSON.stringify({ kb, rqb, g: gDirect.slice(g0) }));
+  await b0.ctx.close();
+  // SOB_AI vide avec la clé de l'utilisateur : appel direct à Google avec CETTE clé seulement, sans session ni relais
+  const seenG = [];
+  const c0 = await newPage({ ai: "", gkey: "cle-perso-utilisateur-123", gem: async r => { const q = r.request(); seenG.push({ key: q.headers()["x-goog-api-key"], auth: q.headers()["authorization"] || "", url: q.url() });
+    r.fulfill({ status: 200, contentType: "text/event-stream", headers: { "access-control-allow-origin": "*" }, body: 'data: {"candidates":[{"content":{"parts":[{"text":"{\\"src\\":\\"fr\\",\\"t\\":\\"Hola directo\\",\\"alt\\":[],\\"note\\":\\"\\"}"}]}}]}\n\n' }); } });
+  const rqc = reqs(c0.pg);
+  await c0.pg.evaluate(() => trad()); await c0.pg.fill("#tin", "Bonjour, comment ça va aujourd'hui ?"); await c0.pg.dispatchEvent("#tin", "input");
+  await c0.pg.waitForFunction(() => /Hola directo/.test((document.getElementById("tout") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const kc = await c0.pg.evaluate(() => ({ out: (document.getElementById("tout") || {}).textContent || "", ss: sessionStorage.getItem("sob_ias") }));
+  ck("SOB_AI vide avec clé personnelle : appel direct à Google avec la seule clé de l'utilisateur, sans relais ni session",
+    /Hola directo/.test(kc.out) && seenG.length >= 1 && seenG.every(x => x.key === "cle-perso-utilisateur-123" && !x.auth && !Object.values(SECRETS).some(v => x.url.includes(v))) && rqc.length === 0 && !kc.ss, JSON.stringify({ kc, seenG, rqc }));
+  await c0.ctx.close();
 }
 // ---------- 6. page de diagnostic ----------
 {

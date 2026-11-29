@@ -48,6 +48,26 @@ Ce fichier recense les points connus qui ne sont **pas résolus**. Une réserve 
 - Erreurs génériques. Les journaux ne contiennent ni clé, ni jeton, ni IP, ni texte.
 - `shim.js` : obtient la session (widget Turnstile invisible, sauf si Cloudflare demande une interaction), la renouvelle une fois sur 401, et signale les 429 à l'appli (messages existants « Trop de demandes… »).
 
+**Mise à jour du 20 novembre 2026 (branche `securite-relais-main`, reportée sur `main` le 29 novembre)**
+
+- L'appli envoie désormais une nouvelle invite de conversation (correction et explication séparées, explication dans la langue de l'apprenant). Le Worker préparé la refusait (400) : l'appli retombait sur l'ancienne invite (repli `CVLEG`), avec un appel en double et une explication non garantie dans la langue de l'apprenant. `worker.js` accepte maintenant les deux versions, reconstruites à l'identique ; toute variante trafiquée reste refusée sans appel à Gemini.
+- Empreinte de `worker.js` mise à jour dans `deploiement/relais/relais.json`.
+- Tests ajoutés : invite actuelle et ancienne acceptées, invites trafiquées refusées, Turnstile ou Gemini injoignables (refus générique), relais injoignable côté appli (message d'erreur, saisie de nouveau disponible).
+- **Toujours OUVERTE** : le Worker en ligne n'a pas été redéployé depuis cette session (accès réseau refusé vers `workers.dev` et `github.io`). La réserve ne sera fermée qu'après déploiement et vérification en ligne (procédure ci-dessous, étape 6).
+
+**Vérification en ligne du 29 novembre 2026** (relais N4 v3 déployé par Max ; contrôles faits depuis le site publié, dans le navigateur de Max)
+
+- Le relais en ligne accepte l'invite de conversation actuelle de l'appli, que le `worker.js` de `main` refusait (400). Le Worker déployé est donc la version de la branche (`b89bba8`), qui n'avait pas été reportée sur `main` : `worker.js`, `relais.json` et les tests sont maintenant alignés sur `main`. Sans ce report, un redéploiement depuis `main` aurait remis l'ancien Worker.
+- Constaté en ligne :
+  - `diag.html` : 401 sans session, jeton Turnstile, session, traduction en 200 ;
+  - conversation (invite actuelle et ancienne) et traduction (3 paires) par les fonctions de l'appli ;
+  - 401 : session absente, fausse ou altérée, jeton Turnstile faux ;
+  - 400 : `/session` sans jeton, invite libre, invite de conversation modifiée, mode croisé, JSON invalide ;
+  - 413 au-delà de 32 Ko, 405 en GET, 404 sur un autre chemin ;
+  - aucune requête directe à Google ni clé dans la page.
+- Corrigé dans l'appli : les indices de conversation (réponses du modèle) étaient insérés dans un `onclick` mal échappé. Un indice contenant `&quot;` exécutait du code au clic (injection possible via le texte de l'apprenant ou une réponse détournée). Ils sont maintenant échappés ; `tests/relais_app.mjs` le vérifie, ainsi que le secours Gemini direct.
+- **Toujours OUVERTE**, en attendant la décision de Max. Restent les limites résiduelles ci-dessous, en premier lieu l'épuisement du quota global.
+
 **Limites résiduelles**, même après déploiement
 
 - Turnstile n'est pas une authentification. Une personne motivée peut résoudre des vérifications (à la main ou via des services payants) et obtenir des sessions. Le relais reste donc **public** : seuls les plafonds bornent l'abus.
