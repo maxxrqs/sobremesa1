@@ -6421,7 +6421,7 @@ function draw(){
   else{
     let h=q.ty==="tf"?tr("Vrai ou faux : {0} veut dire « {1} »",`<span class="w" translate="no">${q.txt}</span>`,q.m)+sp:q.ty==="odd"?tr("Quel mot n'appartient pas au même groupe ?"):q.ty==="fr2P"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.fr}</span>`,tr(LFR[lg()])):q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="listen"?`Écoute, puis choisis le mot${sp}`:q.ty==="listenP"?`Écoute la phrase, puis choisis sa traduction${sp}`:q.ty==="listenT"?`Écoute le texte, puis réponds à la question${sp}<p class="sub" style="margin:8px 0 0">${q.p}</p>`:q.ty==="cloze"?`${tr("Complète la phrase :")} <span class="w" translate="no">${q.txt}</span><p class="sub" style="margin:6px 0 0">${q.fr}</p>`:`<div class="txt" translate="no">${q.txt}</div>${q.p}`;
     const xh=XH(q,sp);if(xh)h=xh;if(q.rev)h=`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`+h;
-    b=`<h2>${h}</h2>`+q.o.map((o,i)=>`<button class="opt"${["cloze","fr2es","listen","odd","fr2P"].includes(q.ty)?' translate="no"':""} onclick="ans(${i})">${o}</button>`).join("")+(t?`<button class="opt" onclick="ans(-1)">${tr("Je ne sais pas")}</button>`:"");
+    b=`<h2>${h}</h2>`+q.o.map((o,i)=>`<button class="opt"${["cloze","conj","fr2es","listen","odd","fr2P"].includes(q.ty)?' translate="no"':""} onclick="ans(${i})">${o}</button>`).join("")+(t?`<button class="opt" onclick="ans(-1)">${tr("Je ne sais pas")}</button>`:"");
   }
   const pct=t?T.i*100/Math.max(1,T.list.length):R.n*10,lab=t?`<p class="skl">${tr("Test de niveau · palier {0}",NL[T.l].split(" ")[0])}</p>`:(R.note&&R.n===0?`<p class="skl">🎤 ${tr("Reconnaissance vocale indisponible sur cet appareil : les exercices oraux sont remplacés par des exercices écrits.")}</p>`:"");
   const nl=(q.say&&(q.ty==="pic"||q.ty==="tfL"||q.ty==="listen"||q.ty==="listenP"||q.ty==="listenT"||q.ty==="exL"||q.ty==="dict"))?`<p style="margin:10px 0 0"><button class="btn ghost" id="nol" onclick="${t?"tskip()":"noListen()"}">🔇 ${tr("Je n'arrive pas à écouter")}${t?" "+tr("(question ignorée)"):""}</button></p><div id="nolt"></div>`:"";
@@ -9182,7 +9182,7 @@ function xpl(q,s,ev,p0,sol,ua){if(!q||!R||R.mode==="test")return null;
 /* une explication retenue : comptée pour la séance, notée dans le carnet (entrée existante seulement) */
 function xpMark(X){R.xpi=R.xpi||new Set();R.xpi.add(X.id);if(X.pr<3)R.xpn=(R.xpn||0)+1;else{R.tpn=(R.tpn||0)+1;R.tpl=R.tc}
   const e=X.key&&(S.sr||{})[X.key];if(e)e.x=dayN()}
-function xpHtml(X){return X?`<details class="why" ontoggle="xpTog(this)"><summary>${tr("Pourquoi ?")}</summary><div class="whyb">${X.h}</div></details>`:""}
+function xpHtml(X){return X&&String(X.h||"").replace(/<[^>]*>|&nbsp;/g,"").trim()?`<details class="why" ontoggle="xpTog(this)"><summary>${tr("Pourquoi ?")}</summary><div class="whyb">${X.h}</div></details>`:""}
 function xpTog(d){try{if(d.open){R.xpo=1;const f=document.getElementById("fb");if(f&&f.getBoundingClientRect().bottom>innerHeight)f.scrollIntoView({block:"end",behavior:"smooth"})}}catch(e){}}
 /* ===== Chantier 3, lot D : paires de notions à distinguer (XK) =====
    xkP(l) : paires de la langue ; xkFind : paire concernée par la question (réponse attendue) et, en cas d'erreur,
@@ -11014,7 +11014,7 @@ html body .q:has(#fb .fbm) .btn[onclick="tidk()"]{display:none}
 #fb details.why>summary::-webkit-details-marker{display:none}
 #fb details.why>summary::before{content:"?";display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--az);color:var(--azk);font-size:11px}
 #fb details.why[open]>summary{margin-bottom:6px}
-#fb .whyb{padding:8px 10px;border-radius:12px;background:var(--card);border:2px solid var(--line);max-height:34vh;overflow:auto}
+#fb .why:has(>.whyb:empty){display:none}#fb .whyb{padding:8px 10px;border-radius:12px;background:var(--card);border:2px solid var(--line);max-height:34vh;overflow:auto}
 #fb .whyb .xpe{display:block;margin-top:5px;font-weight:600;color:var(--mut)}#fb .whyb .xpe b{color:var(--ink)}#fb .whyb .xpe.x0{margin-top:0}
 </style>
 <style id="sm-anim">
@@ -11294,7 +11294,9 @@ W("draw",d0=>function(){const r=d0.apply(this,arguments);try{
     if(R.q&&R.q._smRv&&R.done)stamp(e)}
     SMQ=0;rvBadge(R.smRvS||0,false)}
 }catch(x){}return r});
-function stamp(e){if(!e||e.querySelector(".smRv"))return;e.classList.add("smRvQ");const s=document.createElement("span");s.className="smRv";s.textContent=tr("à revoir 🔁");s.setAttribute("aria-hidden","true");e.appendChild(s)}
+function stamp(e){if(!e||e.querySelector(".smRv"))return;e.classList.add("smRvQ");const s=document.createElement("span");s.className="smRv";s.textContent=tr("à revoir 🔁");s.setAttribute("aria-hidden","true");e.appendChild(s);
+  /* carte qui défile (qsc) : le tampon suit le défilement et reste en haut, visible en entier */
+  const pin=()=>{s.style.top=e.classList.contains("qsc")?(7+e.scrollTop)+"px":""};pin();e.addEventListener("scroll",pin,{passive:true});new MutationObserver(pin).observe(e,{attributes:true,attributeFilter:["class"]})}
 W("fin",f0=>function(good){const q=R&&R.q,inp=document.querySelector("#app .q input#ti"),uv=inp?inp.value:"",ev=R&&R.evr;const r=f0.apply(this,arguments);try{
   const kb=document.querySelector("#app .smKb");if(kb)kb.remove();
   if(!on()||!q||q.void||!SMAO.once(q,"fin2"))return r;
