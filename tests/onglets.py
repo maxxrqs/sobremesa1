@@ -56,9 +56,9 @@ with sync_playwright() as p:
         a.evaluate("()=>{S.xp=150;S.sc.alfa=3;save()}")
         bb.evaluate("async(o)=>{window.__stale={k:'cast:moi1',v:o};S.streak=5;S.sc.beta=3;await save();window.__stale=null}",old)
         pause(a,600);ea=a.evaluate(ETAT);d=a.evaluate(DISK);cp=a.evaluate(COPIES)
-        gard=any(c.get("xp")==150 and "alfa" in c["sc"] for c in cp)
-        ck(f"quasi simultané ({'avec' if locks else 'sans'} navigator.locks) : la version de A écrasée par B est détectée par A, conservée dans une copie (150 XP, « alfa »), bandeau dans A",
-           d["streak"]==5 and gard and ea["ban"]=="conf" and ea["streak"]==5 and not err,{"ea":ea,"d":d,"copies":cp,"err":err})
+        # B1 : la version de A recouverte par B est détectée par A et fusionnée (plus de copie ni de bandeau : rien n'est perdu)
+        ck(f"quasi simultané ({'avec' if locks else 'sans'} navigator.locks) : la version de A écrasée par B est détectée par A et fusionnée (150 XP, « alfa » + « beta », série 5), sans copie ni bandeau",
+           d["streak"]==5 and d["xp"]==150 and {"alfa","beta"}<=set(d["sc"]) and cp==[] and ea["ban"] is None and ea["streak"]==5 and ea["xp"]==150 and not err,{"ea":ea,"d":d,"copies":cp,"err":err})
         bb.evaluate("()=>{window.__freeze=0}");ctx.close()
     # ======== 4. modification externe (autre version de l'appli, outil, autre fenêtre) d'une version qui ne descend pas de la nôtre
     ctx,a,bb,err=deux()
@@ -84,8 +84,8 @@ with sync_playwright() as p:
     bb.evaluate("()=>{window.__freeze=1}")
     for i in range(3):a.evaluate("(i)=>{S.sc['susp'+i]=1;S.xp+=5;save()}",i)
     bb.evaluate("()=>{S.sc.delta=1;S.xp+=7;save()}");pause(bb,300);eb=bb.evaluate(ETAT);d=a.evaluate(DISK);cp=a.evaluate(COPIES)
-    ck("onglet suspendu qui enregistre sans avoir été réveillé : n'écrase pas (disque = 55 XP de A), sa modification (« delta ») est conservée en copie, bandeau",
-       d["xp"]==55 and "delta" not in d["sc"] and any("delta" in c["sc"] for c in cp) and eb["xp"]==55 and eb["ban"]=="conf" and not err,{"d":d,"eb":eb,"copies":cp})
+    ck("onglet suspendu qui enregistre sans avoir été réveillé : n'écrase pas, fusionne (3 mots de A + « delta », 55 + 7 = 62 XP), sans copie ni bandeau (B1)",
+       d["xp"]==62 and {"delta","susp0","susp1","susp2"}<=set(d["sc"]) and cp==[] and eb["xp"]==62 and eb["ban"] is None and not err,{"d":d,"eb":eb,"copies":cp})
     ctx.close()
     # ======== 6. pendant une leçon : la reprise ne casse pas l'exercice en cours
     ctx,a,bb,err=deux()
@@ -102,8 +102,9 @@ with sync_playwright() as p:
     ctx.close()
     ctx,a,bb,err=deux()
     bb.evaluate("()=>{window.__freeze=1;window.__fail=/:brut:/}")
-    a.evaluate("()=>{S.xp=80;S.sc.uno=1;save()}")
-    bb.evaluate("()=>{S.sc.dos=1;save()}");eb=bb.evaluate(ETAT);d1=a.evaluate(DISK)
+    # B1 : réglage modifié des deux côtés → la version de A doit être copiée avant fusion ; copie impossible → comportement d'avant (copie locale, impossible aussi)
+    a.evaluate("()=>{S.xp=80;S.sc.uno=1;S.theme='nuit';save()}")
+    bb.evaluate("()=>{S.sc.dos=1;S.theme='sol';save()}");eb=bb.evaluate(ETAT);d1=a.evaluate(DISK)
     bb.evaluate("()=>{S.xp=5;save();save()}");d2=a.evaluate(DISK)
     ck("conflit dont la copie ne peut pas être écrite : l'onglet n'écrit plus rien, ne reprend rien, bandeau « n'enregistre plus » ; la version de A reste intacte",
        eb["pconf"] and eb["ste"]=="conflit" and eb["ban"]=="conflit" and d1["xp"]==80 and "uno" in d1["sc"] and d2==d1 and not err,{"eb":eb,"d1":d1,"d2":d2})
@@ -116,9 +117,9 @@ with sync_playwright() as p:
     ctx.close()
     # ======== 9. la copie de conflit est proposée par les écrans de récupération
     ctx,a,bb,err=deux()
-    bb.evaluate("()=>{window.__freeze=1}");a.evaluate("()=>{S.xp=33;save()}");bb.evaluate("()=>{S.sc.copia=1;save()}")
-    n=bb.evaluate("async()=>(await pCopies('moi1')).filter(c=>c.k.includes(':brut:conflit:')&&c.o.sc&&c.o.sc.copia).length")
-    ck("la copie de conflit est une sauvegarde valide, proposée à la restauration (pCopies)",n==1,n)
+    bb.evaluate("()=>{window.__freeze=1}");a.evaluate("()=>{S.xp=33;S.theme='nuit';save()}");bb.evaluate("()=>{S.sc.copia=1;S.theme='sol';save()}")
+    n=bb.evaluate("async()=>(await pCopies('moi1')).filter(c=>c.k.includes(':brut:fusion:')&&c.o.theme==='nuit'&&c.o.xp===33).length")
+    ck("la copie gardée avant une fusion (réglage modifié des deux côtés) est une sauvegarde valide, proposée à la restauration (pCopies)",n==1,n)
     ctx.close()
     # ======== 10. un seul onglet : comportement inchangé
     ctx=b.new_context(locale="fr-FR");pg=ctx.new_page();err=[];pg.on("pageerror",lambda e:err.append(str(e)[:150]))

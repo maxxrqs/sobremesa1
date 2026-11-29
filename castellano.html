@@ -1561,6 +1561,15 @@ const STE={profil:"ok",bak:"ok",vu:"",bakVu:0,conf:0};
 /* A1 : plusieurs onglets ou fenêtres. PBASE = version exacte du profil que cet onglet sait présente sur l'appareil
    {k:clé, raw:texte, w:identifiant d'écriture, h:identifiants précédents, mine:écrite par cet onglet} ; PCONF = écritures suspendues (conflit non mis à l'abri) */
 let PBASE=null,PCONF=null;
+/* B1 : versions du profil connues de cet onglet (identifiant de filiation → texte exact ; « ∅ » = profil sans filiation), pour retrouver l'ancêtre
+   commun lors d'une fusion. PBASE.x = identifiants de versions locales intégrées à la prochaine écriture (filiation). pb() pose PBASE et note la version. */
+let PHIST=null;
+function pb(x,garde){const o=PBASE;PBASE=x;if(!x||!x.raw)return x;
+  const id=x.w||"∅",lin=[x.w].concat(x.h||[]);
+  if(!PHIST||PHIST.k!==x.k||(!garde&&!x.mine&&o&&o.k===x.k&&o.w&&!lin.includes(o.w)&&x.w!==o.w))PHIST={k:x.k,m:new Map()};
+  phAdd(id,x.raw);return x}
+/* version produite par cet onglet (écriture tentée) : la progression locale en descend, même si l'écriture n'a pas abouti ou a été recouverte */
+function phAdd(id,raw){if(!PHIST||!id)return;PHIST.m.delete(id);PHIST.m.set(id,raw);while(PHIST.m.size>24)PHIST.m.delete(PHIST.m.keys().next().value)}
 /* ---- L1 : couche de stockage asynchrone des données de progression (profils cast:<id> / cast, comptes acct:<id>, copies cast:<id>:…) ----
    Tous les accès passent par SB. Moteur actuel : localStorage — l'opération est faite immédiatement et son résultat rendu par une promesse,
    pour qu'un moteur asynchrone (IndexedDB, lot L2) puisse le remplacer sans toucher aux appelants. Sémantique identique à l'existant :
@@ -1712,15 +1721,18 @@ async function runAsync(g){let r=g.next();while(!r.done){const[o,...a]=r.value;r
 /* L1 : file d'attente unique. Les écritures du profil et les changements d'état qui en dépendent (connexion, déconnexion, reprise A1)
    s'exécutent un par un dans l'ordre d'appel : une écriture en attente ne peut ni partir sous un autre utilisateur, ni passer par-dessus une reprise.
    SBN = nombre de tâches en attente ou en cours (0 = file vide). */
-let SBQ=Promise.resolve(),SBN=0,SV=0;   /* SV : nombre de demandes d'enregistrement (L3) */
+let SBQ=Promise.resolve(),SBN=0,SV=0,PJC=null;   /* SV : nombre de demandes d'enregistrement (L3) ; PJC : identifiant de la dernière écriture refusée pour conflit (B1) */
 /* L4 : journal d'écriture. Avant chaque écriture du profil, la version à écrire est posée tout de suite dans une clé propre à l'onglet
    (cast:<id>:jrnl:<onglet>), avec le même identifiant de filiation que l'écriture qui suit. Si l'onglet meurt avant que l'écriture aboutisse,
    ou si sa version est remplacée par un autre onglet qui ne l'avait pas vue, le journal reste : il est rejoué ou conservé en copie
    (au démarrage : jRepr ; en direct, par les autres onglets : jVerif). JW = dernier journal posé par cet onglet. */
+/* filiation de la prochaine écriture : version de base, versions locales fusionnées (B1), puis ascendants (PLINM au plus ; 100 depuis B1, contre 30 avant :
+   un onglet resté inactif pendant que l'autre enregistre beaucoup retrouve encore sa dernière écriture dans la filiation) */
+const PLINM=100,pLin=()=>[...new Set((PBASE.w?[PBASE.w]:[]).concat(PBASE.x||[],PBASE.h||[]))].slice(0,PLINM);
 const JTAB=Date.now().toString(36)+Math.random().toString(36).slice(2,8),JK=u=>"cast:"+u+":jrnl:"+JTAB;let JW=null;
 function jPose(){JW=null;
   if(!U||!PBASE||PBASE.k!=="cast:"+U||!SB.dispo||(PLOCK&&PLOCK.u===U)||(PCONF&&PCONF.u===U))return;
-  const w={i:pWid(),h:(PBASE.w?[PBASE.w]:[]).concat(PBASE.h||[]).slice(0,30)},w0=S._w;let v;S._w=w;try{v=JSON.stringify(S)}finally{S._w=w0}
+  const w={i:pWid(),h:pLin()},w0=S._w;let v;S._w=w;try{v=JSON.stringify(S)}finally{S._w=w0}
   JW={u:U,sv:SV,i:w.i,v,ok:SB.ecrireSync(JK(U),v)}}
 function sbq(f){SBN++;const p=SBQ.then(()=>f());const fin=()=>{SBN--};SBQ=p.then(fin,fin);return p}
 /* B4 : chaque écriture du profil est relue (SB.ecrire) ; échec ou stockage indisponible → signalé (stSig), jamais présenté comme enregistré.
@@ -1733,24 +1745,28 @@ const lsw=()=>{SV++;
   let r;SBN++;
   try{r=runSync(lswGen())}catch(e){const p=Promise.reject(e);p.catch(()=>{});return p}finally{SBN--}
   /* conflit A1 : la version locale est mise à l'abri tout de suite ; la reprise (et le bandeau) suit dans la file */
-  if(r&&r.conflit){try{runSync(pAbriGen(U,JSON.stringify(S)))}catch(e){}return sbq(()=>pSyncRun(1))}
+  if(r&&r.conflit)return sbq(()=>pSyncRun(1));
   return Promise.resolve()};
 async function lswRun(){const r=await runAsync(lswGen());if(r&&r.conflit)return pSyncRun(1)}
 function* lswGen(){if(PLOCK&&PLOCK.u===U)return;if(PCONF&&PCONF.u===U)return;const k=U?"cast:"+U:"cast";
   if(!SB.dispo){yield["ecrireBrut",k,JSON.stringify(S)];return stSig("profil","mémoire")}
   /* A1 + L3 : écriture conditionnelle — n'écrit que si le disque contient encore la version connue (PBASE.raw) ; sinon pSyncRun décide.
      Atomique avec IndexedDB ; avec localStorage, même enchaînement qu'avant (lecture impossible → échec, autre version → conflit, sinon écriture relue). */
-  if(U&&PBASE&&PBASE.k===k){const jw=JW&&JW.u===U&&JW.sv===SV?JW:null,w0=S._w,w={i:jw?jw.i:pWid(),h:(PBASE.w?[PBASE.w]:[]).concat(PBASE.h||[]).slice(0,30)};S._w=w;const v=JSON.stringify(S);
+  if(U&&PBASE&&PBASE.k===k){const jw=JW&&JW.u===U&&JW.sv===SV?JW:null,w0=S._w,w={i:jw?jw.i:pWid(),h:pLin()};S._w=w;const v=JSON.stringify(S);
     /* L4 : journal à jour (déjà posé par lsw s'il est identique) */
     if(!(jw&&jw.ok&&jw.v===v)){yield["ecrireBrut",JK(U),v];JW={u:U,sv:SV,i:w.i,v,ok:true}}
+    if(PHIST&&PHIST.k===k)phAdd(w.i,v);
     const r=yield["ecrireSi",k,v,PBASE.raw];
+    /* B1 : un identifiant ne sert qu'à une seule écriture (sinon deux contenus différents porteraient le même identifiant de filiation) */
+    if(JW&&JW.i===w.i)JW=null;
     /* conflit : le journal reprend exactement la version qui va être mise à l'abri (pas de doublon) */
-    if(r==="conflit"){S._w=w0;yield["ecrireBrut",JK(U),JSON.stringify(S)];JW=null;return{conflit:1}}
+    /* B1 : le journal garde la version tentée (identifiant propre, enfant de la base) jusqu'à la fusion, qui l'intègre à sa filiation */
+    if(r==="conflit"){S._w=w0;JW=null;PJC=w.i;if(PHIST)PHIST.m.delete(w.i);return{conflit:1}}
     if(r==="échec"){S._w=w0;return stSig("profil","échec")}
-    if(U&&k==="cast:"+U)PBASE={k,raw:v,w:w.i,h:w.h,mine:true};
+    if(U&&k==="cast:"+U)pb({k,raw:v,w:w.i,h:w.h,mine:true});
     return stSig("profil","ok")}
   const v=JSON.stringify(S),ok=(yield["ecrire",k,v])!=="échec";
-  if(ok&&U&&k==="cast:"+U)PBASE={k,raw:v,w:S._w&&S._w.i||null,h:S._w&&S._w.h||[],mine:true};
+  if(ok&&U&&k==="cast:"+U)pb({k,raw:v,w:S._w&&S._w.i||null,h:S._w&&S._w.h||[],mine:true});
   stSig("profil",ok?"ok":"échec")}
 /* L1 : renvoie la promesse de l'écriture (les appelants existants l'ignorent) */
 const save=()=>{S.t=Date.now();const p=lsw();push();return p};
@@ -10099,17 +10115,77 @@ addEventListener("storage",e=>{try{if(!U||!e.key||e.newValue==null||!e.key.start
   const k=e.key,v=e.newValue,u=U;clearTimeout(JTM[k]);JTM[k]=setTimeout(()=>{delete JTM[k];sbq(()=>jVerif(u,k,v))},1500)}catch(x){}});
 /* compare la version du disque à celle que cet onglet connaît et décide : reprise silencieuse, reprise avec copie de la version locale, ou blocage.
    force = appelé depuis lsw (une modification locale attend d'être écrite) */
+/* ---- B1 : fusion à trois versions (ancêtre commun connu de cet onglet, version locale, version du disque) ----
+   Les données propres à une langue (mots, niveau, compétences, révisions, erreurs, XP) sont d'abord rangées par langue (PL.<langue>),
+   pour qu'un changement de langue dans un onglet ne mélange rien. Modifications d'un seul côté : reprises telles quelles.
+   Des deux côtés : objets fusionnés clé par clé ; listes : ajouts et retraits locaux appliqués à la version du disque ;
+   compteurs (XP, jours, objectif du jour, bilan du jour) : gains des deux côtés additionnés ; niveaux, séries, dates, badges, progression du parcours :
+   la plus grande valeur ; données d'apprentissage d'un même mot : version locale ; autres réglages : version locale, et la version du disque
+   est conservée en copie avant d'être remplacée. */
+const PLF=["sc","lvl","sk","sr","mi","xp","xh","dx"],PADD=/^(PL\.[^.]+\.(xp|xh\.[^.]+|dx\.x)|days|qd\.(?!t0$)[^.]+)$/,
+  PMAX=/^(t|streak|best|lvSnz|PL\.[^.]+\.lvl)$|^(imm|pth|pmv|bd)\./,PAPP=/^(PL\.[^.]+\.(sc|sr|mi|sk)|pth|pa|rat|rq|md|cns|pmv)\./;
+const isO=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+function deq(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
+  const ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;return ka.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&deq(a[k],b[k]))}
+function pCanon(o){o=JSON.parse(JSON.stringify(o||{}));delete o._w;const pl=o.PL=isO(o.PL)?o.PL:{},e={};
+  PLF.forEach(f=>{if(o[f]!==undefined)e[f]=o[f];delete o[f]});pl[o.lang||"es"]=e;return o}
+function m3(b,l,r,p,cf){
+  /* compteurs : deux gains égaux restent deux gains (pas de raccourci « mêmes valeurs ») */
+  if(typeof l==="number"&&typeof r==="number"&&PADD.test(p)){const B=typeof b==="number"?b:0;return l===B?r:r===B?l:l>=B&&r>=B?l+r-B:Math.max(l,r)}
+  if(deq(l,r)||deq(b,r))return l;if(deq(b,l))return r;
+  if(isO(l)&&isO(r)){const B=isO(b)?b:{},o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=m3(B[k],l[k],r[k],p?p+"."+k:k,cf);if(v!==undefined)o[k]=v}return o}
+  if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],K=x=>JSON.stringify(x),nb=new Map(),nl=new Map(),out=r.slice();
+    B.forEach(x=>nb.set(K(x),(nb.get(K(x))||0)+1));l.forEach(x=>nl.set(K(x),(nl.get(K(x))||0)+1));
+    for(const[k,n] of nb){let d=n-(nl.get(k)||0);for(let i=out.length-1;i>=0&&d>0;i--)if(K(out[i])===k){out.splice(i,1);d--}}
+    const vu=new Map();for(const x of l){const k=K(x),n=(vu.get(k)||0)+1;vu.set(k,n);if(n>(nb.get(k)||0))out.push(x)}return out}
+  if(typeof l==="number"&&typeof r==="number"){const B=typeof b==="number"?b:0;
+    if(PMAX.test(p))return Math.max(l,r)}
+  if(p==="last"&&typeof l==="string"&&typeof r==="string")return l>r?l:r;
+  if(!PAPP.test(p))cf.push(p);return l}
+/* B1 : S contient-il une modification absente de la version connue sur le disque (PBASE) ? (enregistrement demandé mais pas encore écrit,
+   moteur asynchrone) — comparaison du contenu, horodatage et filiation ignorés */
+function pPend(){if(!PBASE||typeof PBASE.raw!=="string")return false;let o;try{o=JSON.parse(PBASE.raw)}catch(e){return false}if(!isO(o))return false;
+  const a=pCanon(S),b=pCanon(Object.assign(FRESH(),o));delete a.t;delete b.t;return !deq(a,b)}
+/* ancêtre commun : la plus récente des versions de la filiation du disque connue de cet onglet (profil d'avant la filiation : « ∅ ») */
+function pAnc(o){const w=o&&o._w;if(!PHIST||!isO(w)||!PBASE||PHIST.k!==PBASE.k)return null;const h=Array.isArray(w.h)?w.h:[];
+  for(const id of [w.i].concat(h))if(id&&PHIST.m.has(id))return PHIST.m.get(id);
+  return h.length<PLINM&&PHIST.m.has("∅")?PHIST.m.get("∅"):null}
+/* renvoie {o: profil fusionné, cf: chemins modifiés différemment des deux côtés} ou null si aucun ancêtre commun n'est connu */
+function pFusion(Do){const a=pAnc(Do);if(a==null)return null;let A;try{A=JSON.parse(a)}catch(e){return null}if(!isO(A))return null;
+  const L=pCanon(S),cf=[],m=m3(pCanon(A),L,pCanon(Do),"",cf),l=m.lang||"es",e=(m.PL||{})[l]||{};
+  PLF.forEach(f=>{if(e[f]!==undefined)m[f]=e[f]});
+  /* fiche de la langue active : celle que l'onglet gardait (instantané pris au dernier changement de langue), sinon aucune */
+  if(l===(S.lang||"es")&&isO(S.PL)&&S.PL[l]!==undefined)m.PL[l]=JSON.parse(JSON.stringify(S.PL[l]));else delete m.PL[l];
+  return{o:m,cf}}
+/* fusion puis écriture conditionnelle par-dessus la version du disque D. Renvoie "ok", "encore" (le disque a encore changé) ou null (pas de fusion possible) */
+async function pFusRun(u,D,Do){
+  /* une modification faite des deux côtés : la version du disque est d'abord conservée en copie (sinon, pas de fusion : copie de la version locale, comme avant) */
+  const t=pFusion(Do);if(!t)return null;if(t.cf.length&&!(await pAbri(u,D,"fusion",true)))return null;
+  if(U!==u||(PLOCK&&PLOCK.u===u)||(PCONF&&PCONF.u===u))return "ok";
+  /* aucune attente entre le calcul et le remplacement de S : rien de ce que l'appli modifie entre-temps n'est perdu */
+  const f=pFusion(Do);if(!f)return null;
+  const loc=[PJC,PBASE.mine?PBASE.w:null].filter(Boolean),w=Do._w,enLecon=typeof R!=="undefined"&&R&&R.q&&!R.done;
+  S=Object.assign(FRESH(),f.o);pb({k:"cast:"+u,raw:D,w:w.i||null,h:Array.isArray(w.h)?w.h:[],x:loc,mine:false},1);PJC=null;
+  if(f.cf.length){STE.conf=1;STE.vu=""}
+  S.t=Date.now();SV++;try{jPose()}catch(e){JW=null}
+  const r=await runAsync(lswGen());
+  build();applyTheme();stBan();if(!enLecon){try{if(!(window.SBRR&&window.SBRR()))entry()}catch(e){}}
+  return r&&r.conflit?"encore":"ok"}
 function pSync(force){return sbq(()=>pSyncRun(force))}
-async function pSyncRun(force){
+async function pSyncRun(force,prof){
   if(!U||!SB.dispo||(PLOCK&&PLOCK.u===U)||(PCONF&&PCONF.u===U)||!PBASE||PBASE.k!=="cast:"+U)return;
   const u=U,sv0=SV;
   const D=await SB.lire(PBASE.k);if(D===undefined||D===PBASE.raw)return;
   const c=classProfil(D);
   const w=c.o&&c.o._w,der=!!(w&&PBASE.w&&(w.i===PBASE.w||(Array.isArray(w.h)&&w.h.includes(PBASE.w))));
+  /* B1 : modification locale non contenue dans la version du disque, qui descend d'une version connue de cet onglet → fusion des deux */
+  if(c.c==="actuel"&&(prof||0)<100&&(!!force||STE.profil!=="ok"||SV!==sv0||(PBASE.mine&&!der)||pPend())){const f=await pFusRun(u,D,c.o);
+    /* le disque a encore changé (autre onglet plus rapide) : nouvelle fusion après une courte attente aléatoire, pour ne pas se gêner à chaque tour */
+    if(f==="encore"){await new Promise(r=>setTimeout(r,Math.random()*15));return pSyncRun(1,(prof||0)+1)}if(f)return}
   /* version locale en danger : modification en attente, ou notre dernière écriture remplacée par une version qui ne la contient pas.
      L3 : avec un moteur asynchrone, l'appli peut modifier S pendant les attentes ; SV le révèle → nouvelle photo de S, mise à l'abri à son tour.
      Le remplacement de S ne se fait qu'une fois plus rien en attente, sans aucune attente entre la vérification et le remplacement. */
-  let sv=SV,lost=(!!force||STE.profil!=="ok"||SV!==sv0)?JSON.stringify(S):(PBASE.mine&&!der?PBASE.raw:null);
+  let sv=SV,lost=(!!force||STE.profil!=="ok"||SV!==sv0||pPend())?JSON.stringify(S):(PBASE.mine&&!der?PBASE.raw:null);
   for(let n=0;;n++){
     if(lost!==null&&!(await pAbri(u,lost))){PCONF={u};clearTimeout(ct);STE.vu="";stSig("profil","conflit");return}
     if(U!==u||(PLOCK&&PLOCK.u===u)||(PCONF&&PCONF.u===u))return;
@@ -10118,7 +10194,7 @@ async function pSyncRun(force){
     sv=SV;lost=JSON.stringify(S)}
   if(c.c!=="actuel"&&c.c!=="ancien"){PBASE=null;R=undefined;return loginRun(u)}   /* absent, illisible ou futur : écrans B1/B4/B4-C */
   const enLecon=typeof R!=="undefined"&&R&&R.q&&!R.done;
-  S=Object.assign(FRESH(),c.o);PBASE={k:"cast:"+u,raw:D,w:w&&w.i||null,h:w&&Array.isArray(w.h)?w.h:[],mine:false};
+  S=Object.assign(FRESH(),c.o);pb({k:"cast:"+u,raw:D,w:w&&w.i||null,h:w&&Array.isArray(w.h)?w.h:[],mine:false});
   if(lost!==null){STE.conf=1;STE.vu=""}
   STE.profil="ok";build();applyTheme();stBan();
   if(!enLecon){try{if(!(window.SBRR&&window.SBRR()))entry()}catch(e){}}}
@@ -10165,7 +10241,7 @@ async function loginRun(u,sansRejeu){
   PLOCK=null;PCONF=null;
   /* L4 : journaux laissés par des onglets fermés ou tués : rejoués s'ils prolongent directement le profil, sinon conservés en copies */
   {const r2=await jRepr(u,raw,sansRejeu);if(r2!==raw){const k2=classProfil(r2);if(k2.c==="actuel"||k2.c==="ancien"){raw=r2;k=k2}}}
-  {const w=k.o&&k.o._w;PBASE={k:"cast:"+u,raw,w:w&&w.i||null,h:w&&Array.isArray(w.h)?w.h:[],mine:false}}
+  {const w=k.o&&k.o._w;PHIST=null;pb({k:"cast:"+u,raw,w:w&&w.i||null,h:w&&Array.isArray(w.h)?w.h:[],mine:false})}
   const bk=await pBak(u,raw);stSig("bak",bk.bak==="échec"||/^échec/.test(bk.bakJ)?"échec":"ok");cpVeille(u);
   const l=k.o||null;
   S=Object.assign(FRESH(),l||{});
@@ -10228,7 +10304,7 @@ async function pRest(i){
 async function pGo(){const L=PLOCK;if(!L||L.c!=="ancien")return;
   if(!L.dl&&!confirm(tr("Continuer sans copie de sécurité ? Ton ancienne progression sera mise à jour.")))return;
   const raw=await SB.lireSouple("cast:"+L.u),k=classProfil(raw);if(k.c!=="ancien")return pRec();
-  PLOCK=null;U=L.u;S=Object.assign(FRESH(),k.o);PBASE={k:"cast:"+L.u,raw,w:null,h:[],mine:false};build();applyTheme();R=undefined;CR=null;entry();syncDb(L.u)}
+  PLOCK=null;U=L.u;S=Object.assign(FRESH(),k.o);PHIST=null;pb({k:"cast:"+L.u,raw,w:null,h:[],mine:false});build();applyTheme();R=undefined;CR=null;entry();syncDb(L.u)}
 async function pRz(ok){
   const L=PLOCK;if(!L||(L.c!=="corrompu"&&L.c!=="absent")||!(L.kept||L.dl))return;
   if(!ok){const b=document.getElementById("prec");if(!b)return;

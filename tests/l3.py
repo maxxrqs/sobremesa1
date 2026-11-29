@@ -59,8 +59,8 @@ with sync_playwright() as p:
     pg.evaluate("async()=>{S.xp=140;S.sc.adieu=1;await save()}");pg.close()
     q.evaluate("async()=>{S.sc.tard=1;await save()}");q.wait_for_timeout(500)
     r=q.evaluate("async()=>{const m=JSON.parse(await SB.lire('cast:moi1'));const cp=[];for(const k of await SB.cles('cast:moi1:brut:conflit'))cp.push(Object.keys(JSON.parse(await SB.lire(k)).sc));return{xp:m.xp,sc:Object.keys(m.sc),cp,ban:(document.getElementById('stb')||{dataset:{}}).dataset.k||null}}")
-    ck("IndexedDB : A écrit puis se ferme ; B (périmé) n'écrase pas (140 XP, « adieu » gardés), sa modification (« tard ») est en copie, bandeau",
-       r["xp"]==140 and "adieu" in r["sc"] and any("tard" in c for c in r["cp"]) and r["ban"]=="conf" and not err,r)
+    ck("IndexedDB : A écrit puis se ferme ; B (périmé) n'écrase pas (140 XP, « adieu » gardés) et fusionne sa modification (« tard ») dans le profil, sans copie ni bandeau (B1)",
+       r["xp"]==140 and "adieu" in r["sc"] and "tard" in r["sc"] and r["cp"]==[] and r["ban"] is None and not err,r)
     ctx.close()
     # ---- 3. migration : données exactes, comptes, copies, corrompu
     LS={"cast_user":"moi1","cast_ui":"es","acct:moi1":'{"salt":"0","a":"p","h":"z"}',"cast:moi1":P(250),"cast:moi1:bak":P(240),"cast:moi1:bakJ":P(230),"cast:moi1:bakJ:jour":"2026-11-07",

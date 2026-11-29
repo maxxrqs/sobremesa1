@@ -150,8 +150,8 @@ with sync_playwright() as p:
     pg.evaluate("async()=>{S.xp=140;S.sc.nuevo=3;await save()}")
     q.evaluate("async()=>{S.sc.otro=1;await save()}");q.wait_for_timeout(500)
     r=q.evaluate("async()=>{const m=JSON.parse(await SB.lire('cast:moi1'));const c=await SB.cles('cast:moi1:brut:conflit');const cp=[];for(const k of c)cp.push(JSON.parse(await SB.lire(k)));return{xp:m.xp,mots:Object.keys(m.sc).sort(),copies:cp.map(x=>Object.keys(x.sc).sort()),ban:(document.getElementById('stb')||{dataset:{}}).dataset.k||null}}")
-    ck("deux onglets sur IndexedDB : l'onglet périmé n'écrase pas (140 XP et « nuevo » gardés), sa modification (« otro ») est conservée en copie, bandeau",
-       r["xp"]==140 and "nuevo" in r["mots"] and any("otro" in c for c in r["copies"]) and r["ban"]=="conf",r)
+    ck("deux onglets sur IndexedDB : l'onglet périmé n'écrase pas (140 XP et « nuevo » gardés) et fusionne sa modification (« otro ») dans le profil, sans copie ni bandeau (B1)",
+       r["xp"]==140 and "nuevo" in r["mots"] and "otro" in r["mots"] and r["copies"]==[] and r["ban"] is None,r)
     ctx.close()
     # inscription sur IndexedDB (B3)
     ctx,pg,err=ctxpage(IDB);pg.goto(BASE+"index.html");pg.wait_for_timeout(1500)
