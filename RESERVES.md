@@ -4,7 +4,7 @@ Ce fichier recense les points connus qui ne sont **pas résolus**. Une réserve 
 
 ---
 
-## n°4 — Relais IA exposé — OUVERTE (correctif préparé, non déployé)
+## n°4 — Relais IA exposé — RÉSOLUE le 29 novembre 2026 (décision de Max, critères vérifiés ; risque résiduel conservé : épuisement du quota global)
 
 **Constat (audit du 7 novembre, vérifié dans le code le 15 novembre 2026)**
 
@@ -67,6 +67,18 @@ Ce fichier recense les points connus qui ne sont **pas résolus**. Une réserve 
   - aucune requête directe à Google ni clé dans la page.
 - Corrigé dans l'appli : les indices de conversation (réponses du modèle) étaient insérés dans un `onclick` mal échappé. Un indice contenant `&quot;` exécutait du code au clic (injection possible via le texte de l'apprenant ou une réponse détournée). Ils sont maintenant échappés ; `tests/relais_app.mjs` le vérifie, ainsi que le secours Gemini direct.
 - **Toujours OUVERTE**, en attendant la décision de Max. Restent les limites résiduelles ci-dessous, en premier lieu l'épuisement du quota global.
+
+**Clôture du 29 novembre 2026** (critères fixés par Max ; vérifiés en lecture seule dans Google Cloud et Cloudflare, aucune valeur de clé ni de secret relevée)
+
+1. **Ancienne clé Gemini révoquée.** Le compte n'a qu'un projet Google Cloud. Les trois clés créées avant le 15 novembre sont supprimées depuis le 15 novembre (page « Identifiants supprimés ») : une clé supprimée ne fonctionne plus, mais reste restaurable 30 jours (jusqu'au 15 décembre environ). Toutes les clés actives datent du 15 novembre ou après, donc de l'après-audit. L'absence de clé dans Git n'a pas servi de preuve. Limite : l'ancienne valeur, inconnue, n'a pas pu être essayée directement.
+2. **Clé du Worker nouvelle et restreinte.** Contre-épreuve : 5 traductions envoyées par le relais en ligne ont fait monter de 5 requêtes `GenerateContent` le trafic d'une seule clé, « Gemini API Key 3 ». Elle a été créée le 28 novembre, est restreinte à l'API Gemini et tourne au niveau gratuit, sans facturation. Le dernier déploiement du Worker (code et secrets) date du 28 novembre et n'a pas changé depuis. Les autres clés actives (« Gemini API Key », « Gemini API Key 2 », « Gemini API Key 4 ») ne servent pas au relais : il est recommandé de supprimer celles qui sont inutiles.
+3. **Turnstile et secrets conformes.**
+   - Worker : `GEMINI_KEY`, `TURNSTILE_SECRET`, `SESSION_SECRET` et `IP_SECRET` enregistrés en secrets chiffrés ; `ALLOWED_HOSTNAME` = `maxxrqs.github.io` ; `ALLOWED_ORIGIN` = `https://maxxrqs.github.io` ; Durable Object `BUDGET` lié. Pas de `RL_IP` (facultatif).
+   - Turnstile : un seul widget (« Sobremesa »), limité au nom d'hôte `maxxrqs.github.io` (1 sur 10), en mode « Managed ». Sa sitekey est celle de `config.js` (`SOB_TS`).
+   - En ligne : jeton du widget, session puis 200 ; 401 sans session, avec une session fausse ou altérée, ou avec un faux jeton. Cela prouve que `TURNSTILE_SECRET` et `SESSION_SECRET` sont en place et cohérents.
+   - Limite : le code déployé n'a pas pu être haché directement. Son comportement en ligne correspond à `worker.js` (invite v2 acceptée, invites trafiquées refusées).
+
+**Risque résiduel conservé** : épuisement du quota global (voir ci-dessous). Le relais reste public par nature ; seuls les plafonds bornent l'abus.
 
 **Limites résiduelles**, même après déploiement
 
