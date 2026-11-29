@@ -5040,8 +5040,8 @@ let EX=[],EQ=[],XP=[],LP=[],XQ=[];
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const G=s=>s?gl(s):s;
 function xbuild(){
-  const l=lg();EX=[];EQ=[];XP=[];
-  (XC[l]||"").trim().split("\n").forEach(L=>{const f=L.split("|");if(f[0]==="R")EX.push({c:f[1],ts:f[2],t:G(f[2]),r:G(f[3]),r0:f[3],e:f[4].split(" ; ").map(x=>{const p=x.split(" = ");return[p[0],G(p.slice(1).join(" = "))]}),n:G(f[5]),l:+f[6]});else if(f[0]==="Q"){/* options en français (pas en langue étudiée) : traduites seulement si les 4 ont une clé */const o=f.slice(3,7),D=UI!=="fr"&&TR[UI],T=D&&o.every(v=>D[v]!=null)?gl:v=>v;EQ.push({c:f[1],q:G(f[2]),k:f[2],as:f[3],a:T(f[3]),w:f.slice(4,7).map(T),x:G(f[7]),l:+f[8]})}});
+  const l=lg(),QK=new Set();EX=[];EQ=[];XP=[];
+  (XC[l]||"").trim().split("\n").forEach(L=>{const f=L.split("|");if(f[0]==="R")EX.push({c:f[1],ts:f[2],t:G(f[2]),r:G(f[3]),r0:f[3],e:f[4].split(" ; ").map(x=>{const p=x.split(" = ");return[p[0],G(p.slice(1).join(" = "))]}),n:G(f[5]),l:+f[6]});else if(f[0]==="Q"){/* options en français (pas en langue étudiée) : traduites seulement si les 4 ont une clé */const o=f.slice(3,7),D=UI!=="fr"&&TR[UI],T=D&&o.every(v=>D[v]!=null)?gl:v=>v;/* même énoncé pour deux questions différentes (« Quelle phrase est correcte ? ») : clé distincte dès la 2e, sinon carnet, étapes et révisions les confondaient */const k=QK.has(f[2])?f[2]+" ⟨"+f[3]+"⟩":f[2];QK.add(k);EQ.push({c:f[1],q:G(f[2]),k,k0:f[2],as:f[3],a:T(f[3]),w:f.slice(4,7).map(T),x:G(f[7]),l:+f[8]})}});
   (XE[l]||"").trim().split("\n").forEach(L=>{const f=L.split("|");if(f[0]==="E")XP.push({c:f[1],e:f[2],m:G(f[3]),m0:f[3],lit:G(f[4]),x:f[5],xf:G(f[6]),g:G(f[7]),l:+f[8]})});
   const k=LK.indexOf(l),seen=new Set();LP=[];
   REF.forEach(r=>{const w=r.t[k];if(w&&!seen.has(w)){seen.add(w);const rc=[w,gl(r.fr),r.l];rc.f=r.fr;rc.c=r.c;rc.s=r.s;LP.push(rc)}});
@@ -5406,8 +5406,10 @@ function planCore(L){
   const qs=ord.map(i=>({ti:i,a:TS[i].slice()})),U=[];let r=0;
   while(qs.some(q=>q.a.length)){const q=qs[r%qs.length];r++;if(!q.a.length)continue;const part=U.filter(u=>u.ti===q.ti).length;U.push({ti:q.ti,part,c:q.a.splice(0,PCU)})}
   /* temps nouveaux du niveau : introduits (explication + entraînement) répartis dans le niveau */
-  const lad=TLAD[l]||[],cur=L-1<lad.length?lad[L-1]:null,prev=L>=2&&L-2<lad.length?lad[L-2]||[]:[],all=new Set();
+  /* temps du niveau précédent : sa liste de l'échelle, ou tous les temps s'il n'en avait pas (échelle terminée ou null = tout) — sinon le C1 basque réintroduisait les 8 temps */
+  const lad=TLAD[l]||[],cur=L-1<lad.length?lad[L-1]:null,all=new Set();
   Object.values(VD[l]||{}).forEach(d=>vlist(l,d).forEach(t=>all.add(t.imv?"imv":t.k)));
+  const prev=L<2?[]:L===2?lad[0]||[]:L-2<lad.length&&lad[L-2]?lad[L-2]:[...all];
   let NT=L===1?[]:(cur||[...all].filter(k=>k!=="imv")).filter(k=>!prev.includes(k)&&all.has(k));
   if(L===2&&all.has("imv"))NT=NT.concat("imv");
   const VCA={};(VCK[l]||[]).forEach(c=>VCA[c[0]]=c[2]);const NB=NT.filter(k=>!VCA[k]);NT=NB.concat(NT.filter(k=>VCA[k]));
@@ -9129,7 +9131,7 @@ function xpH(s){let h=0x811c9dc5;s=String(s);for(let i=0;i<s.length;i++){h^=s.ch
    Rattachements vérifiés à la main ; une question absente de QR n'est rattachée à rien. */
 const QRC={};
 function qrMap(l){if(QRC[l])return QRC[l];const m=new Map();String(QR[l]||"").split(" ").filter(Boolean).forEach(z=>{const p=z.split(":");m.set(p[0],p[1])});return QRC[l]=m}
-function qrRule(x){if(!x)return null;const h=qrMap(lg()).get(xpH(x.k+"|"+(x.as!=null?x.as:x.a)));if(!h||h==="-")return null;return EX.find(r=>xpH(r.ts)===h)||null}
+function qrRule(x){if(!x)return null;const h=qrMap(lg()).get(xpH((x.k0||x.k)+"|"+(x.as!=null?x.as:x.a)));if(!h||h==="-")return null;return EX.find(r=>xpH(r.ts)===h)||null}
 /* question de grammaire d'une notion « q:… » (texte en double : départagé par la réponse) */
 function qrQ(key,q){const c=EQ.filter(x=>"q:"+x.k===key);if(c.length<=1)return c[0]||null;return c.find(x=>q&&(x.a===q.g||x.a===q.a))||null}
 /* index des formes de la langue étudiée : mot ou expression → clé du carnet (formes ambiguës écartées) */

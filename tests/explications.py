@@ -28,7 +28,7 @@ with sync_playwright() as p:
     rc=subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","tools","qr_rattachements.py"),"verifier"],capture_output=True,text=True)
     ck("QR : castellano.html conforme à tools/qr_rattachements.tsv (rattachements relus à la main)",rc.returncode==0,rc.stdout+rc.stderr)
     # ---------- 1. QR : chaque question de grammaire a un rattachement vérifié (règle ou aucune), dans les 5 langues ----------
-    r=ev("""()=>{const o={};for(const l of LK){SET_(l,5);let n=0,ok=0,none=0,miss=[],bad=[];for(const x of EQ){n++;const h=qrMap(l).get(xpH(x.k+'|'+x.as));if(h==null){miss.push(x.k);continue}if(h==='-'){none++;continue}const r=qrRule(x);if(r)ok++;else bad.push(x.k)}
+    r=ev("""()=>{const o={};for(const l of LK){SET_(l,5);let n=0,ok=0,none=0,miss=[],bad=[];for(const x of EQ){n++;const h=qrMap(l).get(xpH((x.k0||x.k)+'|'+x.as));if(h==null){miss.push(x.k);continue}if(h==='-'){none++;continue}const r=qrRule(x);if(r)ok++;else bad.push(x.k)}
       o[l]={n,ok,none,miss:miss.slice(0,3),bad:bad.slice(0,3),regles:new Set(EX.map(r=>xpH(r.ts))).size===EX.length}}return o}""")
     ck("QR : chaque question de grammaire a une entrée vérifiée, toutes les règles citées existent, aucune collision (5 langues)",
        all(v["miss"]==[] and v["bad"]==[] and v["regles"] and v["ok"]+v["none"]==v["n"] for v in r.values()),r)
