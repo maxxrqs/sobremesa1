@@ -112,3 +112,10 @@ Règles communes :
 - **Astuces** (`TIPS`) : complétées pour le valencien, le catalan, le galicien et le basque (20 à 29 par langue, A1–C1) ; déclencheur = mot, expression ou phrase du parcours.
 - **Audio** : répliques et mots « À retenir » à enregistrer avec `.github/workflows/audio-gen.yml` (plan `audio/plan.json`, 9 voix, jamais Laura), puis `tools/audio_merge.py`. Tant que ce n'est pas fait, `tests/situations.py` (contrôle audio) et `tests/audio_cover_full.py` signalent les textes lus par la voix de secours.
 - Tests : `python3 tests/situations.py URL`, `python3 tests/xk.py URL`.
+
+## 9. Contrôles avant publication (phase 2)
+
+- **Suite complète** : `python3 tests/publication.py` lance 39 contrôles (réserves, build `--check`, audio, parcours, exercices, adaptativité, accessibilité, mobile, iOS simulé, micro, PWA hors ligne, stockage, onglets, profils anciens, correction de bout en bout) sur son propre serveur, puis résume ; code 1 au moindre échec. `--rapide` saute les plus longs (≈ 1 h 30 de moins), `--seul a,b` et `--sauf a,b` filtrent. Journaux : `$TMPDIR/sobremesa-publication/`.
+- **Accessibilité** (`tests/c4_accessibilite.py`) : axe-core n'est pas dans le dépôt. `npm install axe-core@4.10.2` dans un dossier à part, puis `SOB_AXE=<dossier>/node_modules/axe-core/axe.min.js`. Sans lui, ce test échoue (il ne saute pas le contrôle). Le score axe ne suffit pas : le test vérifie aussi le focus clavier, les annonces et les animations réduites.
+- **Navigateur** : Chromium seulement (pas de WebKit ni Firefox dans les tests). `tests/l3.py` et `tests/l4.py` arrêtent de force le processus d'un onglet : avec le Chromium complet, les onglets d'une même origine partagent ce processus et le test plante (« Target crashed ») ; ils passent avec `chrome-headless-shell`, le navigateur sans interface que Playwright utilise par défaut.
+- Structure des parcours : `tests/c3_parcours.py` (temps introduits une seule fois, une clé de carnet par question de grammaire, 4 compétences par niveau).
