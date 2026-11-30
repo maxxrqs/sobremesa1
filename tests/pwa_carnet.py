@@ -28,7 +28,7 @@ with sync_playwright() as p:
         # chantier 2 : consolidation proposée sur la version servie, hors ligne, dans la langue de l'interface
         r=ev("""()=>{S.lang='es';S.lvl=1;PLC=null;build();XDIRTY=1;xens();S.sr={};S.sc={};S.cns={};S.pth={};S.pthAll=0;
             const it=pathItems().find(x=>!x.done&&!x.lock&&!x.test),st=pathPlan().map[it.id];if(!st.nw)return {skip:it.id};
-            ALL.filter(w=>(w[2]||1)===1).slice(0,10).forEach(w=>S.sr[w[0]]={b:0,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:1,k:0,s:dayN()});
+            ALL.filter(w=>(w[2]||1)===1).slice(0,10).forEach(w=>S.sr[w[0]]={b:0,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:1,k:1,s:dayN()});/* k:1 : notion déjà ratée — depuis C1 (4e810ab), seule une notion ratée compte comme fragile (comme FRAG_ de tests/adaptation.py) */
             pstart(it.id);const t=document.querySelector('.cns h2'),bs=[...document.querySelectorAll('.cns .btn')].map(b=>b.textContent);consStart(it.id);const q=R.q&&R.q.rvw;
             return {h:t&&t.textContent,bs,cons:R.t,rv:!!q}}""")
         att="Let's consolidate first" if loc=="en-US" else "On consolide d'abord"
