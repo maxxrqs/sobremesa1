@@ -12,7 +12,9 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: read
-concurrency: { group: navigateurs-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: navigateurs-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   moteur:
     name: ${{ matrix.moteur }}

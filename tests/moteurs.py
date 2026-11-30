@@ -122,6 +122,20 @@ with sync_playwright() as p:
     nt("audio : son réellement entendu","pas de sortie audio vérifiable dans un navigateur sans écran")
     srn=ev("()=>({app:!!SR,nav:!!(window.SpeechRecognition||window.webkitSpeechRecognition)})")
     ck(f"micro : exercices oraux proposés seulement si la reconnaissance vocale existe (présente : {srn['nav']})",srn["app"]==srn["nav"],srn)
+    # réplique orale d'une mise en situation : sans reconnaissance vocale (Firefox), message de repli et saisie écrite
+    # (la réplique devient orale quand ses notions sont au palier 3 : sitMode est forcé à « O » pour ce contrôle seulement)
+    o=ev("""()=>{try{S.lang='es';const s=immP(lg())[0];window.__sm=sitMode;sitMode=()=>'O';imStart(s.id);IM.i=0;imShow();const st=IM.cur;sitMode=window.__sm;
+      return {id:s.id,k:st.k,m:st.m,msg:document.body.innerText.includes('Reconnaissance vocale indisponible sur ce navigateur'),ti:!!document.getElementById('ti'),sr:!!SR}}catch(e){return {e:String(e)}}}""")
+    if o.get("e"):ck("mise en situation, réplique orale : écran affiché",False,o)
+    elif not o["sr"]:
+        ck("réplique orale sans reconnaissance vocale : message « indisponible sur ce navigateur » et saisie écrite proposée",o["msg"] and o["ti"],o)
+        if o["ti"] and o["m"]:
+            pg.fill("#ti",o["m"]);pg.get_by_role("button",name="Vérifier",exact=True).first.click()
+            try:pg.wait_for_function("()=>IM.done",timeout=T);g=ev("()=>IM.g")
+            except Exception:g=None
+            ck("réplique orale saisie par écrit (réponse modèle) : acceptée",g is True,{"g":g,"m":o["m"]})
+    else:ck("réplique orale avec reconnaissance vocale : pas de message de repli",not o["msg"],o)
+    ev("()=>{try{home()}catch(e){}}")
     nt("micro : enregistrement et reconnaissance réels","pas de micro ni de service de reconnaissance vocale dans l'environnement de test")
     c.close()
     # ---------- 6. tailles d'écran : pas de défilement horizontal, barre du bas visible
