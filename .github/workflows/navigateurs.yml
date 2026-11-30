@@ -1,0 +1,47 @@
+# Parcours essentiels (tests/moteurs.py) sur les trois moteurs de Playwright : Chromium, Firefox (Gecko) et WebKit (Linux).
+# Gratuit : dépôt public, exécuteurs ubuntu standard. Ne déploie rien, ne lit aucun secret, ne modifie pas le dépôt.
+# La suite Chromium complète (tests/publication.py) reste locale et n'est pas touchée.
+# WebKit de Playwright n'est pas Safari : il ne remplace ni un iPhone ni un Mac (voir LISEZ-MOI, section 9).
+name: Navigateurs (Chromium, Firefox, WebKit)
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["index.html", "castellano.html", "sw.js", "manifest.webmanifest", "tr/**", "tests/moteurs.py", "tests/rangesrv.py", ".github/workflows/navigateurs.yml"]
+  pull_request:
+    paths: ["index.html", "castellano.html", "sw.js", "manifest.webmanifest", "tr/**", "tests/moteurs.py", "tests/rangesrv.py", ".github/workflows/navigateurs.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency: { group: navigateurs-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  moteur:
+    name: ${{ matrix.moteur }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        moteur: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Playwright ${{ matrix.moteur }}
+        run: |
+          pip install -q playwright==1.63.0
+          python -m playwright install --with-deps ${{ matrix.moteur }}
+      - name: Parcours essentiels
+        run: |
+          python tests/rangesrv.py 8772 . &
+          sleep 2
+          python tests/moteurs.py --moteur ${{ matrix.moteur }} http://127.0.0.1:8772/ | tee moteurs-${{ matrix.moteur }}.log
+          exit ${PIPESTATUS[0]}
+      - name: Journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moteurs-${{ matrix.moteur }}
+          path: moteurs-${{ matrix.moteur }}.log
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,0 +1,172 @@
+# Parcours essentiels sur les trois moteurs de Playwright : Chromium, Firefox (Gecko) et WebKit.
+# Usage : python3 tests/rangesrv.py 8772 .  puis  python3 tests/moteurs.py [--moteur chromium|firefox|webkit] [URL]
+#   (URL par défaut http://127.0.0.1:8772/ ; sans --moteur : chromium). Lancé pour les trois moteurs par .github/workflows/navigateurs.yml.
+# Le parcours passe par l'interface réelle (clics, saisie) : création de compte, test de départ, barre de navigation, leçon de 10 questions
+# (saisie et choix multiple, bonnes et mauvaises réponses, bouton « Continuer »), étape validée, XP, rechargement, déconnexion et reconnexion,
+# audio (clip enregistré décodé par Web Audio, après un vrai clic), tailles d'écran, service worker, hors ligne, manifeste.
+# Trois issues par contrôle : OK, FAIL, et « NON TESTÉ » quand le moteur ou l'environnement ne permet pas le contrôle (motif affiché).
+# Limites : WebKit de Playwright (Linux) n'est PAS Safari (pas d'iOS, pas de WebKit d'Apple, pas d'installation sur l'écran d'accueil) ;
+# Gecko de Playwright est un Firefox modifié ; aucun vrai micro ni haut-parleur ; aucun vrai téléphone.
+import sys,os,json
+from playwright.sync_api import sync_playwright
+args=[a for a in sys.argv[1:]]
+MOT="chromium"
+if "--moteur" in args:i=args.index("--moteur");MOT=args[i+1];del args[i:i+2]
+BASE=args[0] if args else "http://127.0.0.1:8772/"
+GH=os.environ.get("GITHUB_ACTIONS")=="true"
+gx=lambda t:str(t).replace("%","%25").replace("\r","").replace("\n","%0A")   # annotations GitHub : une ligne
+R=[]
+def ck(n,c,i=""):
+    R.append(("OK" if c else "FAIL",n));print(f"{'OK  ' if c else 'FAIL'} [{MOT}] {n}"+("" if c else "  "+str(i)[:500]),flush=True)
+    if GH and not c:print(f"::error title=moteurs {MOT}::{gx(n)} — {gx(str(i)[:300])}",flush=True)
+def nt(n,why):
+    R.append(("NT",n));print(f"NON TESTÉ [{MOT}] {n} — {why}",flush=True)
+T=30000
+with sync_playwright() as p:
+    bt=getattr(p,MOT)
+    b=bt.launch(**({"args":["--autoplay-policy=no-user-gesture-required"]} if MOT=="chromium" else {}))
+    MOB=MOT!="firefox"   # is_mobile / has_touch : non pris en charge par Firefox dans Playwright
+    ck("version du moteur",True);print("    ",MOT,b.version,flush=True)
+    # ---------- 1. chargement de la version publiée (index.html) et de la page source (castellano.html, artefact)
+    for f in ("index.html","castellano.html"):
+        c=b.new_context(locale="fr-FR",service_workers="block");pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)[:200]))
+        pg.goto(BASE+f)
+        try:pg.wait_for_function("()=>typeof S==='object'&&typeof SCR!=='undefined'&&document.getElementById('app').innerText.includes('Commencer')",timeout=T);okc=True
+        except Exception as e:okc=False
+        ck(f"chargement de {f} : accueil affiché, aucune erreur JavaScript",okc and not er,er[:3]);c.close()
+    # ---------- 2. parcours d'un nouvel utilisateur
+    c=b.new_context(locale="fr-FR",viewport={"width":390,"height":844},**({"is_mobile":True,"has_touch":True} if MOB else {}))
+    pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)[:200]));ev=pg.evaluate
+    pg.goto(BASE+"index.html");pg.wait_for_function("()=>typeof S==='object'&&document.getElementById('app').innerText.includes('Commencer')",timeout=T)
+    pg.get_by_text("Commencer",exact=True).click();pg.wait_for_selector("#u");pg.fill("#u","moteur1");pg.fill("#p","motdepasse1");pg.click("#go")
+    try:pg.wait_for_function("()=>U==='moteur1'",timeout=T);ok=True
+    except Exception:ok=False
+    st=ev("()=>({U,acct:JSON.parse(localStorage.getItem('acct:moteur1')||'null'),prof:!!localStorage.getItem('cast:moteur1')})")
+    ck("création de compte (formulaire, mot de passe haché par crypto.subtle) : connecté, compte et profil enregistrés",ok and st["acct"] and st["acct"].get("h") and st["prof"],st)
+    for lab in ("Je débute, commencer","Continuer"):
+        pg.get_by_role("button",name=lab,exact=True).first.click();pg.wait_for_timeout(400)
+    try:pg.wait_for_selector(".bnav button",timeout=T);ok=True
+    except Exception:ok=False
+    ck("premier départ (« Je débute » puis « Continuer ») : accueil avec barre de navigation, niveau 1",ok and ev("S.lvl")==1,ev("document.body.innerText.slice(0,200)"))
+    try:pg.wait_for_selector("#tour .tsk",timeout=5000);tour=True
+    except Exception:tour=False
+    if tour:pg.click("#tour .tsk");pg.wait_for_selector("#tour",state="detached",timeout=T)
+    ck("petit tour de l'appli proposé au premier départ, fermé par « Passer le tour »",tour and not ev("!!document.getElementById('tour')"))
+    # navigation : chaque bouton de la barre du bas, puis retour à « Apprendre »
+    nav=ev("[...document.querySelectorAll('.bnav button')].map(b=>b.innerText.trim())");vu={}
+    for i,lab in enumerate(nav+[nav[0]] if nav else []):
+        before=ev("document.getElementById('app').innerHTML.length+'|'+SCR")
+        pg.locator(".bnav button").nth(i%len(nav)).click();pg.wait_for_timeout(500)
+        vu[lab+("" if i<len(nav) else " (retour)")]=ev("()=>({on:(document.querySelector('.bnav button.on')||{}).innerText.trim(),n:document.getElementById('app').innerText.length,t:document.getElementById('app').innerText.split('Profil').slice(1).join('Profil').trim().slice(0,80)})")
+    ck(f"navigation : les {len(nav)} boutons de la barre du bas ouvrent leur écran (bouton actif, contenu affiché), sans erreur",
+       len(nav)==4 and all(v["n"]>40 and k.startswith(v["on"]) for k,v in vu.items()) and len({v["t"] for v in vu.values()})==4 and not er,{"vu":vu,"err":er[:3]})
+    # ---------- 3. exercice, correction, progression (leçon v0.0 lancée par « C'est parti ! »)
+    pg.get_by_role("button",name="C'est parti !",exact=True).first.click()
+    # étape de découverte (4 éléments à écouter) puis « C'est parti » pour l'entraînement
+    pg.get_by_role("button",name="C'est parti",exact=True).first.click()
+    pg.wait_for_function("()=>R&&R.q&&!ADVB",timeout=T)
+    pid=ev("R.pid")
+    # 3a. première question telle que l'appli la pose : on y répond par l'interface (choix multiple ou saisie) si c'est possible
+    q0=ev("()=>({ty:R.q.ty,o:!!R.q.o,ti:!!document.getElementById('ti')})")
+    # questions du test : mots neufs, pour un XP prévisible (10 par bonne réponse) ; choix multiple réel via mkQ
+    QN="""(kind)=>{const used=window.__used||(window.__used=new Set()),neuf=w=>/^[a-zñ]{4,}$/.test(w)&&!(S.sc||{})[w]&&!(S.sr||{})[w]&&!used.has(w);
+      if(kind==='Q'){let q=null;for(let i=0;i<20&&!(q&&q.o&&q.g);i++)q=mkQ('es2fr',0);R.q=q;R.done=false;draw();return {o:q.o.indexOf(q.g)}}
+      const es=ALL.map(w=>w[0]).find(neuf);used.add(es);R.q={ty:'type',fr:'x',es,say:es,key:es,sol:es,acc:[es]};R.done=false;draw();return {es}}"""
+    pat="TQTTQTTWTT"   # T saisie juste, Q choix multiple juste, W saisie fausse : 9/10 → étape validée (seuil 7)
+    rep=[];bad=[]
+    for n,k in enumerate(pat):
+        pg.wait_for_function("()=>!ADVB&&R.n==="+str(n)+"&&!R.done",timeout=T)
+        q=ev("("+QN+")("+json.dumps("Q" if k=="Q" else "T")+")")
+        if k=="Q":
+            pg.locator(".opt").nth(q["o"]).click()
+        else:
+            pg.fill("#ti",q["es"] if k=="T" else "zzzz");pg.click("#chk")
+        pg.wait_for_function("()=>R.done&&!!document.querySelector('#fb .fb')",timeout=T)
+        cls=ev("document.querySelector('#fb .fb').className");rep.append((k,cls))
+        if (k=="W")!=("ko" in cls.split()):bad.append((n,k,cls))
+        cont=pg.locator("#fb .btn")
+        if cont.count() and cont.first.is_visible():cont.first.click()   # Continuer (mauvaise réponse, ou bonne si pas d'avance automatique)
+    ck("exercice : saisie et choix multiple par l'interface, correction juste/fausse affichée (boîte ok / ko)",not bad,{"bad":bad,"rep":rep})
+    try:pg.wait_for_selector(".end",timeout=T);fin=True
+    except Exception:fin=False
+    pg.wait_for_function("()=>{const e=document.querySelector('.end');return !e||[...e.querySelectorAll('.cu')].every(c=>c.textContent===sf(Math.round((+c.dataset.to||0)*10)/10))}",timeout=T)
+    r=ev("(pid)=>({ok:R.ok,xp:S.xp,pth:(S.pth||{})[pthK(pid)]||0,txt:(document.querySelector('.end')||{}).innerText||''})",pid)
+    ck("progression : écran de fin 9/10, étape validée, XP du profil augmenté",fin and r["ok"]==9 and r["pth"]>=7 and r["xp"]>0 and "validée" in r["txt"],r)
+    xp0,pth0=r["xp"],r["pth"]
+    # ---------- 4. sauvegarde : rechargement, puis déconnexion et reconnexion par le formulaire
+    pg.wait_for_timeout(800);pg.reload();pg.wait_for_function("()=>typeof S==='object'&&typeof U!=='undefined'",timeout=T);pg.wait_for_timeout(1000)
+    s=ev("(pid)=>({U,xp:S.xp,pth:(S.pth||{})[pthK(pid)]||0,lvl:S.lvl})",pid)
+    ck("sauvegarde : après rechargement, toujours connecté, XP et étape validée retrouvés",s["U"]=="moteur1" and s["xp"]==xp0 and s["pth"]==pth0 and s["lvl"]==1,[s,xp0,pth0])
+    ev("()=>logout()");pg.wait_for_timeout(600)
+    lg=pg.get_by_text("Se connecter",exact=True)
+    if lg.count()==0:
+        pg.get_by_text("J'ai déjà un compte",exact=False).first.click();pg.wait_for_timeout(400)
+    else:lg.first.click();pg.wait_for_timeout(400)
+    pg.fill("#u","moteur1");pg.fill("#p","motdepasse1");pg.click("#go")
+    try:pg.wait_for_function("()=>U==='moteur1'",timeout=T);ok=True
+    except Exception:ok=False
+    s=ev("(pid)=>({U,xp:S.xp,pth:(S.pth||{})[pthK(pid)]||0})",pid)
+    ck("sauvegarde : déconnexion puis reconnexion par le formulaire, progression retrouvée",ok and s["xp"]==xp0 and s["pth"]==pth0,s)
+    ck("parcours complet sans erreur JavaScript",not er,er[:3])
+    # ---------- 5. audio : clip enregistré, lu après un vrai clic (Web Audio, comme l'appli)
+    ev("""()=>{window.__st=[];window.__tts=0;const P=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){if(this.buffer&&this.buffer.length>1)window.__st.push(this.buffer.duration);return P.apply(this,arguments)};
+      if(window.speechSynthesis){const sp=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{window.__tts++;try{sp(u)}catch(e){}}}
+      S.lang='es';S.mute=false;const b=document.createElement('button');b.id='__aud';b.textContent='audio';b.style.cssText='position:fixed;top:0;left:0;z-index:99999';b.onclick=()=>aud('t'+Math.random(),['hola']);document.body.appendChild(b)}""")
+    pg.click("#__aud")
+    try:pg.wait_for_function("()=>window.__st.length>0||window.__tts>0",timeout=15000)
+    except Exception:pass
+    a=ev("()=>({clips:window.__st,tts:window.__tts,ctx:typeof AX!=='undefined'&&AX.ctx?AX.ctx.state:null,mp3:new Audio().canPlayType('audio/mpeg')})")
+    if a["clips"]:ck("audio : clip enregistré « hola » téléchargé, décodé (mp3) et lancé après un clic",a["clips"][0]>0.2,a)
+    elif a["tts"]:ck("audio : clip enregistré non décodé, voix de secours utilisée à la place",False,a)
+    else:ck("audio : aucun son lancé après le clic",False,a)
+    nt("audio : son réellement entendu","pas de sortie audio vérifiable dans un navigateur sans écran")
+    srn=ev("()=>({app:!!SR,nav:!!(window.SpeechRecognition||window.webkitSpeechRecognition)})")
+    ck(f"micro : exercices oraux proposés seulement si la reconnaissance vocale existe (présente : {srn['nav']})",srn["app"]==srn["nav"],srn)
+    nt("micro : enregistrement et reconnaissance réels","pas de micro ni de service de reconnaissance vocale dans l'environnement de test")
+    c.close()
+    # ---------- 6. tailles d'écran : pas de défilement horizontal, barre du bas visible
+    for w,h in [(320,568),(375,667),(768,1024),(1280,800)]:
+        c=b.new_context(locale="fr-FR",viewport={"width":w,"height":h},**({"is_mobile":w<1000,"has_touch":w<1000} if MOB else {}));pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)[:200]))
+        pg.goto(BASE+"index.html");pg.wait_for_function("()=>typeof S==='object'&&typeof home==='function'",timeout=T)
+        pg.evaluate("()=>{localStorage.setItem('cast_user','x');localStorage.setItem('acct:x','{}');localStorage.setItem('cast:x',JSON.stringify({v:2,xp:0,streak:0,last:'',sc:{},lvl:1,lang:'es',PL:{},bd:{},nt:[],t:Date.now(),ob:0,mute:true}))}")
+        pg.reload();pg.wait_for_function("()=>typeof S==='object'&&S.lvl===1",timeout=T);pg.wait_for_timeout(800)
+        o={}
+        for sc in ["home()","lists()","conj()","tools()","prog()","menu()","start('Mélange')"]:
+            try:pg.evaluate(sc);pg.wait_for_timeout(250);o[sc]=pg.evaluate("document.documentElement.scrollWidth-innerWidth")
+            except Exception as e:o[sc]="ERR "+str(e)[:60]
+        pg.evaluate("home()");pg.wait_for_timeout(250)
+        nb=pg.evaluate("()=>{const n=document.querySelector('.bnav');if(!n)return null;const r=n.getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom),h:innerHeight,vis:r.height>30}}")
+        wide={k:v for k,v in o.items() if not isinstance(v,(int,float)) or v>1}
+        ck(f"{w}×{h} : 7 écrans sans défilement horizontal, barre du bas entièrement visible en bas de l'écran, aucune erreur",not wide and nb and nb["vis"] and nb["b"]<=nb["h"]+1 and nb["t"]>=nb["h"]-160 and not er,{"large":wide,"barre":nb,"err":er[:3]})
+        c.close()
+    if not MOB:nt("émulation mobile (is_mobile, écran tactile)","non prise en charge par Firefox dans Playwright : tailles d'écran seulement")
+    # ---------- 7. PWA : manifeste, service worker, rechargement hors ligne
+    c=b.new_context(locale="fr-FR",service_workers="allow");pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)[:200]));ev=pg.evaluate
+    pg.goto(BASE+"index.html");pg.wait_for_function("()=>typeof S==='object'",timeout=T)
+    m=ev("async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return null;const j=await fetch(l.href).then(r=>r.json());const ic=await Promise.all((j.icons||[]).map(i=>fetch(new URL(i.src,l.href)).then(r=>r.ok)));return {n:j.name,d:j.display,s:j.start_url,ic}}")
+    ck("manifeste : lisible, nom, affichage autonome, icônes accessibles",m and m["n"] and m["d"] in ("standalone","fullscreen","minimal-ui") and m["ic"] and all(m["ic"]),m)
+    if not ev("'serviceWorker' in navigator"):
+        nt("service worker et hors ligne","navigator.serviceWorker absent dans ce moteur sous Playwright")
+    else:
+        try:
+            ev("async()=>{await navigator.serviceWorker.ready}");pg.reload();pg.wait_for_function("()=>!!navigator.serviceWorker.controller",timeout=T);ok=True
+        except Exception as e:ok=False
+        sw=ev("async()=>{const r=await navigator.serviceWorker.getRegistration();const k=await caches.keys();return {ctl:!!navigator.serviceWorker.controller,act:!!(r&&r.active),caches:k}}")
+        ck("service worker : installé, actif et contrôlant la page après rechargement, cache créé",ok and sw["ctl"] and sw["act"] and sw["caches"],sw)
+        if ok:
+            c.set_offline(True)
+            try:
+                pg.reload();pg.wait_for_function("()=>typeof S==='object'&&document.getElementById('app').innerText.length>40",timeout=T);off=True
+            except Exception as e:off=str(e)[:200]
+            ck("hors ligne : la page se recharge depuis le cache et l'accueil s'affiche",off is True,off)
+            if off is True:
+                r=ev("()=>{try{S.lang='es';S.lvl=1;home();start('Mélange');return {q:!!R.q,ty:R.q&&R.q.ty}}catch(e){return {e:String(e)}}}")
+                ck("hors ligne : une leçon démarre",r.get("q"),r)
+            c.set_offline(False)
+        ck("PWA sans erreur JavaScript",not er,er[:3])
+    nt("installation sur l'écran d'accueil","demande une action de l'utilisateur dans un vrai navigateur (Chrome Android, Safari iOS « Sur l'écran d'accueil »)")
+    c.close();b.close()
+ok=sum(1 for s,_ in R if s=="OK");ko=[n for s,n in R if s=="FAIL"];na=sum(1 for s,_ in R if s=="NT")
+print(f"\n[{MOT}] {ok}/{ok+len(ko)} contrôles réussis, {na} non testés"+(f" — échecs : {'; '.join(ko)}" if ko else ""))
+if GH:print(f"::notice title=moteurs {MOT}::{ok}/{ok+len(ko)} réussis, {na} non testés"+gx(f" — échecs : {'; '.join(ko)[:500]}" if ko else ""))
+sys.exit(1 if ko else 0)
