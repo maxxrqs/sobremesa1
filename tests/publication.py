@@ -40,6 +40,7 @@ SUITE=[
  ("ios",["python3","tests/ios.py"],"base",900),
  ("mic",["python3","tests/mic.py"],"base",900),
  ("pwa_carnet",["python3","tests/pwa_carnet.py"],"base",900),
+ ("sw_maj",["python3","tests/sw_maj.py"],None,600),
  ("splash",["python3","tests/splash.py"],"base",600),
  ("l3",["python3","tests/l3.py"],"base",900),
  ("l4",["python3","tests/l4.py"],"base",900),
