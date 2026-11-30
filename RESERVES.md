@@ -134,6 +134,21 @@ Raccourci : le kit `deploiement/relais/` (`node deployer.mjs`) exécute les éta
 
 ---
 
+## n°16 — Safari réel (Mac, iPhone) et vrais téléphones — OUVERTE (essais sur appareils)
+
+**Ce qui est vérifié automatiquement (30 novembre 2026)** : `tests/moteurs.py` passe sur les trois moteurs de Playwright dans GitHub Actions (Ubuntu) : Chromium 25/25, Firefox 26/26, WebKit 26/26 contrôles réussis (3 à 4 non testés chacun, motif affiché). Aucun défaut de l'appli n'a été démontré ; l'appli n'a pas été modifiée.
+
+**Ce que cela ne prouve pas** :
+- WebKit de Playwright (Linux) n'est pas Safari. Safari macOS et Safari iOS n'ont tourné nulle part : autoplay et reprise du contexte audio, voix du système, installation « Sur l'écran d'accueil », stockage et éviction d'iOS, service worker d'iOS.
+- Aucun vrai téléphone (Android ou iPhone) : micro et reconnaissance vocale réels, son entendu, installation de la PWA, rechargement hors ligne sur l'appareil, reprise après interruption, performances.
+- Firefox bureau réel (Windows) : seul le Firefox modifié de Playwright a tourné.
+
+**Observation sans défaut démontré** : la lecture d'un clip attend la reprise du contexte audio (`await c.resume()` dans `aud`). Dans un environnement sans sortie son (Firefox sur GitHub Actions avant l'ajout de PulseAudio), cette reprise n'aboutit jamais : aucun son et aucune voix de secours. Sur un appareil normal, après un toucher, la reprise aboutit. À surveiller lors des essais réels ; aucune modification sans cas réel.
+
+**Pour lever** : procédures B (Android), C (iPhone, Safari) et G (Firefox et Safari bureau) du plan des réserves externes ; décision de Max.
+
+---
+
 ## n°15 — Galicien « estiveses » / « actuariamos » — OUVERTE (validation par un locuteur ou relecteur galicien)
 
 **Phrases concernées** (bloc RP de `castellano.html` et `index.html`, **inchangées**) :

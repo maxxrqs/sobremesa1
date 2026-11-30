@@ -49,6 +49,7 @@ SUITE=[
  ("sauvegarde_auto",["python3","tests/sauvegarde_auto.py"],"base",900),
  ("onglets_fusion",["python3","tests/onglets_fusion.py"],"base",1200),
  ("compat_profils",["python3","tests/compat_profils.py"],None,2400),
+ ("moteurs",["python3","tests/moteurs.py","--moteur","chromium"],"base",900),
  ("e2e_correction",["python3","tests/e2e_correction.py"],None,2400),
 ]
 LONGS={"mobile_n8","path","c1_adaptatif","integres","e2e_correction","compat_profils","audio_cover_full"}

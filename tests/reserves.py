@@ -7,7 +7,7 @@ rd=lambda f:open(os.path.join(ROOT,f),encoding="utf-8").read()
 R=[]
 def ck(n,c,i=""):R.append(bool(c));print(("OK   " if c else "FAIL ")+n+("" if c else "  "+str(i)[:300]))
 r=rd("RESERVES.md")
-for n in ("15",):
+for n in ("15","16"):
     m=re.search(r"^## n°"+n+r" — .*$",r,re.M)
     ck(f"réserve n°{n} présente dans RESERVES.md",m is not None)
     ck(f"réserve n°{n} marquée OUVERTE (jamais présentée comme résolue)",m is not None and "OUVERTE" in m.group(0) and "RÉSOLUE" not in m.group(0),m and m.group(0))
