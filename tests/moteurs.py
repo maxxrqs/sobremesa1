@@ -7,7 +7,7 @@
 # Trois issues par contrôle : OK, FAIL, et « NON TESTÉ » quand le moteur ou l'environnement ne permet pas le contrôle (motif affiché).
 # Limites : WebKit de Playwright (Linux) n'est PAS Safari (pas d'iOS, pas de WebKit d'Apple, pas d'installation sur l'écran d'accueil) ;
 # Gecko de Playwright est un Firefox modifié ; aucun vrai micro ni haut-parleur ; aucun vrai téléphone.
-import sys,os,json
+import sys,os,json,socket,subprocess,time
 from playwright.sync_api import sync_playwright
 args=[a for a in sys.argv[1:]]
 MOT="chromium"
@@ -108,18 +108,30 @@ with sync_playwright() as p:
     s=ev("(pid)=>({U,xp:S.xp,pth:(S.pth||{})[pthK(pid)]||0})",pid)
     ck("sauvegarde : déconnexion puis reconnexion par le formulaire, progression retrouvée",ok and s["xp"]==xp0 and s["pth"]==pth0,s)
     ck("parcours complet sans erreur JavaScript",not er,er[:3])
-    # ---------- 5. audio : clip enregistré, lu après un vrai clic (Web Audio, comme l'appli)
+    # ---------- 5. audio
+    # 5a. décodage d'un vrai clip mp3 (paquet a/, requête Range comme l'appli) par Web Audio hors ligne : ne dépend d'aucune sortie son
+    d=ev("""async()=>{try{const ix=await fetch('a/es.json').then(r=>r.json());const k=Object.keys(ix.k).find(x=>x.toLowerCase().replace(/[.!¡]/g,'').trim()==='hola')||Object.keys(ix.k)[0];
+      const [p,o,l]=ix.k[k];const buf=await fetch('a/'+ix.p[p],{headers:{Range:'bytes='+o+'-'+(o+l-1)}}).then(r=>r.arrayBuffer());
+      const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;const c=new C(1,44100,44100);const b=await new Promise((res,rej)=>{const q=c.decodeAudioData(buf,res,rej);if(q&&q.catch)q.catch(rej)});
+      return {k,dur:b.duration}}catch(e){return {e:String(e)}}}""")
+    ck("audio : clip enregistré (mp3, requête Range) décodé par Web Audio",d.get("dur",0)>0.2,d)
+    # 5b. sortie son de l'environnement : un contexte audio neuf, repris dans un vrai clic, démarre-t-il ?
+    ev("""()=>{const b=document.createElement('button');b.id='__ref';b.textContent='ref';b.style.cssText='position:fixed;top:0;left:0;z-index:99999';
+      b.onclick=()=>{const C=window.AudioContext||window.webkitAudioContext;const c=new C();window.__ref=c;c.resume().catch(()=>{})};document.body.appendChild(b)}""")
+    pg.click("#__ref");pg.wait_for_timeout(2500);ref=ev("()=>{const s=window.__ref&&window.__ref.state;try{window.__ref.close()}catch(e){}document.getElementById('__ref').remove();return s}")
+    # 5c. lecture par l'appli après un vrai clic
     ev("""()=>{window.__st=[];window.__tts=0;const P=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){if(this.buffer&&this.buffer.length>1)window.__st.push(this.buffer.duration);return P.apply(this,arguments)};
       if(window.speechSynthesis){const sp=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{window.__tts++;try{sp(u)}catch(e){}}}
       S.lang='es';S.mute=false;const b=document.createElement('button');b.id='__aud';b.textContent='audio';b.style.cssText='position:fixed;top:0;left:0;z-index:99999';b.onclick=()=>aud('t'+Math.random(),['hola']);document.body.appendChild(b)}""")
     pg.click("#__aud")
     try:pg.wait_for_function("()=>window.__st.length>0||window.__tts>0",timeout=15000)
     except Exception:pass
-    a=ev("()=>({clips:window.__st,tts:window.__tts,ctx:typeof AX!=='undefined'&&AX.ctx?AX.ctx.state:null,mp3:new Audio().canPlayType('audio/mpeg')})")
-    if a["clips"]:ck("audio : clip enregistré « hola » téléchargé, décodé (mp3) et lancé après un clic",a["clips"][0]>0.2,a)
-    elif a["tts"]:ck("audio : clip enregistré non décodé, voix de secours utilisée à la place",False,a)
-    else:ck("audio : aucun son lancé après le clic",False,a)
-    nt("audio : son réellement entendu","pas de sortie audio vérifiable dans un navigateur sans écran")
+    a=ev("()=>({clips:window.__st,tts:window.__tts,ctx:typeof AX!=='undefined'&&AX.ctx?AX.ctx.state:null,ref:%s})"%json.dumps(ref))
+    if ref!="running":nt("audio : lecture du clip par l'appli",f"aucune sortie son dans l'environnement (contexte audio de référence « {ref} » après un clic) ; observé : {a}")
+    elif a["clips"]:ck("audio : clip enregistré « hola » lancé par l'appli après un clic",a["clips"][0]>0.2,a)
+    elif a["tts"]:ck("audio : clip enregistré non lancé, voix de secours utilisée à la place",False,a)
+    else:ck("audio : aucun son lancé par l'appli après le clic (sortie son disponible)",False,a)
+    nt("audio : son réellement entendu","pas d'écoute possible dans un navigateur sans écran")
     srn=ev("()=>({app:!!SR,nav:!!(window.SpeechRecognition||window.webkitSpeechRecognition)})")
     ck(f"micro : exercices oraux proposés seulement si la reconnaissance vocale existe (présente : {srn['nav']})",srn["app"]==srn["nav"],srn)
     # réplique orale d'une mise en situation : sans reconnaissance vocale (Firefox), message de repli et saisie écrite
@@ -155,8 +167,17 @@ with sync_playwright() as p:
         c.close()
     if not MOB:nt("émulation mobile (is_mobile, écran tactile)","non prise en charge par Firefox dans Playwright : tailles d'écran seulement")
     # ---------- 7. PWA : manifeste, service worker, rechargement hors ligne
+    # Hors ligne = serveur dédié arrêté (comme un site injoignable) : l'émulation réseau de Playwright (set_offline) n'est pas fiable
+    # avec un service worker sous WebKit (« internal error » au rechargement), ce qui n'en dit rien sur l'appli.
+    so=socket.socket();so.bind(("127.0.0.1",0));pp=so.getsockname()[1];so.close()
+    srv=subprocess.Popen([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),"rangesrv.py"),str(pp),os.path.dirname(os.path.dirname(os.path.abspath(__file__)))],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    B2=f"http://127.0.0.1:{pp}/"
+    for _ in range(50):
+        t=socket.socket()
+        if t.connect_ex(("127.0.0.1",pp))==0:t.close();break
+        t.close();time.sleep(.1)
     c=b.new_context(locale="fr-FR",service_workers="allow");pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)[:200]));ev=pg.evaluate
-    pg.goto(BASE+"index.html");pg.wait_for_function("()=>typeof S==='object'",timeout=T)
+    pg.goto(B2+"index.html");pg.wait_for_function("()=>typeof S==='object'",timeout=T)
     m=ev("async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return null;const j=await fetch(l.href).then(r=>r.json());const ic=await Promise.all((j.icons||[]).map(i=>fetch(new URL(i.src,l.href)).then(r=>r.ok)));return {n:j.name,d:j.display,s:j.start_url,ic}}")
     ck("manifeste : lisible, nom, affichage autonome, icônes accessibles",m and m["n"] and m["d"] in ("standalone","fullscreen","minimal-ui") and m["ic"] and all(m["ic"]),m)
     if not ev("'serviceWorker' in navigator"):
@@ -168,16 +189,16 @@ with sync_playwright() as p:
         sw=ev("async()=>{const r=await navigator.serviceWorker.getRegistration();const k=await caches.keys();return {ctl:!!navigator.serviceWorker.controller,act:!!(r&&r.active),caches:k}}")
         ck("service worker : installé, actif et contrôlant la page après rechargement, cache créé",ok and sw["ctl"] and sw["act"] and sw["caches"],sw)
         if ok:
-            c.set_offline(True)
+            srv.terminate();srv.wait()
             try:
                 pg.reload();pg.wait_for_function("()=>typeof S==='object'&&document.getElementById('app').innerText.length>40",timeout=T);off=True
             except Exception as e:off=str(e)[:200]
-            ck("hors ligne : la page se recharge depuis le cache et l'accueil s'affiche",off is True,off)
+            ck("hors ligne (serveur arrêté) : la page se recharge depuis le cache et l'accueil s'affiche",off is True,off)
             if off is True:
                 r=ev("()=>{try{S.lang='es';S.lvl=1;home();start('Mélange');return {q:!!R.q,ty:R.q&&R.q.ty}}catch(e){return {e:String(e)}}}")
                 ck("hors ligne : une leçon démarre",r.get("q"),r)
-            c.set_offline(False)
         ck("PWA sans erreur JavaScript",not er,er[:3])
+    if srv.poll() is None:srv.terminate()
     nt("installation sur l'écran d'accueil","demande une action de l'utilisateur dans un vrai navigateur (Chrome Android, Safari iOS « Sur l'écran d'accueil »)")
     c.close();b.close()
 ok=sum(1 for s,_ in R if s=="OK");ko=[n for s,n in R if s=="FAIL"];na=sum(1 for s,_ in R if s=="NT")

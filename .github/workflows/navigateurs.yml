@@ -25,14 +25,18 @@ jobs:
       matrix:
         moteur: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 1 }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - name: Playwright ${{ matrix.moteur }}
         run: |
           pip install -q playwright==1.63.0
           python -m playwright install --with-deps ${{ matrix.moteur }}
+      - name: Sortie son virtuelle (PulseAudio, sans haut-parleur)
+        run: |
+          sudo apt-get install -y -qq pulseaudio >/dev/null
+          pulseaudio --start --exit-idle-time=-1 && pactl info | grep -i "default sink" || echo "PulseAudio indisponible : l'audio sera marqué NON TESTÉ"
       - name: Parcours essentiels
         run: |
           python tests/rangesrv.py 8772 . &
@@ -41,7 +45,7 @@ jobs:
           exit ${PIPESTATUS[0]}
       - name: Journal
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: moteurs-${{ matrix.moteur }}
           path: moteurs-${{ matrix.moteur }}.log
