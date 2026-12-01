@@ -11082,6 +11082,9 @@ function rpUI(){if(!window.SOB_PUSH)return "";
  html body .q #nol{padding:9px 20px;margin-top:6px}
  html body .q p:has(>#nol){margin:4px 0 0}
  html body .q .btn{min-height:44px}
+ /* « Construis » (C1, 12 mots et plus) : jusqu'à 6 rangées de tuiles selon l'ordre tiré + consigne de 4 lignes, « Vérifier » sortait de l'écran à 360×640
+    (tests/mobile_n8.py, tests/construis_c1.py) : espacements resserrés, tuiles moins larges (hauteur de 44 px inchangée) */
+ html body .q:has(#bc) .line{margin-bottom:10px;gap:6px}html body .q:has(#bc) .chips{gap:6px}html body .q:has(#bc)>.btn{margin-top:10px}html body .q:has(#bc) .chip.wk{padding-left:10px;padding-right:10px}
  html body #fb .fb{margin-top:8px;padding:9px 12px}
  html body #fb .fbm>svg{width:46px;height:46px}
  html body #fb .fbm>.mas{width:46px!important}/* la mascotte est désormais dans un span.mas : même taille compacte que l'ancien svg */

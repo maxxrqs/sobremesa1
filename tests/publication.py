@@ -37,6 +37,7 @@ SUITE=[
  ("zoom_b",["python3","tests/zoom_b.py"],"base",600),
  ("mobile",["python3","tests/mobile.py"],"base",900),
  ("mobile_n8",["python3","tests/mobile_n8.py"],"base",3000),
+ ("construis_c1",["python3","tests/construis_c1.py"],"base",900),
  ("ios",["python3","tests/ios.py"],"base",900),
  ("mic",["python3","tests/mic.py"],"base",900),
  ("pwa_carnet",["python3","tests/pwa_carnet.py"],"base",900),
