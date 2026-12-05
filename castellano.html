@@ -11463,7 +11463,7 @@ html body .chok.smFlip::after{content:"";position:absolute;inset:0;border-radius
 @keyframes smFace{0%,49%{opacity:1}50%,100%{opacity:0}}
 /* E2 : entrée dans une leçon */
 .smEn{position:fixed;inset:0;z-index:9990;background:var(--az,#17756A);color:#fff;clip-path:circle(0 at var(--x,50%) var(--y,50%));animation:smOpen .5s cubic-bezier(.6,0,.3,1) forwards;overflow:hidden;cursor:pointer}
-.smEn.out{animation:smClose .28s ease-in forwards}
+.smEn.out{animation:smClose .28s ease-in forwards}.smEn .smGo{display:block;margin-top:22px;min-height:48px;padding:12px 26px;border:0;border-radius:16px;background:#fff;color:var(--az,#17756A);font:inherit;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(0,0,0,.22);cursor:pointer;animation:smPopB .35s cubic-bezier(.34,1.56,.64,1) 1s both}.smEn .smGo:focus-visible{outline:3px solid #fff;outline-offset:3px}.smEn .smGo:active{box-shadow:0 2px 0 rgba(0,0,0,.22)}
 @keyframes smOpen{to{clip-path:circle(150% at var(--x,50%) var(--y,50%))}}
 @keyframes smClose{from{opacity:1}to{opacity:0}}
 .smEn .smEt{position:absolute;left:22px;right:22px;top:22%}
@@ -11578,14 +11578,21 @@ document.addEventListener("pointerdown",ev=>{const t=ev.target&&ev.target.closes
 W("pstart",p0=>function(id){const fresh=performance.now()-PD.t<900,pt=PD;PD={t:-1e9};const r=p0.apply(this,arguments);try{
   if(!fresh||RM()||typeof R==="undefined"||!R||R.mode==="test")return r;
   let it=null,u=null;try{it=pathItems().find(x=>x.id===id);u=it?pathPlan().units.find(z=>z.n===it.u):null}catch(e){}
-  if(!it)return r;const o=document.createElement("div");o.className="smEn";o.setAttribute("aria-hidden","true");o.style.setProperty("--x",pt.x+"px");o.style.setProperty("--y",pt.y+"px");
+  if(!it)return r;const o=document.createElement("div");o.className="smEn";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-labelledby","smEnT");o.style.setProperty("--x",pt.x+"px");o.style.setProperty("--y",pt.y+"px");
   const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const words=String(it.lab||"").replace(/<[^>]*>/g,"").split(/\s+/).filter(Boolean).slice(0,10);
   const obj=String((u&&u.obj)||it.sub||"").replace(/<[^>]*>/g,"");
-  o.innerHTML=`<div class="smEt"><small>${u?esc(tr("Unité {0}",u.n))+(u.title?" · "+esc(u.title):""):""}</small><b>${words.map((w,i)=>`<span style="animation-delay:${.42+i*.13}s">${esc(w)}</span>`).join("")}</b></div><span class="smEm">${mas("content",120)}</span>${obj?`<span class="smEb">🎯 ${esc(obj.length>90?obj.slice(0,88)+"…":obj)}</span>`:""}`;
+  o.innerHTML=`<div class="smEt"><small>${u?esc(tr("Unité {0}",u.n))+(u.title?" · "+esc(u.title):""):""}</small><b id="smEnT">${words.map((w,i)=>`<span style="animation-delay:${.42+i*.13}s">${esc(w)}</span>`).join("")}</b><button type="button" class="smGo">${esc(tr("C'est parti !"))}</button></div><span class="smEm">${mas("content",120)}</span>${obj?`<span class="smEb">🎯 ${esc(obj.length>90?obj.slice(0,88)+"…":obj)}</span>`:""}`;
   document.body.appendChild(o);try{FX.play("tap")}catch(e){}
-  let gone=0;const close=()=>{if(gone)return;gone=1;o.classList.add("out");setTimeout(()=>o.remove(),320)};
-  o.addEventListener("pointerdown",close);setTimeout(close,1700+words.length*60);
+  /* l'écran reste affiché jusqu'au geste de l'apprenant : toucher l'écran ou le bouton, ou Entrée / Espace / Échap au clavier.
+     Tant qu'il est ouvert, le clavier ne parvient pas à l'exercice dessous (raccourcis, champ de saisie). */
+  let gone=0;const go=o.querySelector(".smGo");
+  const key=ev=>{if(gone||!o.isConnected){removeEventListener("keydown",key,true);return}ev.stopImmediatePropagation();
+    if(ev.key==="Tab"){ev.preventDefault();go.focus({preventScroll:true})}else if(ev.key==="Enter"||ev.key===" "||ev.key==="Escape"||ev.key==="Spacebar"){ev.preventDefault();close()}};
+  const close=()=>{if(gone)return;gone=1;removeEventListener("keydown",key,true);o.classList.add("out");setTimeout(()=>o.remove(),320);
+    try{if(o.contains(document.activeElement)){const f=document.querySelector("#app .q input:not([disabled]),#app .q textarea,#app .q button:not([disabled])");if(f)f.focus({preventScroll:true});else document.activeElement.blur()}}catch(e){}};
+  o.addEventListener("pointerdown",close);go.addEventListener("click",close);addEventListener("keydown",key,true);
+  try{go.focus({preventScroll:true})}catch(e){}
   const ep=SMAO.ep;const chk=setInterval(()=>{if(!o.isConnected){clearInterval(chk);return}if(document.getElementById("unl")||(SMAO.ep!==ep&&!document.querySelector("#app .q")))close()},200);
 }catch(x){}return r});
 
