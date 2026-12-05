@@ -62,6 +62,10 @@ with sync_playwright() as p:
        len(nav)==4 and all(v["n"]>40 and k.startswith(v["on"]) for k,v in vu.items()) and len({v["t"] for v in vu.values()})==4 and not er,{"vu":vu,"err":er[:3]})
     # ---------- 3. exercice, correction, progression (leçon v0.0 lancée par « C'est parti ! »)
     pg.get_by_role("button",name="C'est parti !",exact=True).first.click()
+    # écran de présentation de l'étape : il reste affiché jusqu'au geste de l'apprenant (bouton « C'est parti ! » du dialogue)
+    ov=pg.locator(".smEn .smGo");pg.wait_for_timeout(3000);n_ov=ov.count()
+    if n_ov:ov.click();pg.wait_for_selector(".smEn",state="detached",timeout=T)
+    ck("présentation de l'étape : toujours affichée après 3 s, fermée par son bouton « C'est parti ! »",n_ov==1 and pg.locator(".smEn").count()==0,n_ov)
     # étape de découverte (4 éléments à écouter) puis « C'est parti » pour l'entraînement
     pg.get_by_role("button",name="C'est parti",exact=True).first.click()
     pg.wait_for_function("()=>R&&R.q&&!ADVB",timeout=T)
