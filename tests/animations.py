@@ -68,8 +68,8 @@ with sync_playwright() as p:
     # ---------- notifications retenues pendant « Unité débloquée » ----------
     r=ev("""async()=>{home();document.querySelectorAll('#toasts .toast').forEach(e=>e.remove());const u=document.createElement('div');u.id='unl';document.body.appendChild(u);await new Promise(r=>setTimeout(r,30));
         toasts(['x1','x2']);await new Promise(r=>setTimeout(r,700));const during=document.querySelectorAll('#toasts .toast').length;u.remove();await new Promise(r=>setTimeout(r,1300));
-        return {during,after:document.querySelectorAll('#toasts .toast').length}}""")
-    ck("notifications : retenues tant que « Unité débloquée » est ouverte, puis toutes affichées une fois",r=={"during":0,"after":2},r)
+        return {during,after:document.querySelectorAll('#toasts .toast').length,lines:document.querySelectorAll('#toasts .toast .tl').length}}""")
+    ck("notifications : retenues tant que « Unité débloquée » est ouverte, puis affichées une fois, dans une seule carte (lot 2, 05/12)",r=={"during":0,"after":1,"lines":2},r)
     # ---------- interactions rapides et répétées ----------
     r=ev("""async()=>{LES_();let maxRun=0,maxPt=0,dbl=0;const seen=[];for(let i=0;i<9;i++){QCM_();await TICK_(5);const q=R.q,n=R.n;const g=Math.random()<.7?q.o.indexOf(q.g):q.o.findIndex(x=>x!==q.g);
           ans(g);ans(g);fin(true);document.querySelectorAll('.q .opt').forEach(o=>o.click());

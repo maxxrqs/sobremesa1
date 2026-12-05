@@ -38,10 +38,12 @@ with sync_playwright() as p:
     st=pg.evaluate("()=>({ok:R.ok,xp:R.xp,cls:document.querySelector('#fb .fb').className,txt:document.querySelector('#fb').innerText})")
     ck("accent manquant: 100 % (+10 XP) avec rappel",st['ok']==1.5 and st['xp']==15 and 'ok' in st['cls'].split() and 'écrit' in st['txt'],st)
     # --- 3 : faux
-    # bonne réponse → l'appli passe seule à la question suivante (R.n 1 → 2) ; la question suivante n'est injectée qu'après
+    # bonne réponse → l'appli attend « Continuer » (choix de Max, 05/12 : plus d'avance automatique), puis passe à la suivante (R.n 1 → 2)
+    pg.wait_for_timeout(2500);reste=pg.evaluate("()=>R.n===1&&!!document.querySelector('#fb .btn')")
+    pg.click("#fb .btn")
     try:pg.wait_for_function("()=>R.n===2&&!ADVB&&R.q!==window.__q2",timeout=T);auto=True
     except Exception:auto=False
-    ck("bonne réponse : passage automatique à la question suivante",auto)
+    ck("bonne réponse : l'appli attend « Continuer » (rien ne passe seul en 2,5 s), puis passe à la question suivante",reste and auto)
     poser("R.q={ty:'type',fr:'chien',es:'perro',say:'perro',key:'perro',sol:'perro = chien',acc:['perro']};R.done=false;draw()")
     pg.fill("#ti","gato");pg.click("#chk");repondu()
     st=pg.evaluate("()=>({ok:R.ok,xp:R.xp,cls:document.querySelector('#fb .fb').className,mi:(S.mi||{}).perro})")
