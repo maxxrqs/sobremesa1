@@ -5241,7 +5241,7 @@ function scnAns(j){
   if(SC.done)return;SC.done=true;const good=SC.o[j]===SC.g;if(good)SC.ok++;
   [...document.querySelectorAll(".q .opt")].forEach((e,x)=>{if(SC.o[x]===SC.g)e.classList.add("ok");else if(x===j)e.classList.add("ko")});
   try{fxOk(good)}catch(e){}
-  document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?"¡Muy bien!":tr("Pas tout à fait.")}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div><button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`;kbFocus("#fb .btn");
+  document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?smBravo():tr(smVar("ko"))}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div><button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`;kbFocus("#fb .btn");
 }
 function scnNext(){if(!SC||!SC.done||SC.busy)return;SC.busy=1;qOut(()=>{SC.busy=0;SC.n++;if(SC.n>=4)scnEnd();else scnShow()})}
 function scnEnd(){
@@ -6623,7 +6623,7 @@ function fin(good,sol,key,msg){
   let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else tp=tpGet(q);
   save();
   /* lot 3 : en leçon, l'encouragement vient de la seule mascotte au-dessus de la carte ; la correction ne donne que la réponse */
-  fxOk(s>0);const hd=full?(document.querySelector("#app>.lm .mas")?"":"¡Muy bien!"):half?tr("Presque !"):"Pas tout à fait.",mm=msg?(half?msg+" · ":" · "+msg):"";
+  fxOk(s>0);const hd=full?(document.querySelector("#app>.lm .mas")?"":"¡Muy bien!"):half?tr(smVar("half")):tr(smVar("ko")),mm=msg?(half?msg+" · ":" · "+msg):"";
   document.getElementById("fb").innerHTML=`<div class="fb fbm ${full?"ok":half?"pt":"ko"}">${mas(full?"bravo":half?"content":"triste",76)}<div>${hd?`<span>${hd}</span> `:""}${half?mm+sol:sol+(full?mm:"")}${tp?`<small class="tip">💡 <b>${gl("Bon à savoir")}</b> · ${gl(tp[2])}</small>`:""}${xpHtml(X)}</div></div><button class="btn" onclick="adv()">Continuer</button>`;kbFocus("#fb .btn");
   const c=document.getElementById("chk");if(c)c.remove();
   /*N8 : retour et « Continuer » toujours visibles sur petit écran ; sur téléphone, si la carte ne tient pas, elle défile à l'intérieur (qsc) et l'écran reste entier*/try{const f=document.getElementById("fb"),qc=f&&f.closest(".q");if(f&&qc&&qc.getBoundingClientRect().bottom>innerHeight-40&&matchMedia("(max-width:600px)").matches)qc.classList.add("qsc");if(f&&qc&&!qc.classList.contains("qsc")&&window.ResizeObserver&&matchMedia("(max-width:600px)").matches){const ro=new ResizeObserver(()=>{if(!qc.isConnected){ro.disconnect();return}if(qc.getBoundingClientRect().bottom>innerHeight){ro.disconnect();qc.classList.add("qsc");requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}))}});ro.observe(f);setTimeout(()=>ro.disconnect(),8000)}/* la correction grandit encore (bulle ajoutée après coup) : même bascule *//* marge de 40 px : la bulle « On la reverra » peut encore s'ajouter ; sans débordement, qsc ne change pas la carte */const lim=qc&&qc.classList.contains("qsc")?Math.min(innerHeight,qc.getBoundingClientRect().bottom):innerHeight;if(qc&&qc.classList.contains("qsc"))requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}));else if(f&&f.getBoundingClientRect().bottom>lim+1)requestAnimationFrame(()=>f.scrollIntoView({block:"end",behavior:"smooth"}))}catch(x){}
@@ -9477,7 +9477,7 @@ function imDraw(){
   const hist=IM.h.slice(window.innerHeight>=720?-2:IM.done?-2:IM.h.length).map(x=>`<div class="bub ${x.w}${x.ok===true?" ok":x.ok===false?" ko":""}" translate="no">${esc(x.t)}</div>`).join("");
   const sp=`<button class="spk sm" data-a="q" onclick="aud('q',[IM.cur.n])" aria-label="${tr("Écouter ou arrêter")}">🔊</button>`;
   let b="";
-  if(IM.done)b=`<div class="fb fbm ${IM.g?"ok":"ko"}">${mas(IM.g?"bravo":"triste",56)}<div><span>${IM.g?"¡Muy bien!":tr("Pas tout à fait.")}</span> ${IM.fbt}</div></div><button class="btn" onclick="IM.i++;imShow()">${tr("Continuer")}</button>`;
+  if(IM.done)b=`<div class="fb fbm ${IM.g?"ok":"ko"}">${mas(IM.g?"bravo":"triste",56)}<div><span>${IM.g?smBravo():tr(smVar("ko"))}</span> ${IM.fbt}</div></div><button class="btn" onclick="IM.i++;imShow()">${tr("Continuer")}</button>`;
   else{
     const hid=st.k==="R"&&st.a&&!IM.rev;
     b=`<div class="bub npc">${sp} <span translate="no">${hid?"<i>🎧 …</i>":esc(st.n)}</span>${hid?` <button class="chip" onclick="IM.rev=true;imDraw()">${tr("Voir le texte")}</button>`:""}</div>`;
@@ -9870,7 +9870,7 @@ function confetti(){
 /* sons */
 let AC=null;
 function ctx(){try{if(AC&&(AC.state==="closed"||(IOSW&&AX.fxs&&(!navigator.userActivation||navigator.userActivation.isActive)))){AX.fxs=0;if(AC.state!=="closed")try{AC.close()}catch(e){}AC=null}AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended"||AC.state==="interrupted"){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}}catch(e){}return AC}
-const N=(n)=>440*Math.pow(2,(n-9)/12);
+/* jeu de sons « Doux » (05/12, choix de Max) : une seule famille de timbre (sinus + 2e harmonique, attaque douce), notes de la
 /* jeu de sons « Doux » (05/12, choix de Max) : une seule famille de timbre (sinus + 2e harmonique, attaque douce), notes de la
    gamme pentatonique de do, volumes égalisés (crête RMS sur 50 ms à -19 dB, toucher à -27 dB) ; l'erreur n'est plus plus forte que la réussite */
 function vx(f,t0,d,g){const a=ctx();if(!a)return;const t=a.currentTime+t0+.005,o=a.createGain();o.gain.value=g;o.connect(a.destination);
@@ -9880,8 +9880,8 @@ const SNDX={tap:[0.1884,[[19,0,.06]]],good:[0.2692,[[19,0,.22],[24,.075,.3]]],
   fl3:[0.2512,[[19,0,.16],[24,.05,.16],[28,.1,.16],[31,.15,.16],[36,.2,.36]]],bad:[0.2512,[[14,0,.24],[11,.12,.36]]],
   streak:[0.2541,[[16,0,.18],[19,.07,.18],[24,.14,.34]]],level:[0.1202,[[12,0,.2],[16,.09,.2],[19,.18,.2],[24,.27,.7],[28,.27,.7],[31,.27,.7]]]};
 SNDX.win=SNDX.level;SNDX.rire=SNDX.streak;
-function play(k,st){
-  if(MS().mute)return;
+   gamme pentatonique de do, volumes égalisés (crête RMS sur 50 ms à -19 dB, toucher à -27 dB) ; l'erreur n'est plus plus forte que la réussite */
+function vx(f,t0,d,g){const a=ctx();if(!a)return;const t=a.currentTime+t0+.005,o=a.createGain();o.gain.value=g;o.connect(a.destination);
   const e=SNDX[k==="fl"?"fl"+Math.min(3,Math.max(1,st||1)):k]||SNDX.tap;e[1].forEach(([n,t,d])=>vx(N(n),t,d,e[0]))
   /* la vibration est donnée par fxOk (une seule, pas deux qui s'annulent) */
 }
@@ -9889,9 +9889,17 @@ function play(k,st){
 return{svg,play,confetti,A:ANIM,ANC};
 })();
 const mas=(st,px,k,ax)=>`<span class="mas" data-st="${st||"content"}"${k?"":" data-d=\"1\""}${ax===undefined?"":` data-ax="${ax}"`} style="width:${px||64}px" aria-hidden="true">${FX.svg(k||(S.mas||"gecko"),st||"content",ax)}</span>`;
+/* lot 7 (05/12) : formules variées, jamais deux fois la même de suite pour un même cas */
+const SMV={ko:["Pas tout à fait.","Pas cette fois.","Pas encore.","Ce n'est pas ça."],half:["Presque !","Tout près !","Pas loin !","Il s'en faut de peu !"],
+  rvok:["Tu l'as retenu ! 💪","Bien retenu ! 💪","Ça, tu l'as en tête ! 💪"],rvko:["On la reverra en révision 💪","Elle reviendra en révision 💪","On la retravaillera bientôt 💪"]},SMVL={};
+function smVar(k,a){a=a||SMV[k];let i=Math.floor(Math.random()*a.length);if(a.length>1&&a[i]===SMVL[k])i=(i+1)%a.length;SMVL[k]=a[i];return a[i]}
+/* félicitation dans la langue étudiée (même liste que la mascotte de la leçon) */
+function smBravo(){try{return smVar("ok",(MLW[lg()]||MLW.es)[0])}catch(e){return "¡Muy bien!"}}
+/* bulle de l'accueil : une formule par jour (stable d'un affichage à l'autre, change d'un jour à l'autre) */
+function smDay(a){const k=dayK();let h=0;for(const c of String(k))h=(h*31+c.charCodeAt(0))|0;return a[Math.abs(h)%a.length]}
 let FXS=0;
 function fxOk(good){try{if(!MS().mute&&navigator.vibrate)navigator.vibrate(good?25:[35,60,35])/* vibration légère (Android ; sans effet ailleurs) */}catch(e){}FXS=good?FXS+1:0;if(good)FX.play(FXS>=3?"fl":"good",FXS>=3?(FXS>=9?3:FXS>=5?2:1):Math.min(FXS-1,6)*2);else FX.play("bad")}
-function mascMsg(){const d=S.last?Math.floor((Date.now()-new Date(S.last).getTime())/864e5):0,h=new Date().getHours();return d>=3?tr("Ça fait un moment… on s'y remet ?"):(S.last===dayK()&&curStreak()>1?tr("{0} jours d'affilée, continue !",curStreak()):S.last!==dayK()&&curStreak()>0?tr("Ta série de {0} jours t'attend : fais un exercice pour la garder !",curStreak()):h<12?tr("¡Buenos días ! Prêt pour une petite série ?"):tr("¡Hola ! Prêt pour une petite série ?"))}
+function mascMsg(){const d=S.last?Math.floor((Date.now()-new Date(S.last).getTime())/864e5):0,h=new Date().getHours();return d>=3?tr(smDay(["Ça fait un moment… on s'y remet ?","Te revoilà ! On reprend en douceur ?","Content de te revoir ! Une petite série ?"])):(S.last===dayK()&&curStreak()>1?tr(smDay(["{0} jours d'affilée, continue !","{0} jours de suite, bravo !","Déjà {0} jours d'affilée !"]),curStreak()):S.last!==dayK()&&curStreak()>0?tr(smDay(["Ta série de {0} jours t'attend : fais un exercice pour la garder !","Un exercice aujourd'hui et ta série de {0} jours continue !"]),curStreak()):h<12?tr(smDay(["¡Buenos días ! Prêt pour une petite série ?","¡Buenos días ! On commence la journée par une série ?"])):tr(smDay(["¡Hola ! Prêt pour une petite série ?","¡Hola ! On s'entraîne un peu ?"])))}
 function mascHome(){const d=S.last?Math.floor((Date.now()-new Date(S.last).getTime())/864e5):0;return `<div class="mh">${mas(d>=3?"dodo":"content",84)}<div class="bubble">${mascMsg()}</div></div>`}
 function setSty(k,v){S[k]=v;save();document.documentElement.dataset.mas=S.mas||"gecko";FX.play("tap");const o=document.getElementById("mn");if(o)o.remove();document.querySelectorAll(".mas").length&&(SCR==="home"&&!INL&&!LK2?(window.SBRR&&SBRR()||home()):0);menu()}
 document.addEventListener("click",e=>{try{const b=e.target.closest("button,.btn,.chip,.tab,.theme,[role=button],a[onclick],summary");if(b&&!b.disabled&&!b.closest(".opt,.spk,[data-nosnd]"))FX.play("tap")}catch(x){}},true);
@@ -11259,13 +11267,13 @@ if(typeof f0==="function")window.fin=function(good){const q=R&&R.q;const r=f0.ap
     else if(fb){const m=fb.querySelector(".mas");if(m){const b=m.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,10)}}
     const hs=fb&&fb.querySelector(":scope>div>span");if(hs&&hs.textContent==="¡Muy bien!"){const W=(MLW[lg()]||MLW.es)[0],cur=(document.querySelector("#app .lm .mlb")||{}).textContent;const c=W.filter(x=>x!==cur);hs.textContent=c[Math.floor(Math.random()*c.length)]||W[0]}
     /* H3 : bonne réponse à une question de révision (priorité 2) */
-    if(q.rvw)SMAO.say(tr("Tu l'as retenu ! 💪"),2);
+    if(q.rvw)SMAO.say(tr(smVar("rvok")),2);
   }else if(ko){
     /* C1 : un seul petit « non », l'option pâlit, la bonne réponse est entourée d'un trait qui se dessine */
     const k=document.querySelector(".q .opt.ko");if(k)k.classList.add("smKo");
     const o=document.querySelector(".q .opt.ok");if(o)o.classList.add("smSol");/* 05/12 (Max) : plus de trait dessiné autour de la bonne réponse, sa couleur verte suffit */
     /* la mascotte du bandeau fait la moue, puis se reprend (sauf si on a déjà quitté la question) */
-    if(fb&&q.key){const m=fb.querySelector(":scope>.mas");setTimeout(()=>{if(SMAO.ep!==ep||!fb.isConnected||!m)return;m.dataset.st="content";m.innerHTML=FX.svg(S.mas||"gecko","content",m.dataset.ax);const d=fb.querySelector(":scope>div");if(d&&!d.querySelector(".smBub")){d.insertAdjacentHTML("beforeend",`<br><span class="smBub">${tr("On la reverra en révision 💪")}</span>`);/* carte qui défile déjà (qsc) : la bulle allonge la correction, on garde « Continuer » en vue */const qc=d.closest(".q.qsc");if(qc)requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:RM()?"auto":"smooth"}))}},1500)}
+    if(fb&&q.key){const m=fb.querySelector(":scope>.mas");setTimeout(()=>{if(SMAO.ep!==ep||!fb.isConnected||!m)return;m.dataset.st="content";m.innerHTML=FX.svg(S.mas||"gecko","content",m.dataset.ax);const d=fb.querySelector(":scope>div");if(d&&!d.querySelector(".smBub")){d.insertAdjacentHTML("beforeend",`<br><span class="smBub">${tr(smVar("rvko"))}</span>`);/* carte qui défile déjà (qsc) : la bulle allonge la correction, on garde « Continuer » en vue */const qc=d.closest(".q.qsc");if(qc)requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:RM()?"auto":"smooth"}))}},1500)}
   }
   /* D1 : la barre avance tout de suite ; « ¡Vamos! » à mi-parcours (priorité 1) ; éclat à la fin */
   const to=Math.min(100,(R.n+1)*10);barTo(BP,to,true);if(to===50)SMAO.say(VAM[lg()]||VAM.es,1);

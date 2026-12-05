@@ -23,7 +23,8 @@ with sync_playwright() as p:
       FXS=5;let q=R.q;fin(true,q.es||q.sol||'',q.key);await W_(400);const ok={mas:[...document.querySelectorAll('#app .mas')].filter(e=>e.getBoundingClientRect().width>0).length,hd:(document.querySelector('#fb .fbm>div>span')||{textContent:''}).textContent,live:!!document.querySelector('#app>.lm .mas')};
       adv();await W_(900);q=R.q;q._smRv=1;FXS=0;fin(false,q.es||q.sol||'x',q.key);await W_(400);adv&&0;
       return {ok,ko:{mas:[...document.querySelectorAll('#app .mas')].filter(e=>e.getBoundingClientRect().width>0).length,st:document.querySelectorAll('#app .smRv').length,hd:(document.querySelector('#fb .fbm>div>span')||{textContent:''}).textContent}}}""")
-    ck("lot 3"+T+" : une seule mascotte visible en leçon (bonne réponse et erreur), correction sans « ¡Muy bien! », aucun tampon",r["ok"]["mas"]==1 and r["ok"]["live"] and "Muy bien" not in r["ok"]["hd"] and r["ko"]["mas"]==1 and r["ko"]["st"]==0 and "Pas tout" in r["ko"]["hd"],r)
+    KO=["Pas tout à fait.","Pas cette fois.","Pas encore.","Ce n'est pas ça."]  # lot 7 : formules variées
+    ck("lot 3"+T+" : une seule mascotte visible en leçon (bonne réponse et erreur), correction sans « ¡Muy bien! », aucun tampon",r["ok"]["mas"]==1 and r["ok"]["live"] and "Muy bien" not in r["ok"]["hd"] and r["ko"]["mas"]==1 and r["ko"]["st"]==0 and r["ko"]["hd"] in KO,r)
     # lot 4
     pg.evaluate("()=>{S.streak=365;S.best=365;S.last=new Date().toDateString();setMode('cl')}");pg.wait_for_timeout(900)
     r=pg.evaluate("""()=>{const s=document.querySelector('header .sel'),k=document.querySelector('header .avw .stk.stkB');return {k:!!k&&k.getBoundingClientRect().width>0,txt:k?k.textContent.trim():'',clip:s.scrollWidth>s.clientWidth+2,hx:document.documentElement.scrollWidth>innerWidth+1,old:document.querySelectorAll('header .stats>.stk').length}}""")
