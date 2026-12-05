@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # ---------- bonne réponse : effets une seule fois ----------
     r=ev("""()=>{LES_();QCM_();SMAO.played.length=0;const q=R.q;ans(q.o.indexOf(q.g));const a={chk:document.querySelectorAll('.smChk').length,fill:document.querySelectorAll('.smFill').length,pt:document.querySelectorAll('.smPt').length,good:PLAYED_().filter(k=>k==='good').length};
         fin(true,q.sol,q.key);fin(true,q.sol,q.key);const b={chk:document.querySelectorAll('.smChk').length,pt:document.querySelectorAll('.smPt').length,good:PLAYED_().filter(k=>k==='good').length};return {a,b,once:q._smfin}}""")
-    ck("bonne réponse : ✓, remplissage, éclat et son joués une fois ; validation répétée sans doublon visuel (le son répété dépend de fin(), hors animations, et de l'écart de 150 ms)",r["a"]["chk"]==1 and r["a"]["fill"]==1 and 0<r["a"]["pt"]<=12 and r["a"]["good"]==1 and r["b"]["chk"]==1 and r["b"]["pt"]==r["a"]["pt"],r)
+    ck("bonne réponse : ✓, remplissage et son joués une fois, sans éclat de confettis (refonte du 05/12) ; validation répétée sans doublon visuel",r["a"]["chk"]==1 and r["a"]["fill"]==1 and r["a"]["pt"]==0 and r["a"]["good"]==1 and r["b"]["chk"]==1 and r["b"]["pt"]==0,r)
     # ---------- mauvaise réponse : effet différé annulé si l'écran change ----------
     r=ev("""async()=>{LES_();QCM_();await TICK_(60);const q=R.q;const bad=q.o.findIndex(x=>x!==q.g);ans(bad);const a={ko:document.querySelectorAll('.smKo').length,sol:document.querySelectorAll('.smSol').length,out:document.querySelectorAll('.smOut').length};
         await TICK_(1700);const bub=document.querySelectorAll('.smBub').length;fin(false,q.sol,q.key);fin(false,q.sol,q.key);await TICK_(1700);
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     r=ev("""async()=>{LES_();QCM_();const q=R.q;ans(q.o.indexOf(q.g));const pt=document.querySelectorAll('.smPt').length;FX.confetti();const cf=document.querySelectorAll('body>.conf').length;
         R.n++;next();await TICK_();const pt2=document.querySelectorAll('.smPt').length,cf2=document.querySelectorAll('body>.conf').length;home();await new Promise(r=>setTimeout(r,50));
         return {pt,cf,pt2,cf2,ptH:document.querySelectorAll('.smPt').length,cfH:document.querySelectorAll('body>.conf').length}}""")
-    ck("changement d'écran : éclats retirés à la question suivante, pluie conservée pendant la leçon puis retirée en la quittant",r["pt"]>0 and r["pt2"]==0 and r["cf"]==1 and r["cf2"]==1 and r["ptH"]==0 and r["cfH"]==0,r)
+    ck("changement d'écran : aucun éclat (refonte du 05/12), pluie conservée pendant la leçon puis retirée en la quittant",r["pt"]==0 and r["pt2"]==0 and r["cf"]==1 and r["cf2"]==1 and r["ptH"]==0 and r["cfH"]==0,r)
     # ---------- sons : concurrence, file, doublons ----------
     r=ev("""async()=>{home();await new Promise(r=>setTimeout(r,200));SMAO.played.length=0;FX.play('win');FX.play('win');FX.play('level');FX.play('streak');FX.play('level');
         const now=PLAYED_().slice();await new Promise(r=>setTimeout(r,3400));const all=SMAO.played.slice();

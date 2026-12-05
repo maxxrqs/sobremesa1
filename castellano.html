@@ -2449,7 +2449,7 @@ function equip(t,k){if(t==="acc")S.acc=k;else S.bg=k;if(k&&!have(t,k))return;sav
 function buy(t,k){const T=t==="acc"?ACC:WALL,it=T[k];if(!it||have(t,k)||!canBuy(it)||(S.co||0)<it.c)return;S.co-=it.c;S.own=S.own||{};S.own[t]=S.own[t]||[];S.own[t].push(k);FX.play("good");save();prog("s")}
 function calHtml(){
   const xh=S.xh||{},g=goal(),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dow=(t0.getDay()+6)%7,start=new Date(t0.getTime()-dow*864e5);/* lot 5 (05/12) : la semaine en cours seulement */
-  let f=null;try{f=new Intl.DateTimeFormat(UI,{weekday:"narrow"})}catch(e){}
+  let f=null;try{f=calHtml.f&&calHtml.l===UI?calHtml.f:(calHtml.f=new Intl.DateTimeFormat(UI,{weekday:"narrow"}),calHtml.l=UI,calHtml.f)}catch(e){}/* formateur gardé : le recréer coûtait ~100 ms (CPU ×4) à chaque ouverture du profil */
   const hd=[0,1,2,3,4,5,6].map(i=>`<span class="ch">${f?f.format(new Date(2024,0,1+i)):"LMMJVSD"[i]}</span>`).join("");
   let c="";for(let i=0;i<7;i++){const d=new Date(start.getTime()+i*864e5),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),x=xh[k]||0,fut=d>t0,td=d.getTime()===t0.getTime();
     c+=`<span class="cd${x>=g?" gl":x>0?" on":""}${fut?" fu":""}${td?" td":""}" title="${k}${x?" · "+x+" XP":""}">${d.getDate()}</span>`}
@@ -10697,7 +10697,7 @@ return s+"|"+(document.documentElement.dataset.scr||"")+"|"+(q?"q":t)+"|"+[...a.
 new MutationObserver(()=>{const k=key(),hh=!!a.querySelector(":scope>header"),hn=!!a.querySelector(":scope>nav"),same=k===pk;
 a.classList.toggle("sm-still",same);a.classList.toggle("sm-keepH",hh&&!!ph);a.classList.toggle("sm-keepN",hn&&!!pn);
 const b=a.querySelector(".bar>i"),nw=b?b.style.width:null;
-if(b&&same&&pw&&nw&&pw!==nw&&b.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches){const o=parseFloat(pw),n=parseFloat(nw);if(n>0&&o>=0&&/%$/.test(pw)===/%$/.test(nw))b.animate([{transform:"scaleX("+(o/n).toFixed(4)+")"},{transform:"none"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"})}
+if(b&&same&&pw&&nw&&pw!==nw&&b.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches){const o=parseFloat(pw),n=parseFloat(nw);if(n>0&&o>=0&&/%$/.test(pw)===/%$/.test(nw))b.animate([{transform:"scaleX("+(o/n).toFixed(4)+")"},{transform:"none"}],{duration:420,easing:"cubic-bezier(.16,1,.3,1)"})}
 pk=k;ph=hh;pn=hn;pw=nw}).observe(a,{childList:true})})();
 </script>
 <style id="sm-lgi">
@@ -11211,7 +11211,8 @@ const SMAO=window.SMAO=(function(){
 const RM=SMAO.rm;
 const VAM={es:"¡Vamos!",va:"Som-hi!",ca:"Som-hi!",gl:"Imos!",eu:"Aurrera!"};
 let BP=0,BA=[];/* dernière largeur affichée de la barre (en %) et animations en cours */
-function burst(x,y,n,cols){if(RM()||SMAO.confRecent())return;/* une pluie de confettis vient de partir : pas d'éclat local en plus */
+function burst(x,y,n,cols){return;/* refonte du 05/12 : plus d'éclat de confettis local à chaque bonne réponse */
+  if(RM()||SMAO.confRecent())return;/* une pluie de confettis vient de partir : pas d'éclat local en plus */
   cols=cols||["#E3A52E","#F4A6A0","#FFFFFF",getComputedStyle(document.documentElement).getPropertyValue("--az").trim()||"#17756A"];
   for(let i=0;i<n;i++){const p=document.createElement("i");p.className="smPt";p.style.left=(x-4)+"px";p.style.top=(y-4)+"px";p.style.background=cols[i%cols.length];document.body.appendChild(p);
     const a=Math.PI*2*i/n+Math.random()*.4,r=45+Math.random()*35;
@@ -11230,10 +11231,11 @@ function barTo(from,to,hop){const w=document.querySelector(".smBarW");if(!w)retu
   BA.forEach(a=>{try{a.cancel()}catch(e){}});BA=[];/* une réponse rapide remplace l'animation précédente au lieu de s'y superposer */
   i.style.width=to+"%";if(hd)hd.style.left=hdL(to);
   if(RM()||from===to)return;
-  const o={duration:520,easing:"cubic-bezier(.34,1.56,.64,1)"};
-  try{BA.push(i.animate([{width:from+"%"},{width:to+"%"}],o));
+  /* la largeur finale est posée d'un coup ; le remplissage se voit par un scaleX composé (aucun recalcul de mise en page pendant le mouvement) */
+  const o={duration:420,easing:"cubic-bezier(.16,1,.3,1)"};
+  try{if(to>0)BA.push(i.animate([{transform:`scaleX(${(from/to).toFixed(4)})`,transformOrigin:"left center"},{transform:"none",transformOrigin:"left center"}],o));
     /* la tête se déplace par transform (composité, fluide sur mobile) */
-    if(hd){const dx=(from-to)/100*(w.clientWidth-34);BA.push(hd.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],o))}}catch(e){}
+    if(hd&&hd.offsetParent){const dx=(from-to)/100*(w.clientWidth-34);BA.push(hd.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],o))}}catch(e){}
   if(hd&&hop){hd.classList.remove("hop");void hd.offsetWidth;hd.classList.add("hop")}}
 const d0=window.draw;
 if(typeof d0==="function")window.draw=function(){const r=d0.apply(this,arguments);try{barSetup();
@@ -11312,18 +11314,19 @@ html body #app .q.qin.smIn{animation:smQIn .34s cubic-bezier(.22,1,.36,1) .12s b
 <script id="sm-anim2-js">
 /* ===== Animations, lot 2 : enveloppes autour de draw(), tk(), ordT(), pairT(), fin() et qOut(), sans modifier leur logique ===== */
 (function(){
-const RM=SMAO.rm,SPR="cubic-bezier(.34,1.56,.64,1)";
+const RM=SMAO.rm,SPR="cubic-bezier(.3,1.25,.5,1)";
 const on=()=>typeof R!=="undefined"&&R&&R.mode!=="test";
 const rc=e=>e.getBoundingClientRect();
 const W=(n,f)=>{const o=window[n];if(typeof o==="function"){const g=f(o);g._sm0=o;window[n]=g}};/* _sm0 : fonction enveloppée (les tests remontent la chaîne) */
 function anim(e,k,o){try{return e.animate(k,o)}catch(x){return null}}
-function burst(x,y,n){if(RM()||SMAO.confRecent())return;const cols=["#E3A52E","#F4A6A0","#FFFFFF",getComputedStyle(document.documentElement).getPropertyValue("--az").trim()||"#17756A"];
+function burst(x,y,n){return;/* refonte du 05/12 : plus d'éclat local */
+  if(RM()||SMAO.confRecent())return;const cols=["#E3A52E","#F4A6A0","#FFFFFF",getComputedStyle(document.documentElement).getPropertyValue("--az").trim()||"#17756A"];
   for(let i=0;i<n;i++){const p=document.createElement("i");p.className="smPt";p.style.left=(x-4)+"px";p.style.top=(y-4)+"px";p.style.background=cols[i%cols.length];document.body.appendChild(p);
     const a=Math.PI*2*i/n+Math.random()*.4,r=30+Math.random()*25,an=anim(p,[{transform:"scale(.4)",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(1)`,opacity:1,offset:.7},{transform:`translate(${Math.cos(a)*r*1.1}px,${Math.sin(a)*r*1.1+14}px) scale(.6)`,opacity:0}],{duration:650,easing:"cubic-bezier(.2,.8,.3,1)"});
     if(an)an.onfinish=()=>p.remove();else p.remove()}}
 /* copie visuelle d'un élément, fixée à sa place, sans identifiants ni interaction */
 function ghost(e,cls){const r=rc(e),c=e.cloneNode(true);c.removeAttribute("id");c.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
-  c.classList.add(cls);c.setAttribute("aria-hidden","true");c.inert=true;c.style.left=r.left+"px";c.style.top=r.top+"px";c.style.width=r.width+"px";c.style.height=r.height+"px";document.body.appendChild(c);return{c,r}}
+  c.classList.remove("qin","smIn");if(document.querySelector("#app>.lm"))c.querySelectorAll(".fbm>.mas").forEach(x=>x.remove());/* lot 3 : la grenouille de la correction est masquée, sa copie aussi */c.classList.add(cls);c.setAttribute("aria-hidden","true");c.inert=true;c.style.left=r.left+"px";c.style.top=r.top+"px";c.style.width=r.width+"px";c.style.height=r.height+"px";document.body.appendChild(c);return{c,r}}
 
 /* ---------- A2 : tuiles qui volent et atterrissent avec un rebond ---------- */
 W("tk",t0=>function(i){const r=t0.apply(this,arguments);try{if(RM())return r;const el=document.querySelector('.wk[data-i="'+i+'"]');if(!el)return r;
@@ -11340,7 +11343,7 @@ W("pairT",p0=>function(s,i){const q=R&&R.q,n0=q&&q.ok?q.ok.length:0;const r=p0.a
   if(!q||q.ty!=="pair"||RM()||q.ok.length<=n0)return r;const m=q.ok[q.ok.length-1],L=document.getElementById("pl"+m),Rr=document.getElementById("pr"+m);if(!L||!Rr)return r;
   const a=ghost(L,"smPr"),b=ghost(Rr,"smPr"),mx=(a.r.left+a.r.width/2+b.r.left+b.r.width/2)/2,my=(a.r.top+a.r.height/2+b.r.top+b.r.height/2)/2;
   [L,Rr].forEach(e=>e.style.visibility="hidden");
-  const go=(g)=>{const dx=mx-(g.r.left+g.r.width/2),dy=my-(g.r.top+g.r.height/2);return anim(g.c,[{transform:"none",opacity:1},{transform:`translate(${dx*.55}px,${dy*.55}px) scale(1.05)`,opacity:1,offset:.5,filter:"brightness(1.08)"},{transform:`translate(${dx}px,${dy}px) scale(.25)`,opacity:0}],{duration:620,easing:"ease-in-out",fill:"forwards"})};
+  const go=(g)=>{const dx=mx-(g.r.left+g.r.width/2),dy=my-(g.r.top+g.r.height/2);return anim(g.c,[{transform:"none",opacity:1},{transform:`translate(${dx*.55}px,${dy*.55}px) scale(1.05)`,opacity:1,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.25)`,opacity:0}],{duration:620,easing:"ease-in-out",fill:"forwards"})};
   const A1=go(a);go(b);
   const done=()=>{a.c.remove();b.c.remove();[L,Rr].forEach(e=>{if(!e.isConnected)return;e.style.visibility="";anim(e,[{opacity:0},{opacity:1}],{duration:220})})};
   if(A1)A1.onfinish=done;else done();
@@ -11417,10 +11420,10 @@ W("qOut",o0=>function(f){try{
     let an;
     if(rv&&tg){const tx=tg.right-12-(g.r.left+g.r.width/2),ty=tg.top-14-(g.r.top+g.r.height/2);
       try{FX.play("tap")}catch(x){}
-      an=anim(g.c,[{transform:"none",opacity:1},{transform:`translate(${tx*.15}px,${ty*.15+10}px) scale(.92) rotate(-3deg)`,opacity:1,offset:.25},{transform:`translate(${tx}px,${ty}px) scale(.06) rotate(20deg)`,opacity:.25}],{duration:620,easing:"cubic-bezier(.6,-0.2,.7,1)",fill:"forwards"});
+      an=anim(g.c,[{transform:"none",opacity:1},{transform:`translate(${tx}px,${ty}px) scale(.06)`,opacity:.25}],{duration:420,easing:"cubic-bezier(.65,0,.35,1)",fill:"forwards"});
       if(an)an.onfinish=()=>{g.c.remove();R.smRvS=(R.smRvS||0)+1;rvBadge(R.smRvS,true)};else{g.c.remove();R.smRvS=(R.smRvS||0)+1}}
     else{/* page tournée : la carte part tout de suite (pas de départ lent qui la laisse sur la suivante) et s'efface en glissant */
-      an=anim(g.c,[{transform:"none",opacity:1},{transform:"translate3d(-55%,0,0) rotate(-7deg)",opacity:0}],{duration:260,easing:"cubic-bezier(.35,0,.85,.4)",fill:"forwards"});if(an)an.onfinish=()=>g.c.remove();else g.c.remove()}
+      an=anim(g.c,[{transform:"none",opacity:1},{transform:"translate3d(-24px,0,0)",opacity:0}],{duration:140,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});if(an)an.onfinish=()=>g.c.remove();else g.c.remove()}
     setTimeout(()=>{if(g.c.isConnected)g.c.remove()},1500)}
 }catch(x){}return o0.apply(this,arguments)});
 })();
@@ -11511,7 +11514,7 @@ html[data-smenop] body #app>*:not(header):not(nav){visibility:hidden}
 <script id="sm-anim3-js">
 /* ===== Animations, lot 3 : enveloppes autour de end(), home(), pstart(), tend() et prog(), sans modifier leur logique ===== */
 (function(){
-const RM=SMAO.rm,SPR="cubic-bezier(.34,1.56,.64,1)";
+const RM=SMAO.rm,SPR="cubic-bezier(.3,1.25,.5,1)";
 const W=(n,f)=>{const o=window[n];if(typeof o==="function"){const g=f(o);g._sm0=o;window[n]=g}};
 const rc=e=>e.getBoundingClientRect();
 function anim(e,k,o){try{return e.animate(k,o)}catch(x){return null}}
@@ -11621,7 +11624,7 @@ function lvUp(l1){if(RM()||document.querySelector(".smLv"))return;
   const nm=String(NL[l1]||""),sh=nm.split(/[\s·]/)[0]||nm;
   const o=document.createElement("div");o.className="smLv";o.setAttribute("role","dialog");o.setAttribute("aria-label",tr("Nouveau niveau !")+" "+nm);
   o.innerHTML=`<div class="ry"></div><div><div class="bd">${sh}</div><h2>${tr("Nouveau niveau !")}</h2><p>${nm}</p><div class="tp">${tr("Toucher pour continuer")}</div></div><span class="mm">${mas("bravo",100)}</span>`;
-  document.body.appendChild(o);setTimeout(()=>{if(!o.isConnected)return;try{FX.confetti()}catch(e){}const b=o.querySelector(".bd");if(b)anim(o,[{transform:"none"},{transform:"translate(-3px,2px)"},{transform:"translate(2px,-2px)"},{transform:"none"}],{duration:220})},1300);
+  document.body.appendChild(o);setTimeout(()=>{if(!o.isConnected)return;try{FX.confetti()}catch(e){}},700);
   let gone=0;const close=()=>{if(gone)return;gone=1;o.classList.add("out");setTimeout(()=>o.remove(),330)};
   o.addEventListener("click",close);document.addEventListener("keydown",function k(e){if(e.key==="Escape"||e.key==="Enter"){document.removeEventListener("keydown",k);close()}})}
 SMAO.lvUp=lvUp;/* accès direct pour les tests */
@@ -11702,7 +11705,7 @@ function smLite(){const q=document.querySelector("#app .q.end.win");if(!q||q.cla
     row(tr("XP gagnés"),P(".pill.xp"));row(tr("Série"),P(".pill.fl"));
     if(go){const g=go.querySelector("b"),m=(g&&g.textContent||"").match(/(\d+)\/(\d+)/),p=m?Math.min(100,100*m[1]/m[2]):100,gb=document.createElement("span");gb.className="smLgo";
       gb.setAttribute("aria-label",go.getAttribute("aria-label")||"");gb.innerHTML=`<span class="bar0" aria-hidden="true"><b style="width:0"></b></span><span aria-hidden="true">${m?m[1]+"/"+m[2]:"✓"}</span>`;
-      const r=row(tr("Objectif du jour"),gb),b=gb.querySelector(".bar0 b");if(b){b.style.transitionDelay=(rm?0:r._d+.2)+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.width=p+"%"}))}}
+      const r=row(tr("Objectif du jour"),gb),b=gb.querySelector(".bar0 b");if(b){b.style.transitionDelay=(rm?0:r._d+.2)+"s";b.style.width=p+"%";b.style.transform="scaleX(0)";requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.transform="none"}))}}
     [...ch.children].forEach(e=>{if(e===go||e===co)return;row("",e)});/* tout autre pastille (série parfaite…) garde sa ligne */
     if(co){const r=row(tr("Pièces"),co),b0=co.querySelector("b[data-smto]");
       if(b0){/* le compteur des pièces part quand sa ligne apparaît (l'ancien compteur continue sur l'élément détaché) */const b=b0.cloneNode(false),to=+b0.dataset.smto||0;b0.replaceWith(b);b.textContent=rm?to:0;
@@ -11749,25 +11752,218 @@ html body #app .cal .chh{display:grid!important;grid-template-columns:repeat(7,1
 html[data-tdir="f"] body #app>*:not(nav):not(header){animation:smTabF .22s cubic-bezier(.2,.7,.3,1) .06s backwards}
 html[data-tdir="b"] body #app>*:not(nav):not(header){animation:smTabB .22s cubic-bezier(.2,.7,.3,1) .06s backwards}
 html[data-tdir] body #app>header{animation:none}
-.smTabOld{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-.smTabOld>*{position:absolute!important;margin:0!important;animation:none!important}
 </style>
 <script id="sm-lot6-js">
+/* Changer d'onglet (lot 6, refonte du 05/12) : au toucher, l'onglet s'allume et l'écran affiché commence aussitôt à s'effacer
+   en glissant de 16 px ; le nouvel écran n'est construit qu'une fois ce fondu lancé sur le compositeur, qui le poursuit pendant
+   la construction (au lieu de figer l'écran le temps du calcul). Le nouvel écran arrive ensuite du côté de l'onglet touché. */
 (function(){
-  let tm=0;
+  let tm=0,pass=0;
   document.addEventListener("click",function(ev){try{
+    if(pass)return;
     const b=ev.target.closest&&ev.target.closest(".bnav button");if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
     const L=[...b.parentElement.querySelectorAll("button")],to=L.indexOf(b),from=L.findIndex(x=>x.classList.contains("on"));
     if(from<0||to<0||from===to)return;
-    const app=document.getElementById("app"),dir=to>from?"f":"b",old=document.createElement("div");old.className="smTabOld";old.setAttribute("aria-hidden","true");
-    [...app.children].forEach(e=>{if(e.tagName==="HEADER"||e.tagName==="NAV")return;const r=e.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||!r.width)return;
-      const c=e.cloneNode(true);c.removeAttribute("id");c.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));c.style.left=r.left+"px";c.style.top=r.top+"px";c.style.width=r.width+"px";old.appendChild(c)});
-    document.body.appendChild(old);document.documentElement.dataset.tdir=dir;
-    const a=old.animate([{opacity:1,transform:"none"},{opacity:0,transform:`translate3d(${dir==="f"?-16:16}px,0,0)`}],{duration:160,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"});
-    a.onfinish=()=>old.remove();setTimeout(()=>old.remove(),400);
-    clearTimeout(tm);tm=setTimeout(()=>{delete document.documentElement.dataset.tdir},450);
+    const app=document.getElementById("app"),dir=to>from?"f":"b",t0=performance.now();
+    const olds=[...app.children].filter(e=>e.tagName!=="HEADER"&&e.tagName!=="NAV");
+    const an=olds.map(e=>e.animate([{opacity:1,transform:"none"},{opacity:0,transform:`translate3d(${dir==="f"?-16:16}px,0,0)`}],{duration:120,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"}));
+    L[from].classList.remove("on");b.classList.add("on");
+    ev.preventDefault();ev.stopImmediatePropagation();
+    /* deuxième passage : le son du toucher a déjà été joué au premier (data-nosnd) ; les éléments éventuellement gardés par l'écran reconstruit perdent le fondu */
+    let done=0;const go=()=>{if(done)return;done=1;pass=1;
+      /* sens du glissement posé juste avant la construction : seul le nouvel écran le reçoit (l'ancien garde son fondu, sans animation concurrente) */
+      /* le nouvel écran attend seulement la fin du fondu de l'ancien (rien sur un téléphone lent, où la construction a déjà pris ce temps) */
+      document.documentElement.style.setProperty("--tdl",Math.round(Math.max(0,130-(performance.now()-t0)))+"ms");
+      document.documentElement.dataset.tdir=dir;clearTimeout(tm);tm=setTimeout(()=>{delete document.documentElement.dataset.tdir},700);
+      try{if(b.isConnected){b.dataset.nosnd="1";b.click()}}finally{pass=0;delete b.dataset.nosnd;an.forEach(a=>{try{a.cancel()}catch(e){}})}};
+    const next=()=>requestAnimationFrame(()=>setTimeout(go,0));
+    if(an[0]&&an[0].ready)an[0].ready.then(next,next);else next();setTimeout(go,250);
   }catch(e){}},true);
 })();
 </script>
 </body>
 </html>
+<style id="sm-pro">
+/* ===== Système de mouvement unique (05/12, refonte « appli pro ») — dernière couche, elle fixe le rythme de toute l'appli =====
+   Durées : --mf 140 ms (appui, sorties brèves) · --mb 220 ms (petits éléments) · --mm 300 ms (écrans, cartes, panneaux) · --ml 420 ms (progression, récompenses).
+   Courbes : --mo sortie franche (décélération exponentielle, pour tout ce qui arrive) · --mi sortie (part tout de suite, sans traîner : une réponse au toucher ne doit jamais sembler lente à démarrer)
+             · --mio aller-retour (secousses, pulsations) · --ms ressort léger (≈ 5 % de dépassement, réservé aux récompenses).
+   Distances : 6 à 8 px pour un élément, 16 px pour un écran, 24 px pour une carte d'exercice.
+   Règles : seules transform et opacity bougent ; un seul mouvement à la fois par élément ; aucune boucle décorative
+   (seuls restent les indicateurs utiles : écriture en cours, chargement, repère de la visite guidée, choix du compagnon). */
+:root{--mf:.14s;--mb:.22s;--mm:.3s;--ml:.42s;--mo:cubic-bezier(.16,1,.3,1);--mi:cubic-bezier(.4,0,.2,1);--mio:cubic-bezier(.65,0,.35,1);--ms:cubic-bezier(.3,1.25,.5,1)}
+/* --- formes des mouvements (même nom = la dernière définition l'emporte partout où elle sert) --- */
+@keyframes smIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+@keyframes scrIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+@keyframes smTabF{from{opacity:0;transform:translate3d(16px,0,0)}to{opacity:1;transform:none}}
+@keyframes smTabB{from{opacity:0;transform:translate3d(-16px,0,0)}to{opacity:1;transform:none}}
+@keyframes qin{from{opacity:0;transform:translate3d(24px,0,0)}to{opacity:1;transform:none}}
+@keyframes smQIn{from{opacity:0;transform:translate3d(24px,0,0)}to{opacity:1;transform:none}}
+@keyframes qopt{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+@keyframes qout{to{opacity:0;transform:translate3d(-16px,0,0)}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes smFb{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes smOk{0%,100%{transform:none}40%{transform:scale(1.02)}}
+@keyframes bounceok{0%,100%{transform:none}40%{transform:scale(1.02)}}
+@keyframes mshake{0%,100%{transform:none}25%{transform:translate3d(-5px,0,0)}60%{transform:translate3d(4px,0,0)}85%{transform:translate3d(-1px,0,0)}}
+@keyframes smNo{0%,100%{transform:none}25%{transform:translate3d(-5px,0,0)}60%{transform:translate3d(4px,0,0)}85%{transform:translate3d(-1px,0,0)}}
+@keyframes lkshake{0%,100%{transform:none}25%{transform:translate3d(-5px,0,0)}60%{transform:translate3d(4px,0,0)}85%{transform:translate3d(-1px,0,0)}}
+@keyframes lkshake2{0%,100%{transform:none}25%{transform:translate3d(-5px,0,0)}60%{transform:translate3d(4px,0,0)}85%{transform:translate3d(-1px,0,0)}}
+@keyframes lkin{from{opacity:0;transform:translate3d(0,-4px,0)}to{opacity:1;transform:none}}
+@keyframes smDim{to{opacity:.55}}
+@keyframes smHop{0%,100%{transform:none}40%{transform:translate3d(0,-6px,0)}}
+@keyframes mlIdle{0%,100%{transform:none}50%{transform:translate3d(0,-1.5px,0)}}
+@keyframes mlHop{0%,100%{transform:none}40%{transform:translate3d(0,-8px,0)}}
+@keyframes mlNo{0%,100%{transform:none}30%{transform:rotate(-4deg)}65%{transform:rotate(3deg)}}
+@keyframes mlWow{0%,100%{transform:none}40%{transform:translate3d(0,-10px,0)}}
+@keyframes mlBub{from{opacity:0;transform:translate3d(0,4px,0) scale(.96)}to{opacity:1;transform:none}}
+@keyframes mlBubOut{to{opacity:0;transform:scale(.96)}}
+@keyframes bdOut{to{opacity:0;transform:scale(.96);visibility:hidden}}
+@keyframes enIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+@keyframes enDance{0%,100%{transform:none}40%{transform:translate3d(0,-8px,0)}}
+@keyframes starIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes fmIgnite{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes fmNum{from{opacity:0;transform:translate3d(0,4px,0)}to{opacity:1;transform:none}}
+@keyframes fmPuff{0%,100%{transform:none}50%{transform:scale(1.08)}}
+@keyframes fmFlare{0%,100%{transform:none}45%{transform:scale(1.15)}}
+@keyframes fmOut{to{opacity:0;transform:scale(.8)}}
+@keyframes smBump{0%,100%{transform:none}50%{transform:scale(1.15)}}
+@keyframes smStamp{from{opacity:0;transform:scale(1.25) rotate(7deg)}to{opacity:1;transform:rotate(7deg)}}
+@keyframes smFlipIn{from{opacity:0;transform:translate3d(0,4px,0)}to{opacity:1;transform:none}}
+@keyframes smBlink{0%,50%,100%{opacity:1}25%,75%{opacity:.35}}
+@keyframes smDay{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes smPopIn{from{opacity:0;transform:translateX(8px) scale(.94)}to{opacity:1;transform:translateX(8px)}}
+@keyframes smNd{from{transform:scale(.85)}to{transform:none}}
+@keyframes smNx{0%,100%{transform:none}50%{transform:scale(1.08)}}
+@keyframes smWord{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+@keyframes smMasIn{from{opacity:0;transform:translate3d(24px,0,0)}to{opacity:1;transform:none}}
+@keyframes smPopB{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes smStampB{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes smMasUp{from{opacity:0;transform:translate3d(0,40px,0)}to{opacity:1;transform:none}}
+@keyframes unPop{from{opacity:0;transform:translate3d(0,12px,0) scale(.96)}}
+@keyframes unShake{0%,100%{transform:none}30%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}}
+@keyframes unOpen{to{transform:translateY(-9px) rotate(28deg)}}
+@keyframes unGone{to{opacity:0;transform:scale(1.15)}}
+@keyframes lmHop{0%,100%{transform:none}40%{transform:translate3d(0,-10px,0)}}
+@keyframes mTick{0%,100%{transform:none}25%{transform:rotate(-6deg)}55%{transform:rotate(4deg)}80%{transform:rotate(-1.5deg)}}
+@keyframes chIn{from{opacity:0;transform:translate3d(0,-8px,0)}to{opacity:1;transform:none}}
+@keyframes lxin{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes obin{from{opacity:0;transform:translate3d(-8px,0,0)}to{opacity:1;transform:none}}
+@keyframes lxw{0%{opacity:0;transform:translate3d(0,10px,0)}4%,17%{opacity:1;transform:none}21%,100%{opacity:0;transform:translate3d(0,-8px,0)}}
+/* --- boucles décoratives arrêtées (le personnage, la flamme et les étapes ne gigotent plus en permanence) --- */
+html body .mas>svg.mv-breathe,html body .mas>svg.mv-bounce,html body .mas>svg.mv-shake,html body svg .breathe,html body svg .blk,
+html body .bounce,html body .zz,html body .cvav:not(.think),html body .stmas.mms .mas,
+html body .cmb .fo,html body .cmb .fi,html body .cmb.ign .fi,html body .smBarW.glow>.bar i,html body .smBarW>.bar i.smFire::before,
+html body .lxm .mas,html body .btn.smNudge,html body .bar>i,html body #app>nav,html body #app>header,html body #app:not(.sm-still) .bnav button.on{animation:none!important}
+/* copies figées (carte qui part, écran sous le disque d'entrée) : leur contenu s'affiche dans son état final, sans rejouer ses entrées */
+.smCl *,.smEnBg *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+html body .smLv .ry{animation:smFade .4s linear .2s both!important}
+html body .pn.cur i{animation:none}
+html body #unl .unrays{animation:unRays var(--ml) var(--mo) .5s forwards!important}
+@media (prefers-reduced-motion:no-preference){
+/* écrans */
+html body #app>*:not(nav):not(header){animation:smIn var(--mm) var(--mo) backwards}
+html[data-tdir="f"] body #app>*:not(nav):not(header){animation:smTabF var(--mm) var(--mo) var(--tdl,0s) backwards}
+html[data-tdir="b"] body #app>*:not(nav):not(header){animation:smTabB var(--mm) var(--mo) var(--tdl,0s) backwards}
+/* appui : enfoncement immédiat, retour sans rebond */
+html body .btn,html body .opt,html body .chip,html body .wk,html body .tab,html body .seg button,html body .theme,html body .hero2,html body .spk,html body .bk,html body .mpo,html body .lxcta,html body .bnav button,html body .pn>i,html body .mpick{transition:transform var(--mb) var(--mo),background-color var(--mf) linear,border-color var(--mf) linear,box-shadow var(--mf) linear,color var(--mf) linear}
+html body .btn:active,html body .opt:active,html body .chip:active,html body .wk:active,html body .tab:active,html body .seg button:active,html body .theme:active,html body .hero2:active,html body .spk:active,html body .bk:active,html body .mpo:active,html body .lxcta:active,html body .bnav button:active,html body .pn:active>i,html body .mpick:active{transition-duration:.06s}
+/* verdict : la couleur de l'option (juste / fausse) s'affiche à l'instant du toucher, sans fondu */
+html body .opt.ok,html body .opt.ko,html body .opt.ok *,html body .opt.ko *{transition:transform var(--mb) var(--mo)}
+/* exercice : la carte arrive de la droite, ses choix se posent, la précédente part à gauche */
+html body .qin,html body .q.qin{animation:qin var(--mm) var(--mo)!important}
+html body #app .q.qin.smIn{animation:smQIn var(--mm) var(--mo) .03s both!important}
+html body .qin .opt{animation:qopt var(--mm) var(--mo) both}
+html body .qout,html body .q.qout{animation:qout var(--mf) var(--mi) forwards!important}
+/* correction */
+html body .fb{animation:smFb var(--mm) var(--mo) both}
+html body .opt.ok{animation:smOk var(--mm) var(--mio)}
+html body .opt.ko{animation:mshake var(--mm) var(--mio)}
+html body .q .opt.ko.smKo{animation:smNo var(--mm) var(--mio) both,smDim var(--mb) linear var(--mm) forwards}
+html body .nxp .opt.ko{animation:smNo var(--mm) var(--mio)}
+.smFill{animation:smFill var(--mm) var(--mo) forwards}
+.smChk path{animation:smDraw var(--mb) var(--mo) .1s forwards}
+.smOut rect{animation:smDraw var(--ml) var(--mo) .1s forwards}
+html body #fb .fbm.ok>.mas{animation:smHop var(--ml) var(--mo) .1s both}
+.smHd.hop .mas{animation:smHop var(--ml) var(--mo)}
+html body #fb .fbm.ko .smBub{animation:mlBub var(--mb) var(--mo) both}
+.smDf .smDx{animation:smBlink .6s linear both}
+.smDf .smDok{animation:smFlipIn var(--mb) var(--mo) both}
+.smDf .smDdel{animation:smGone var(--mm) var(--mo) .2s forwards}
+.smRv{animation:smStamp var(--mb) var(--mo) both}
+.smRvN.bump,html body .pill.bump{animation:smBump var(--mm) var(--mio)}
+/* mascotte de la leçon : respire à peine, un saut court quand c'est juste, un « non » de la tête quand c'est faux */
+html body .lm .mas{animation:mlIdle 4s var(--mio) infinite}
+html body .lm.mlok .mas{animation:mlHop var(--ml) var(--mo)}
+html body .lm.mlko .mas{animation:mlNo var(--ml) var(--mio)}
+html body .lm.mlwow .mas{animation:mlWow .5s var(--mo)}
+html body .mlb{animation:mlBub var(--mb) var(--mo) both}
+html body .mlb.out,html body .mmb.out,html body .enb.out{animation:bdOut var(--mf) var(--mi) forwards}
+/* série de bonnes réponses (flamme) */
+html body .cmb.ign{animation:fmIgnite var(--mm) var(--mo) both}
+html body .cmb.ign b,html body .cmb.bump b,html body .cmb.flare b{animation:fmNum var(--mb) var(--mo) both}
+html body .cmb.bump svg{animation:fmPuff var(--mb) var(--mio)}
+html body .cmb.flare svg{animation:fmFlare var(--mm) var(--mio)}
+html body .cmb.out{animation:fmOut var(--mb) var(--mi) forwards}
+/* fin de leçon */
+html body .q.end.win .wm.dance .mas{animation:enDance .5s var(--mo) .3s 1}
+html body .q.end.win .wm.calm .mas{animation:mlIdle 4s var(--mio) infinite}
+html body .win .wm svg{animation:pop var(--mm) var(--mo) both}
+html body .stars .st.on{animation:starIn var(--ml) var(--ms) var(--d,.3s) both}
+html body .enst div,html body .enw span{animation:enIn var(--mm) var(--mo) both}
+html body .smWk span.now{animation:smDay var(--ml) var(--ms) both}
+html body .wm .smBub{animation:smPopIn var(--mb) var(--mo) both}
+html body .stmas.mmd .mas{animation:enDance .5s var(--mo) .2s 1}
+/* parcours */
+html body .pn.err{animation:lkshake var(--mm) var(--mio)}
+html body .lkm{animation:lkin var(--mb) var(--mo)}
+html body .q.end.errc{animation:lkshake2 var(--mm) var(--mio) 1!important}
+html body .pn.smNd>i{animation:smNd var(--ml) var(--ms) both}
+html body .pn.smNx>i{animation:smNx .6s var(--mio) 1}
+html body .chok.smFlip{animation:smFlip .6s var(--mo) both}
+html body .chok.smFlip::after{animation:smFace .6s linear both}
+html body .chap .chlock,html body details.chap[open]>:not(summary){animation-timing-function:var(--mo)}
+/* entrée de leçon (disque) et montée de niveau : même courbe à l'ouverture et à la fermeture */
+html body .smEn{animation:smOpen .45s var(--mio) forwards}
+html body .smEn.out{animation:smClose .36s var(--mio) forwards}
+html body .smEn.out>*{animation:smOut var(--mf) var(--mi) forwards!important}
+html body .smEn b span{animation:smWord var(--mm) var(--mo) forwards}
+html body .smEn .smEm{animation:smMasIn var(--ml) var(--mo) .35s both}
+html body .smEn .smEb{animation:smPopB var(--mm) var(--mo) .6s both}
+html body .smLv{animation:smOpen .45s var(--mio) forwards}
+html body .smLv .bd{animation:smStampB var(--ml) var(--ms) .3s both}
+html body .smLv h2{animation:smWord var(--mm) var(--mo) .5s both}
+html body .smLv p{animation:smFade var(--mm) linear .6s both}
+html body .smLv .tp{animation:smFade var(--mm) linear 1.1s both}
+html body .smLv .mm{animation:smMasUp var(--ml) var(--mo) .4s both}
+html body .smLv.out{animation:smClose .3s var(--mio) forwards}
+/* unité débloquée */
+html body #unl{animation:unFade var(--mb) var(--mo) both}
+html body #unl.out{animation:unFadeOut var(--mf) var(--mi) forwards}
+html body #unl .unc{animation:unPop var(--mm) var(--mo) both}
+html body #unl .unlock{animation:unShake var(--mm) var(--mio) .15s 1,unGone var(--mb) var(--mi) .5s forwards}
+html body #unl .unsh{animation:unOpen var(--mb) var(--mo) .38s forwards}
+html body #unl .unbadge{animation:unBadge var(--ml) var(--ms) .55s forwards}
+html body #unl .unk{animation:unUp var(--mm) var(--mo) .7s forwards}
+html body #unl .unt{animation:unUp var(--mm) var(--mo) .76s forwards}
+html body #unl .uno{animation:unUp var(--mm) var(--mo) .82s forwards}
+html body #unl .unb{animation:unUp var(--mm) var(--mo) .88s forwards}
+html body #unl .unmas{animation:unUp var(--mm) var(--mo) .8s forwards}
+/* panneaux, notifications, accueil, visite guidée, page d'accueil */
+html body #lgi{animation:lgiF var(--mb) var(--mo)}html body #lgi .lgp{animation:lgiU var(--mm) var(--mo)}
+html body #erv{animation:erFade var(--mb) var(--mo)}html body #erv .erp{animation:erUp var(--mm) var(--mo)}
+html body .toast{transition:opacity var(--mb) var(--mo),transform var(--mm) var(--mo)}
+html body .smLgo .bar0 b{transform-origin:left center;transition:transform 1s var(--mo)}
+/* onglets et bouton d'écoute : la couleur change d'un coup (pas de repeinture image par image) */
+html body .bnav button,html body .spk{transition:transform var(--mb) var(--mo)}
+}
+@media (prefers-reduced-motion:reduce){html body .bnav button,html body .spk{transition:none}
+html body .lmmas.hop{animation:lmHop var(--ml) var(--mo)}
+html body .sthero .stmas.tk .mas{animation:mTick .5s var(--mio)}
+html body #tour .td{transition:transform .45s var(--mo)}
+html body #tour .tring{transition:transform .45s var(--mo),width .45s var(--mo),height .45s var(--mo),opacity var(--mb)}
+html body #tour .tin.inn{animation:tfade var(--mm) var(--mo)}
+html body .lx>*{animation:lxin .5s var(--mo) backwards}
+html body .obt div{animation:obin var(--mm) var(--mo) backwards;animation-delay:calc(var(--i)*.06s + .1s)}
+}
+</style>

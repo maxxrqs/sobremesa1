@@ -34,10 +34,11 @@ with sync_playwright() as p:
     ck("lot 5"+T+" : compétences une seule fois (4 anneaux « À évaluer », pas de « 50 % »), semaine en cours, pas de graphique vide, onglets sur une ligne",r["grid"]==0 and r["rings"]==4 and r["no"]==4 and not r["pc"] and r["cal"]==7 and r["empty"] and not r["svg"] and max(r["seg"])<70,r)
     # lot 6
     pg.evaluate("setMode('cl')");pg.wait_for_timeout(700)
-    pg.click(".bnav button:nth-child(4)");r1=pg.evaluate("({old:!!document.querySelector('.smTabOld'),dir:document.documentElement.dataset.tdir||''})");pg.wait_for_timeout(700)
-    r2=pg.evaluate("({old:document.querySelectorAll('.smTabOld').length,dir:document.documentElement.dataset.tdir||''})")
-    pg.click(".bnav button:nth-child(1)");r3=pg.evaluate("document.documentElement.dataset.tdir||''");pg.wait_for_timeout(700)
-    ck("lot 6"+T+" : vers Profil l'écran glisse dans un sens, retour dans l'autre, l'ancienne copie est retirée",r1=={"old":True,"dir":"f"} and r2=={"old":0,"dir":""} and r3=="b",(r1,r2,r3))
+    # refonte du 05/12 : l'onglet s'allume tout de suite, l'écran affiché s'efface lui-même (plus de copie), le nouvel écran est construit à l'image suivante
+    pg.click(".bnav button:nth-child(4)");r0=pg.evaluate("[...document.querySelectorAll('#app>*:not(header):not(nav)')].some(e=>e.getAnimations().length>0)");pg.wait_for_timeout(120);r1=pg.evaluate("({old:true,dir:document.documentElement.dataset.tdir||'',on:!!document.querySelector('.bnav button:nth-child(4).on')})");r1["old"]=r0;pg.wait_for_timeout(900)
+    r2=pg.evaluate("({old:[...document.querySelectorAll('#app>*')].filter(e=>getComputedStyle(e).opacity!=='1').length,dir:document.documentElement.dataset.tdir||''})")
+    pg.click(".bnav button:nth-child(1)");pg.wait_for_timeout(120);r3=pg.evaluate("document.documentElement.dataset.tdir||''");pg.wait_for_timeout(900)
+    ck("lot 6"+T+" : vers Profil l'écran glisse dans un sens, retour dans l'autre, l'onglet s'allume au toucher, l'ancien écran s'efface sans rester masqué",r1=={"old":True,"dir":"f","on":True} and r2=={"old":0,"dir":""} and r3=="b",(r1,r2,r3))
     # écran d'entrée : le 1er exercice ne se voit pas pendant l'ouverture du disque (05/12)
     pg.evaluate("setMode('cl')");pg.wait_for_timeout(700);pg.click(".sthero .stgo",no_wait_after=True)
     r=pg.evaluate("async()=>{const out=[];for(const t of [20,120,250]){await new Promise(z=>setTimeout(z,t-(out.length?[20,120,250][out.length-1]:0)));const q=document.querySelector('#app .q');out.push([!!document.querySelector('.smEn'),q?getComputedStyle(q).visibility:'none',!!document.querySelector('.smEnBg')])}await new Promise(z=>setTimeout(z,900));const q=document.querySelector('#app .q');out.push([!!document.querySelector('.smEnBg'),q?getComputedStyle(q).visibility:'none',document.documentElement.dataset.smenop||'']);return out}")
