@@ -67,7 +67,7 @@ def run(rm):
         const q=R.q,bad=q.o.findIndex(x=>x!==q.g);ans(bad);fin(false,q.sol,q.key);const st=document.querySelectorAll('#app .q .smRv').length,rv=R.smRv;
         adv();await W_(40);const cl=document.querySelectorAll('.smCl').length;await W_(160);const qs=document.querySelectorAll('#app .q').length,inn=(document.querySelector('#app .q')||{classList:{contains:()=>0}}).classList.contains('smIn');
         await W_(740);const b=document.querySelector('#app .smRvN');return {dk0,st,rv,cl,qs,inn,cl2:document.querySelectorAll('.smCl').length,badge:b?(b.querySelector('.ic,svg')?'🔁':'')+b.textContent.replace(/[^0-9]/g,''):'',n:R.n,st2:document.querySelectorAll('#app .q .smRv').length,ids:document.querySelectorAll('#ti,#fb').length}}""")
-    ck("C3"+T+" : erreur = un seul tampon « à revoir », compté une fois",isinstance(r,dict) and r["st"]==1 and r["rv"]==1 and r["st2"]==0,r)
+    ck("C3"+T+" : erreur = aucun tampon sur la carte (lot 3, 05/12 : le compteur 🔁 suffit), notion comptée une fois",isinstance(r,dict) and r["st"]==0 and r["rv"]==1 and r["st2"]==0,r)
     ck("C3/E1"+T+" : en passant à la suite"+(" (sans copie animée)" if rm else ", la carte s'envole vers le compteur 🔁 1 au bout de la barre, la nouvelle carte avance, la copie est retirée"),isinstance(r,dict) and r["n"]==1 and r["qs"]==1 and r["cl2"]==0 and r["ids"]<=2 and (r["cl"]==0 if rm else (r["cl"]==1 and r["inn"] and r["badge"]=="🔁1")),r)
     ck("E1"+T+" : deux cartes en attente derrière la première question",isinstance(r,dict) and r["dk0"]==[True,False],r)
     r=ev("""async()=>{LES_();QCM_();R.n=8;draw();const a=document.querySelector('#app .q').className;R.n=9;draw();const b=document.querySelector('#app .q').className;R.n=0;draw();

@@ -6620,8 +6620,9 @@ function fin(good,sol,key,msg){
   let X=null;try{const ua=R.ua!=null?R.ua:((document.getElementById("ti")||{}).value||"");X=xpl(q,ks,ev,p0,sol,ua)}catch(e){X=null}R.ua=null;
   let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else tp=tpGet(q);
   save();
-  fxOk(s>0);const hd=full?"¡Muy bien!":half?tr("Presque !"):"Pas tout à fait.",mm=msg?(half?msg+" · ":" · "+msg):"";
-  document.getElementById("fb").innerHTML=`<div class="fb fbm ${full?"ok":half?"pt":"ko"}">${mas(full?"bravo":half?"content":"triste",76)}<div><span>${hd}</span> ${half?mm+sol:sol+(full?mm:"")}${tp?`<small class="tip">💡 <b>${gl("Bon à savoir")}</b> · ${gl(tp[2])}</small>`:""}${xpHtml(X)}</div></div><button class="btn" onclick="adv()">Continuer</button>`;kbFocus("#fb .btn");
+  /* lot 3 : en leçon, l'encouragement vient de la seule mascotte au-dessus de la carte ; la correction ne donne que la réponse */
+  fxOk(s>0);const hd=full?(document.querySelector("#app>.lm .mas")?"":"¡Muy bien!"):half?tr("Presque !"):"Pas tout à fait.",mm=msg?(half?msg+" · ":" · "+msg):"";
+  document.getElementById("fb").innerHTML=`<div class="fb fbm ${full?"ok":half?"pt":"ko"}">${mas(full?"bravo":half?"content":"triste",76)}<div>${hd?`<span>${hd}</span> `:""}${half?mm+sol:sol+(full?mm:"")}${tp?`<small class="tip">💡 <b>${gl("Bon à savoir")}</b> · ${gl(tp[2])}</small>`:""}${xpHtml(X)}</div></div><button class="btn" onclick="adv()">Continuer</button>`;kbFocus("#fb .btn");
   const c=document.getElementById("chk");if(c)c.remove();
   /*N8 : retour et « Continuer » toujours visibles sur petit écran ; sur téléphone, si la carte ne tient pas, elle défile à l'intérieur (qsc) et l'écran reste entier*/try{const f=document.getElementById("fb"),qc=f&&f.closest(".q");if(f&&qc&&qc.getBoundingClientRect().bottom>innerHeight-40&&matchMedia("(max-width:600px)").matches)qc.classList.add("qsc");if(f&&qc&&!qc.classList.contains("qsc")&&window.ResizeObserver&&matchMedia("(max-width:600px)").matches){const ro=new ResizeObserver(()=>{if(!qc.isConnected){ro.disconnect();return}if(qc.getBoundingClientRect().bottom>innerHeight){ro.disconnect();qc.classList.add("qsc");requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}))}});ro.observe(f);setTimeout(()=>ro.disconnect(),8000)}/* la correction grandit encore (bulle ajoutée après coup) : même bascule *//* marge de 40 px : la bulle « On la reverra » peut encore s'ajouter ; sans débordement, qsc ne change pas la carte */const lim=qc&&qc.classList.contains("qsc")?Math.min(innerHeight,qc.getBoundingClientRect().bottom):innerHeight;if(qc&&qc.classList.contains("qsc"))requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}));else if(f&&f.getBoundingClientRect().bottom>lim+1)requestAnimationFrame(()=>f.scrollIntoView({block:"end",behavior:"smooth"}))}catch(x){}
   if(!full)try{erRec(sol,msg,tp)}catch(e){}
@@ -11394,9 +11395,8 @@ W("draw",d0=>function(){const r=d0.apply(this,arguments);try{
     if(R.q&&R.q._smRv&&R.done)stamp(e)}
     SMQ=0;rvBadge(R.smRvS||0,false)}
 }catch(x){}return r});
-function stamp(e){if(!e||e.querySelector(".smRv"))return;e.classList.add("smRvQ");const s=document.createElement("span");s.className="smRv";s.textContent=tr("à revoir 🔁");s.setAttribute("aria-hidden","true");e.appendChild(s);
-  /* carte qui défile (qsc) : le tampon suit le défilement et reste en haut, visible en entier */
-  const pin=()=>{s.style.top=e.classList.contains("qsc")?(7+e.scrollTop)+"px":""};pin();e.addEventListener("scroll",pin,{passive:true});new MutationObserver(pin).observe(e,{attributes:true,attributeFilter:["class"]})}
+/* lot 3 (05/12, choix A) : plus de tampon « à revoir » sur la carte ; le compteur 🔁 au bout de la barre suffit */
+function stamp(e){}
 W("fin",f0=>function(good){const q=R&&R.q,inp=document.querySelector("#app .q input#ti"),uv=inp?inp.value:"",ev=R&&R.evr;const r=f0.apply(this,arguments);try{
   const kb=document.querySelector("#app .smKb");if(kb)kb.remove();
   if(!on()||!q||q.void||!SMAO.once(q,"fin2"))return r;
@@ -11700,5 +11700,13 @@ function smLite(){const q=document.querySelector("#app .q.end.win");if(!q||q.cla
   return T}
 })();
 </script>
+<style id="sm-lot3">
+/* Lot 3 (05/12, choix A « mascotte au-dessus ») : une seule mascotte parle pendant la leçon, celle au-dessus de la carte.
+   Ni grenouille sur la barre de progression, ni grenouille dans la correction ; la mascotte « bravo » fait un saut puis respire calmement. */
+html body .smBarW .smHd{display:none!important}
+html body #app:has(>.lm) #fb .fbm>.mas{display:none!important}
+html body .mas>svg.mv-bounce{animation:mvHop 1.15s linear 1,mvBreathe 3.8s cubic-bezier(.45,0,.55,1) 1.15s infinite}
+@media (prefers-reduced-motion:reduce){html body .mas>svg.mv-bounce{animation:none}}
+</style>
 </body>
 </html>
