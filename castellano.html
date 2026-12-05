@@ -11396,7 +11396,7 @@ let SMQ=0;
 function rvBadge(n,bump){const w=document.querySelector("#app .smBarW");if(!w||!n)return null;let b=w.querySelector(".smRvN");if(!b){b=document.createElement("span");b.className="smRvN";w.appendChild(b)}w.classList.add("smRvOn");
   b.textContent="🔁 "+n;b.setAttribute("aria-label",tr("{0} à revoir",n));if(bump&&!RM()){b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}return b}
 W("draw",d0=>function(){const r=d0.apply(this,arguments);try{
-  kbSetup();
+  /* 05/12 (Max) : plus de rangée de touches accentuées sous le champ de saisie, le clavier du téléphone suffit */
   if(on()){const e=document.querySelector("#app .q");if(e&&!e.classList.contains("end")){const left=10-R.n-1;e.classList.toggle("smDk2",left>=2);e.classList.toggle("smDk1",left===1);if(SMQ){e.classList.add("smIn")}
     if(R.q&&R.q._smRv&&R.done)stamp(e)}
     SMQ=0;rvBadge(R.smRvS||0,false)}
