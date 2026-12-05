@@ -11737,5 +11737,33 @@ html body #app .adx{margin:-4px 0 12px}
 html body #app .cal .chh{display:grid!important;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}/* jours alignés sur les cases */
 @media (max-width:360px){html body .seg{gap:6px}html body .seg button{padding:10px 4px;font-size:14px;white-space:nowrap}}
 </style>
+<style id="sm-lot6">
+/* Lot 6 (05/12, choix C « glissement léger ») : changer d'onglet = l'ancien écran sort en fondu en glissant de quelques pixels,
+   le nouveau arrive du côté de l'onglet touché (de la droite en allant vers Profil, de la gauche en revenant vers Apprendre) */
+@keyframes smTabF{from{opacity:0;transform:translate3d(24px,0,0)}to{opacity:1;transform:none}}
+@keyframes smTabB{from{opacity:0;transform:translate3d(-24px,0,0)}to{opacity:1;transform:none}}
+html[data-tdir="f"] body #app>*:not(nav):not(header){animation:smTabF .22s cubic-bezier(.2,.7,.3,1) .06s backwards}
+html[data-tdir="b"] body #app>*:not(nav):not(header){animation:smTabB .22s cubic-bezier(.2,.7,.3,1) .06s backwards}
+html[data-tdir] body #app>header{animation:none}
+.smTabOld{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.smTabOld>*{position:absolute!important;margin:0!important;animation:none!important}
+</style>
+<script id="sm-lot6-js">
+(function(){
+  let tm=0;
+  document.addEventListener("click",function(ev){try{
+    const b=ev.target.closest&&ev.target.closest(".bnav button");if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+    const L=[...b.parentElement.querySelectorAll("button")],to=L.indexOf(b),from=L.findIndex(x=>x.classList.contains("on"));
+    if(from<0||to<0||from===to)return;
+    const app=document.getElementById("app"),dir=to>from?"f":"b",old=document.createElement("div");old.className="smTabOld";old.setAttribute("aria-hidden","true");
+    [...app.children].forEach(e=>{if(e.tagName==="HEADER"||e.tagName==="NAV")return;const r=e.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||!r.width)return;
+      const c=e.cloneNode(true);c.removeAttribute("id");c.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));c.style.left=r.left+"px";c.style.top=r.top+"px";c.style.width=r.width+"px";old.appendChild(c)});
+    document.body.appendChild(old);document.documentElement.dataset.tdir=dir;
+    const a=old.animate([{opacity:1,transform:"none"},{opacity:0,transform:`translate3d(${dir==="f"?-16:16}px,0,0)`}],{duration:160,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"});
+    a.onfinish=()=>old.remove();setTimeout(()=>old.remove(),400);
+    clearTimeout(tm);tm=setTimeout(()=>{delete document.documentElement.dataset.tdir},450);
+  }catch(e){}},true);
+})();
+</script>
 </body>
 </html>
