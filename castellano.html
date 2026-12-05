@@ -2431,7 +2431,9 @@ function wkChart(){
   const gy=B-Math.round(MH*sc(g));
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;overflow:visible" role="img" aria-label="XP"><line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--mut)" stroke-dasharray="4 4" opacity=".6"/>${bars}</svg>`;
 }
-function tile(ic,v,l){return `<div class="stile"><b>${ic} ${v}</b><span>${l}</span></div>`}
+/* 05/12 : à partir de 10 000, nombre abrégé (« 12k », arrondi vers le bas) pour tenir sur une ligne à 320 px ; la valeur exacte reste lue par les lecteurs d'écran */
+function tileN(v){return typeof v!=="number"||v<1e4?v:Math.floor(v/1000)+"k"}
+function tile(ic,v,l){const t=tileN(v);return `<div class="stile"><b${t!==v?` aria-label="${v}"`:""}>${ic} ${t}</b><span>${l}</span></div>`}
 function lockHtml(it,fn){
   if(lvlOf(xpMax())<it.lv)return `<small class="lk">🔒 ${tr("Niv. {0}",it.lv)} · ${it.c} 🪙</small>`;
   if(langMax()<it.ll)return `<small class="lk">🔒 ${tr("Niveau de langue requis : {0}",NL[it.ll])}</small>`;
@@ -9870,7 +9872,7 @@ function confetti(){
 /* sons */
 let AC=null;
 function ctx(){try{if(AC&&(AC.state==="closed"||(IOSW&&AX.fxs&&(!navigator.userActivation||navigator.userActivation.isActive)))){AX.fxs=0;if(AC.state!=="closed")try{AC.close()}catch(e){}AC=null}AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended"||AC.state==="interrupted"){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}}catch(e){}return AC}
-/* jeu de sons « Doux » (05/12, choix de Max) : une seule famille de timbre (sinus + 2e harmonique, attaque douce), notes de la
+const N=(n)=>440*Math.pow(2,(n-9)/12);
 /* jeu de sons « Doux » (05/12, choix de Max) : une seule famille de timbre (sinus + 2e harmonique, attaque douce), notes de la
    gamme pentatonique de do, volumes égalisés (crête RMS sur 50 ms à -19 dB, toucher à -27 dB) ; l'erreur n'est plus plus forte que la réussite */
 function vx(f,t0,d,g){const a=ctx();if(!a)return;const t=a.currentTime+t0+.005,o=a.createGain();o.gain.value=g;o.connect(a.destination);
@@ -9880,8 +9882,8 @@ const SNDX={tap:[0.1884,[[19,0,.06]]],good:[0.2692,[[19,0,.22],[24,.075,.3]]],
   fl3:[0.2512,[[19,0,.16],[24,.05,.16],[28,.1,.16],[31,.15,.16],[36,.2,.36]]],bad:[0.2512,[[14,0,.24],[11,.12,.36]]],
   streak:[0.2541,[[16,0,.18],[19,.07,.18],[24,.14,.34]]],level:[0.1202,[[12,0,.2],[16,.09,.2],[19,.18,.2],[24,.27,.7],[28,.27,.7],[31,.27,.7]]]};
 SNDX.win=SNDX.level;SNDX.rire=SNDX.streak;
-   gamme pentatonique de do, volumes égalisés (crête RMS sur 50 ms à -19 dB, toucher à -27 dB) ; l'erreur n'est plus plus forte que la réussite */
-function vx(f,t0,d,g){const a=ctx();if(!a)return;const t=a.currentTime+t0+.005,o=a.createGain();o.gain.value=g;o.connect(a.destination);
+function play(k,st){
+  if(MS().mute)return;
   const e=SNDX[k==="fl"?"fl"+Math.min(3,Math.max(1,st||1)):k]||SNDX.tap;e[1].forEach(([n,t,d])=>vx(N(n),t,d,e[0]))
   /* la vibration est donnée par fxOk (une seule, pas deux qui s'annulent) */
 }
@@ -11751,6 +11753,8 @@ html body .smWkE{padding:10px 12px;border:2px dashed var(--line);border-radius:1
 html body #app .adx{margin:-4px 0 12px}
 html body #app .cal .chh{display:grid!important;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}/* jours alignés sur les cases */
 @media (max-width:360px){html body .seg{gap:6px}html body .seg button{padding:10px 4px;font-size:14px;white-space:nowrap}}
+/* 05/12 : à 320 px, grands nombres des tuiles du profil (pièces…) sur une ligne */
+@media (max-width:360px){html body .stile b{font-size:16px;white-space:nowrap;letter-spacing:-.02em}html body .stile b>.ic{display:block;margin:0 auto 2px}}
 </style>
 <style id="sm-lot6">
 /* Lot 6 (05/12, choix C « glissement léger ») : changer d'onglet = l'ancien écran sort en fondu en glissant de quelques pixels,
