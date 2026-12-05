@@ -11292,7 +11292,7 @@ html body .smKb button:active{transform:translateY(3px);box-shadow:0 0 0 var(--s
 html body #app .q.smRvQ{position:relative}
 .smRv{position:absolute;right:12px;top:-13px;z-index:3;background:var(--warmb,#FBE3D6);border:2px solid #C4502F;color:#C4502F;border-radius:10px;padding:0 8px;font-weight:800;font-size:14px;line-height:1.5;transform:rotate(7deg);pointer-events:none;animation:smStamp .32s cubic-bezier(.5,1.6,.6,1) both}
 @keyframes smStamp{from{transform:scale(2.4) rotate(-10deg);opacity:0}to{transform:rotate(7deg);opacity:1}}
-.smRvN{position:absolute;right:3px;top:50%;margin-top:-10px;z-index:3;background:var(--card);border:2px solid var(--sk,#1B2A4A);border-radius:999px;padding:0 6px;font-weight:800;font-size:11px;line-height:16px;height:20px;box-sizing:border-box;display:flex;align-items:center;gap:2px;color:var(--ink);pointer-events:none}
+/* compteur « à revoir » à droite de la barre, hors de la piste de la mascotte (la barre se raccourcit pour lui laisser la place) */.smBarW{transition:margin-right .3s ease}.smBarW.smRvOn{margin-right:54px}.smRvN{position:absolute;right:-54px;top:50%;margin-top:-10px;z-index:3;background:var(--card);border:2px solid var(--sk,#1B2A4A);border-radius:999px;padding:0 6px;font-weight:800;font-size:11px;line-height:16px;height:20px;box-sizing:border-box;display:flex;align-items:center;gap:2px;color:var(--ink);pointer-events:none}
 .smRvN.bump{animation:smBump .35s cubic-bezier(.34,1.56,.64,1)}
 @keyframes smBump{50%{transform:scale(1.5)}}
 .smRvN .ic,.smRvN svg{width:12px;height:12px}
@@ -11385,7 +11385,7 @@ function diffShow(fb,user,cand){
 
 /* ---------- C3 et E1 : tampon « à revoir », pile de cartes ---------- */
 let SMQ=0;
-function rvBadge(n,bump){const w=document.querySelector("#app .smBarW");if(!w||!n)return null;let b=w.querySelector(".smRvN");if(!b){b=document.createElement("span");b.className="smRvN";w.appendChild(b)}
+function rvBadge(n,bump){const w=document.querySelector("#app .smBarW");if(!w||!n)return null;let b=w.querySelector(".smRvN");if(!b){b=document.createElement("span");b.className="smRvN";w.appendChild(b)}w.classList.add("smRvOn");
   b.textContent="🔁 "+n;b.setAttribute("aria-label",tr("{0} à revoir",n));if(bump&&!RM()){b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}return b}
 W("draw",d0=>function(){const r=d0.apply(this,arguments);try{
   kbSetup();
