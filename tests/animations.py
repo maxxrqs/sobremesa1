@@ -79,7 +79,7 @@ with sync_playwright() as p:
     ck("réponses et passages rapides répétés : une seule question avancée par geste, une seule animation de largeur de barre et un seul déplacement de la mascotte à la fois (les anciens annulés), éclats bornés",r["dbl"]==0 and r["n"]==9 and r["maxRun"]<=1 and r["maxPt"]<=12 and r["chk"]==0,r)
     # ---------- chantier 2 : consolidation et révision ----------
     r=ev("""async()=>{S.lang='es';S.lvl=1;PLC=null;build();XDIRTY=1;xens();S.sr={};S.sc={};S.cns={};S.pthAll=1;const ws=ALL.filter(w=>(w[2]||1)===1).slice(10,20);
-        ws.forEach(w=>S.sr[w[0]]={b:1,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:2,k:0,s:dayN()});const id=pathItems().find(x=>!x.test&&pathPlan().map[x.id].nw&&pathPlan().map[x.id].ws).id;
+        ws.forEach(w=>S.sr[w[0]]={b:1,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:2,k:1,s:dayN()});const id=pathItems().find(x=>!x.test&&pathPlan().map[x.id].nw&&pathPlan().map[x.id].ws).id;
         pstart(id);const offer=!!document.querySelector('.cns');consStart(id);const bar=document.querySelectorAll('.smBarW').length;let rv=0,ret=0;
         for(let i=0;i<10;i++){if(!R.q)break;if(R.q.rvw&&Array.isArray(R.q.o)&&document.querySelectorAll('.q .opt').length){rv++;ans(R.q.o.indexOf(R.q.g));if((document.querySelector('#app .lm .mlb')||{}).textContent===tr("Tu l'as retenu ! 💪"))ret++}
           R.done=true;R.n++;if(R.n<10)next()}await new Promise(r=>setTimeout(r,200));home();return {offer,bar,rv,ret}}""")
