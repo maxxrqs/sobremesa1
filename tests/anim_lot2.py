@@ -41,13 +41,8 @@ def run(rm):
     ck("A3"+T+" : bonne paire validée une fois"+(" sans copie animée" if rm else ", les deux mots se rejoignent puis un ✓ apparaît, tout est retiré ensuite"),isinstance(r,dict) and len(r["ok"])==1 and r["after"]["pr"]==0 and r["after"]["tick"]==0 and r["after"]["vis"]==["",""] and r["after"]["dn"] and (r["pr"]==0 if rm else (r["pr"]==2 and r["hid"]==["hidden","hidden"] and r["tick"]==1)),r)
     ck("A3"+T+" : mauvaise paire comptée une fois, les deux mots font un petit « non »",isinstance(r,dict) and r["err"]==1 and r["ko"]==2 and (rm or "smNo" in r["an"]),r)
     # ---------- A5 : accents ----------
-    r=ev("""async()=>{LES_();if(!Q_('type'))return 'pas de question type';await W_(60);const kb=document.querySelector('.q #ti+.smKb'),i=document.getElementById('ti');
-        const keys=kb?[...kb.querySelectorAll('button')].map(b=>b.textContent):[];i.focus();i.value='espa';i.setSelectionRange(4,4);const nb=[...kb.querySelectorAll('button')].find(b=>b.textContent==='ñ');
-        nb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));nb.click();const v1=i.value,foc=document.activeElement===i,car=i.selectionStart;i.value+='ol';
-        await W_(450);const fly=document.querySelectorAll('.smFly').length;chkT();return {keys,v1,foc,car,fly,kbAfter:document.querySelectorAll('.smKb').length,done:R.done}}""")
-    ck("A5"+T+" : rangée d'accents castillans sous le champ, la lettre s'insère au curseur, le champ garde le focus, rangée retirée à la validation",isinstance(r,dict) and r["keys"][:7]==["á","é","í","ó","ú","ü","ñ"] and r["v1"]=="españ" and r["foc"] and r["car"]==5 and r["fly"]==0 and r["kbAfter"]==0 and r["done"],r)
-    r=ev("""async()=>{LES_('ca');if(!Q_('type'))return 'pas de question type';await W_(60);return [...document.querySelectorAll('.q .smKb button')].map(b=>b.textContent).join(' ')}""")
-    ck("A5"+T+" : rangée adaptée à la langue (catalan : à è ç ·…)",isinstance(r,str) and "ç" in r and "à" in r and "ñ" not in r,r)
+    r=ev("""async()=>{LES_();if(!Q_('type'))return 'pas de question type';await W_(60);const i=document.getElementById('ti');i.value='español';const kb=document.querySelectorAll('.smKb').length;chkT();await W_(100);return {kb,done:R.done}}""")
+    ck("A5"+T+" : plus de rangée d'accents sous le champ (retirée à la demande de Max le 05/12), la saisie se valide normalement",isinstance(r,dict) and r["kb"]==0 and r["done"],r)
     # ---------- C2 : correction lettre par lettre ----------
     r=ev("""async()=>{LES_();let tries=0,res=null;
         while(tries++<25){if(!Q_('type',q=>EV.show(q.es).replace(/[¿¡?!.,;:]/g,'').length>=5&&EV.show(q.es).replace(/[¿¡?!.,;:]/g,'').length<=30))return 'pas de question type';await W_(30);
