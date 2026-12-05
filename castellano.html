@@ -11299,9 +11299,9 @@ html body #app .q.smRvQ{position:relative}
 /* E1 : pile de cartes (les exercices restants apparaissent derrière la carte) */
 html body #app .q.smDk1{box-shadow:var(--hs),0 10px 0 -6px var(--card),0 10px 0 -3.5px var(--sk,#1B2A4A)!important}
 html body #app .q.smDk2{box-shadow:var(--hs),0 10px 0 -6px var(--card),0 10px 0 -3.5px var(--sk,#1B2A4A),0 18px 0 -12px var(--card),0 18px 0 -9.5px var(--sk,#1B2A4A)!important}
-html body #app .q.qin.smIn{animation:smQIn .42s cubic-bezier(.34,1.56,.64,1) both!important}
-@keyframes smQIn{from{transform:translateY(12px) scale(.96);filter:brightness(.95)}to{transform:none;filter:none}}
-.smCl{position:fixed!important;margin:0!important;z-index:9970;pointer-events:none;box-sizing:border-box}
+html body #app .q.qin.smIn{animation:smQIn .34s cubic-bezier(.22,1,.36,1) .12s both!important}
+@keyframes smQIn{from{opacity:0;transform:translate3d(34px,0,0)}to{opacity:1;transform:none}}
+.smCl{position:fixed!important;margin:0!important;z-index:9970;pointer-events:none;box-sizing:border-box;will-change:transform,opacity;contain:layout paint}
 @media (prefers-reduced-motion:reduce){html body .nxp .opt.ko,.smDf .smDx,.smDf .smDok,.smRv,.smRvN.bump,html body #app .q.qin.smIn,html body .qin .opt{animation:none!important}.smDf .smDdel{animation:none;display:none}}
 </style>
 <script id="sm-anim2-js">
@@ -11415,7 +11415,8 @@ W("qOut",o0=>function(f){try{
       try{FX.play("tap")}catch(x){}
       an=anim(g.c,[{transform:"none",opacity:1},{transform:`translate(${tx*.15}px,${ty*.15+10}px) scale(.92) rotate(-3deg)`,opacity:1,offset:.25},{transform:`translate(${tx}px,${ty}px) scale(.06) rotate(20deg)`,opacity:.25}],{duration:620,easing:"cubic-bezier(.6,-0.2,.7,1)",fill:"forwards"});
       if(an)an.onfinish=()=>{g.c.remove();R.smRvS=(R.smRvS||0)+1;rvBadge(R.smRvS,true)};else{g.c.remove();R.smRvS=(R.smRvS||0)+1}}
-    else{an=anim(g.c,[{transform:"none",opacity:1},{transform:"translateX(-125%) rotate(-14deg)",opacity:.4}],{duration:380,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"});if(an)an.onfinish=()=>g.c.remove();else g.c.remove()}
+    else{/* page tournée : la carte part tout de suite (pas de départ lent qui la laisse sur la suivante) et s'efface en glissant */
+      an=anim(g.c,[{transform:"none",opacity:1},{transform:"translate3d(-55%,0,0) rotate(-7deg)",opacity:0}],{duration:260,easing:"cubic-bezier(.35,0,.85,.4)",fill:"forwards"});if(an)an.onfinish=()=>g.c.remove();else g.c.remove()}
     setTimeout(()=>{if(g.c.isConnected)g.c.remove()},1500)}
 }catch(x){}return o0.apply(this,arguments)});
 })();
