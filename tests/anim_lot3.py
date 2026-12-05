@@ -64,15 +64,17 @@ def run(rm):
           dlg:o?o.getAttribute('role')==='dialog'&&o.getAttribute('aria-modal')==='true'&&!o.hasAttribute('aria-hidden')&&!!document.getElementById(o.getAttribute('aria-labelledby')):false,
           btn:b?b.textContent:'',foc:!!b&&document.activeElement===b};
         await W_(4000);t.stay=document.querySelectorAll('.smEn').length;
+        /* son retenu : une lecture demandée pendant l'écran d'entrée n'a lieu qu'à sa fermeture */
+        try{stopSp()}catch(e){}AU.id=null;aud('q',['hola']);t.held=AU.id!=='q'&&!!(SMAO.audHold()&&SMAO.audHold().c);
         let leak=0;const spy=()=>leak++;document.addEventListener('keydown',spy);kd('a');kd('1');kd('Tab');document.removeEventListener('keydown',spy);t.leak=leak;t.stay2=document.querySelectorAll('.smEn').length;t.foc2=!!b&&document.activeElement===b;
-        if(b)b.click();await W_(600);t.btnClose=document.querySelectorAll('.smEn').length;t.focOut=!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('.smEn');
+        if(b)b.click();t.played=AU.id==='q'&&!SMAO.audHold();try{stopSp()}catch(e){}await W_(600);t.btnClose=document.querySelectorAll('.smEn').length;t.focOut=!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('.smEn');
         home();await W_(100);tap();await W_(80);const o2=document.querySelector('.smEn');t.btn2=o2?o2.querySelector('.smGo').textContent:'';t.fit=[o,o2].every(x=>!x||(g=>g.scrollWidth<=g.clientWidth+1)(x.querySelector('.smGo')));if(o2)o2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(600);t.skip=document.querySelectorAll('.smEn').length;
         home();await W_(100);tap();await W_(80);t.ov3=document.querySelectorAll('.smEn').length;kd('Enter');await W_(600);t.enter=document.querySelectorAll('.smEn').length;
         home();await W_(100);tap();await W_(80);kd('Escape');await W_(600);t.esc=document.querySelectorAll('.smEn').length;
         home();await W_(100);pstart(pathItems().find(x=>!x.test).id);await W_(80);t.direct=document.querySelectorAll('.smEn').length;await W_(100);return t}""")
     ok=isinstance(r,dict) and r["lesson"] and r["skip"]==0 and r["enter"]==0 and r["esc"]==0 and r["direct"]==0 and r["btnClose"]==0 and (r["ov"]==(not rm))
-    if ok and not rm:ok=r["words"]>=1 and r["dlg"] and r["btn"].strip()!="" and r["foc"] and r["stay"]==1 and r["stay2"]==1 and r["leak"]==0 and r["foc2"] and r["focOut"] and r["ov3"]==1 and r["btn2"].strip()!="" and r["btn2"]!=r["btn"] and r["fit"]
-    ck("E2"+T+" : toucher « C'est parti ! » ouvre l'entrée de leçon"+(" (pas en mode réduit)" if rm else " (titre mot par mot, dialogue avec bouton focalisé, formule différente d'une ouverture à l'autre et sur une ligne), la leçon est prête dessous ; l'écran reste affiché (4 s) sans laisser passer le clavier, et se ferme au bouton, au toucher, à Entrée ou à Échap"),ok,r)
+    if ok and not rm:ok=r["words"]>=1 and r["dlg"] and r["btn"].strip()!="" and r["foc"] and r["stay"]==1 and r["stay2"]==1 and r["leak"]==0 and r["foc2"] and r["focOut"] and r["ov3"]==1 and r["btn2"].strip()!="" and r["btn2"]!=r["btn"] and r["fit"] and r["held"] and r["played"]
+    ck("E2"+T+" : toucher « C'est parti ! » ouvre l'entrée de leçon"+(" (pas en mode réduit)" if rm else " (titre mot par mot, dialogue avec bouton focalisé, formule différente d'une ouverture à l'autre et sur une ligne), la leçon est prête dessous ; l'écran reste affiché (4 s) sans laisser passer le clavier ni lancer le son de l'exercice (joué à la fermeture), et se ferme au bouton, au toucher, à Entrée ou à Échap"),ok,r)
     # ---------- D3 : montée de niveau ----------
     r=ev("""async()=>{SMAO.lvUp(2);await W_(100);const o=document.querySelector('.smLv');const t={ov:!!o,bd:o?o.querySelector('.bd').textContent:''};SMAO.lvUp(2);t.one=document.querySelectorAll('.smLv').length;if(o)o.click();await W_(450);t.after=document.querySelectorAll('.smLv').length;return t}""")
     ck("D3"+T+" : écran « Nouveau niveau ! » avec le badge, une seule fois, fermé au toucher"+(" (pas en mode réduit)" if rm else ""),(r["ov"]==(not rm)) and r["after"]==0 and r["one"]<=1 and (rm or len(r["bd"])>=2),r)

@@ -11578,7 +11578,10 @@ const SMGO=["C'est parti !","On commence ?","On y va !","À toi de jouer !","All
 function smGoTxt(){let i=Math.floor(Math.random()*SMGO.length);if(i===SMGOI)i=(i+1)%SMGO.length;SMGOI=i;return SMGO[i]}SMAO.go=SMGO;/* accès pour les tests */
 let PD={t:-1e9,x:0,y:0};
 document.addEventListener("pointerdown",ev=>{const t=ev.target&&ev.target.closest&&ev.target.closest(".pn,.stgo");if(t){const b=rc(t);PD={t:performance.now(),x:b.left+b.width/2,y:b.top+b.height/2}}},true);
-W("pstart",p0=>function(id){const fresh=performance.now()-PD.t<900,pt=PD;PD={t:-1e9};const r=p0.apply(this,arguments);try{
+/* son retenu pendant l'écran d'entrée : la consigne orale du 1er exercice n'est lue qu'une fois l'écran fermé */
+let SMH=null;W("aud",a0=>function(){if(SMH){SMH.c=[this,arguments];return}return a0.apply(this,arguments)});
+SMAO.audHold=()=>SMH;/* accès pour les tests */const smRel=()=>{const h=SMH;SMH=null;if(h&&h.c&&document.querySelector("#app .q"))try{window.aud.apply(h.c[0],h.c[1])}catch(e){}};
+W("pstart",p0=>function(id){const fresh=performance.now()-PD.t<900,pt=PD;PD={t:-1e9};if(fresh&&!RM())SMH={c:null};let r,shown=0;try{r=p0.apply(this,arguments)}catch(e){SMH=null;throw e}try{
   if(!fresh||RM()||typeof R==="undefined"||!R||R.mode==="test")return r;
   let it=null,u=null;try{it=pathItems().find(x=>x.id===id);u=it?pathPlan().units.find(z=>z.n===it.u):null}catch(e){}
   if(!it)return r;const o=document.createElement("div");o.className="smEn";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-labelledby","smEnT");o.style.setProperty("--x",pt.x+"px");o.style.setProperty("--y",pt.y+"px");
@@ -11595,7 +11598,7 @@ W("pstart",p0=>function(id){const fresh=performance.now()-PD.t<900,pt=PD;PD={t:-
   /* sortie : le disque se referme vers le point touché (ou vers le bouton au clavier), symétrique de l'ouverture */
   const close=ev=>{if(gone)return;gone=1;removeEventListener("keydown",key,true);
     try{let x,y;if(ev&&ev.clientX!=null&&(ev.clientX||ev.clientY)){x=ev.clientX;y=ev.clientY}else{const b=go.getBoundingClientRect();x=b.left+b.width/2;y=b.top+b.height/2}o.style.setProperty("--x",x+"px");o.style.setProperty("--y",y+"px")}catch(e){}
-    o.classList.add("out");setTimeout(()=>o.remove(),470);
+    o.classList.add("out");setTimeout(()=>o.remove(),470);smRel();
     try{if(o.contains(document.activeElement)){const f=document.querySelector("#app .q input:not([disabled]),#app .q textarea,#app .q button:not([disabled])");if(f)f.focus({preventScroll:true});else document.activeElement.blur()}}catch(e){}};
   /* bouton centré à mi-hauteur entre le titre et la bulle d'objectif (recalculé si l'écran change de taille) */
   const place=()=>{if(!o.isConnected){removeEventListener("resize",place);return}try{const t=o.querySelector(".smEt").getBoundingClientRect().bottom,e=o.querySelector(".smEb"),bt=e?e.getBoundingClientRect().top:innerHeight*.8;go.style.top=Math.round((t+bt)/2)+"px";
@@ -11603,9 +11606,9 @@ W("pstart",p0=>function(id){const fresh=performance.now()-PD.t<900,pt=PD;PD={t:-
     go.style.fontSize="";let f=parseFloat(getComputedStyle(go).fontSize)||40;while(go.scrollWidth>go.clientWidth+1&&f>22){f-=2;go.style.fontSize=f+"px"}}catch(e){}};
   place();addEventListener("resize",place);
   o.addEventListener("pointerdown",close);go.addEventListener("click",close);addEventListener("keydown",key,true);
-  try{go.focus({preventScroll:true})}catch(e){}
+  try{go.focus({preventScroll:true})}catch(e){}shown=1;
   const ep=SMAO.ep;const chk=setInterval(()=>{if(!o.isConnected){clearInterval(chk);return}if(document.getElementById("unl")||(SMAO.ep!==ep&&!document.querySelector("#app .q")))close()},200);
-}catch(x){}return r});
+}catch(x){}if(!shown)smRel();return r});
 
 /* ---------- D3 : montée de niveau CECR après l'évaluation finale ---------- */
 W("tend",t0=>function(){const l0=S.lvl||1;const r=t0.apply(this,arguments);try{const l1=S.lvl||1;if(l1>l0&&document.querySelector("#app .q.end"))lvUp(l1)}catch(x){}return r});
