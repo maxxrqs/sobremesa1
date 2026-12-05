@@ -41,13 +41,22 @@ def run(rm):
     ck("H2"+T+" : objectif encore loin, pas de pastille d'objectif",r["go"]==0,r)
     # ---------- fin allégée (05/12) : ticket, boutons visibles sans défiler, confettis réservés au 10/10 ----------
     r=ev("""async()=>{const t={};END_(8,true,40);const box=document.querySelector('#app .q.end.win');await W_(2500);
-        t.rows=[...box.querySelectorAll('.smLt>div>span:first-child')].map(e=>e.textContent);t.exp=["XP gagnés","Pièces","Série","Objectif du jour"].map(k=>tr(k));t.head=!!box.querySelector('.smLh .wm')&&!!box.querySelector('.smLh .smLr .smSc');
+        t.rows=[...box.querySelectorAll('.smLt>div>span:first-child')].map(e=>e.textContent);t.exp=["XP gagnés","Série","Objectif du jour","Pièces"].map(k=>tr(k));t.head=!!box.querySelector('.smLh .wm')&&!!box.querySelector('.smLh .smLr .smSc');
         t.gone=box.querySelectorAll('.enst,.enb,.smWk,.chips2').length+document.querySelectorAll('.smCoin').length;t.pair=box.querySelectorAll('.smLb>.btn').length;return t}""")
-    ck("Fin allégée"+T+" : mascotte à côté du score, récapitulatif XP / Pièces / Série / Objectif, sans carte Précision ni bulle ni pièces volantes, deux boutons secondaires côte à côte",r["head"] and r["rows"]==r["exp"] and r["gone"]==0 and r["pair"]==2,r)
+    ck("Fin allégée"+T+" : mascotte à côté du score, récapitulatif XP / Série / Objectif / Pièces (pièces en dernier), sans carte Précision ni bulle ni pièces volantes, deux boutons secondaires côte à côte",r["head"] and r["rows"]==r["exp"] and r["gone"]==0 and r["pair"]==2,r)
     if not rm:
       p2=c.new_page();p2.goto(BASE+"index.html");p2.wait_for_timeout(2500);p2.evaluate(H)
       r=p2.evaluate("""async()=>{const C=FX.confetti;let n=0;FX.confetti=function(){n++;return C.apply(FX,arguments)};END_(8,true,40);await W_(2500);const n8=n;SMAO.lastConf=0;END_(10,false,10);await W_(600);return {n8,n10:n-n8}}""");p2.close()
       ck("Fin allégée : pas de confettis à 8/10, confettis à 10/10",r["n8"]==0 and r["n10"]>=1,r)
+      p2=c.new_page();p2.goto(BASE+"index.html");p2.wait_for_timeout(2500);p2.evaluate(H)
+      r=p2.evaluate("""async()=>{const t0=window.toasts,q0=window.qTick;let at=-1,T0=0;window.toasts=function(n){if(at<0)at=performance.now()-T0;return t0.apply(this,arguments)};
+          window.qTick=function(){S.nt=(S.nt||[]).concat(['Quête test · +5']);return q0.apply(this,arguments)};T0=performance.now();END_(8,true,40);window.qTick=q0;
+          await W_(900);const early=document.querySelectorAll('.toast').length;await W_(2200);return {at:Math.round(at),early,late:document.querySelectorAll('.toast').length}}""")
+      ck("Fin allégée : la notification de quête attend la fin du ticket (≈ 2 s) puis s'affiche",r["early"]==0 and r["late"]>=1 and r["at"]>=1800,r)
+      r=p2.evaluate("""async()=>{const q0=window.qTick;window.qTick=function(){S.nt=(S.nt||[]).concat(['Quête test 2 · +5']);return q0.apply(this,arguments)};document.querySelectorAll('#toasts .toast').forEach(e=>e.remove());END_(8,true,40);window.qTick=q0;
+          await W_(200);const q=document.querySelector('#app .q.end');q.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(150);
+          return {toast:document.querySelectorAll('.toast').length,co:q.querySelector('.smLt .smCo b').textContent,to:q.querySelector('.smLt .smCo b').dataset.smto,anim:[...q.querySelectorAll('.smLt>div')].every(r=>r.style.animation.includes('none'))}}""");p2.close()
+      ck("Fin allégée : un toucher affiche tout le ticket, le total des pièces et la notification tout de suite",r["toast"]>=1 and r["co"]==r["to"] and r["anim"],r)
     for w,h in [(375,667),(320,568)]:
       pg.set_viewport_size({"width":w,"height":h});r=ev("""async()=>{END_(8,true,40);await W_(300);const b=document.querySelector('#app .q.end .btn');return {bot:Math.round(b.getBoundingClientRect().bottom),vh:innerHeight,ov:document.querySelector('#app .q.end').scrollWidth>document.querySelector('#app .q.end').clientWidth+1}}""")
       ck(f"Fin allégée{T} : « Continuer le parcours » visible sans défiler à {w}×{h}, rien ne déborde en largeur",r["bot"]<=r["vh"] and not r["ov"],r)
