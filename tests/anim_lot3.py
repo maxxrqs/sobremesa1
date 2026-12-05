@@ -26,19 +26,32 @@ def run(rm):
       ck("présence : styles, script et enveloppes du lot 3",r["css"] and r["js"] and r["w"] and r["lv"]=="function",r)
     # ---------- fin de leçon, première du jour, objectif presque atteint ----------
     r=ev("""async()=>{const o=END_(8,true,40);const box=document.querySelector('#app .q.end.win');const t0={
-        rg:!!box.querySelector('.smSc .smRg'),co:box.querySelectorAll('.pill.smCo').length,go:box.querySelectorAll('.pill.smGo').length,wk:box.querySelectorAll('.smWk span').length,now:box.querySelectorAll('.smWk span.now').length,ro:!!box.querySelector('.pill.fl .smRo'),
+        rg:!!box.querySelector('.smSc .smRg'),co:box.querySelectorAll('.pill.smCo').length,go:box.querySelectorAll('.smLgo').length,wk:box.querySelectorAll('.smWk span').length,now:box.querySelectorAll('.smWk span.now').length,ro:!!box.querySelector('.pill.fl .smRo'),
         dco:(S.co||0)-o.st.co,validated:(S.pth||{})[pthK(o.id)]};
         await W_(4200);const cb=box.querySelector('.pill.smCo b');return Object.assign(t0,{coinTxt:cb?cb.textContent:'',flying:document.querySelectorAll('.smCoin').length,bub:box.querySelectorAll('.smBub,.enb.smEnb').length,bubT:(box.querySelector('.smBub,.enb.smEnb')||{}).textContent||'',nudge:box.querySelectorAll('.btn.smNudge').length,
-          rgOff:+box.querySelector('.smRg .v').getAttribute('stroke-dashoffset'),rgL:+box.querySelector('.smRg .v').getAttribute('stroke-dasharray'),goTxt:box.querySelector('.pill.smGo b').textContent,streak:curStreak(),fl:box.querySelector('.pill.fl').textContent.replace(/\\s+/g,' ')})}""")
+          rgOff:+box.querySelector('.smRg .v').getAttribute('stroke-dashoffset'),rgL:+box.querySelector('.smRg .v').getAttribute('stroke-dasharray'),goTxt:box.querySelector('.smLgo').textContent,streak:curStreak(),fl:box.querySelector('.pill.fl').textContent.replace(/\\s+/g,' ')})}""")
     ck("B3"+T+" : anneau de précision autour du score, rempli à 80 %",r["rg"] and abs(r["rgOff"]-r["rgL"]*0.2)<1,r)
     ck("B4"+T+" : pastille des pièces gagnées, compteur juste à la fin, aucune pièce restée à l'écran",r["co"]==1 and r["coinTxt"]==str(r["dco"]) and r["dco"]>0 and r["flying"]==0,r)
-    ck("H1"+T+" : première leçon du jour, rangée de la semaine avec aujourd'hui coché, série 4 → 5",r["wk"]==7 and r["now"]==1 and r["streak"]==5 and ("5" in r["fl"]) and (r["ro"]!=rm),r)
-    ck("H2"+T+" : objectif du jour proche, pastille 64/100, bulle « Encore une ? », bouton « Encore une série » mis en avant"+(" (sans mouvement)" if rm else ""),r["go"]==1 and r["goTxt"]=="64/100" and r["bub"]==1 and "36" in r["bubT"] and (r["nudge"]==(0 if rm else 1)),r)
+    ck("H1"+T+" : première leçon du jour, série 4 → 5 dans le récapitulatif, sans rangée de la semaine (fin allégée)",r["wk"]==0 and r["streak"]==5 and ("5" in r["fl"]) and (r["ro"]!=rm),r)
+    ck("H2"+T+" : objectif du jour proche, ligne « Objectif du jour » 64/100, sans bulle ni bouton qui pulse (fin allégée)",r["go"]==1 and "64/100" in r["goTxt"] and r["bub"]==0 and r["nudge"]==0,r)
     # ---------- deuxième leçon du jour, objectif atteint ----------
-    r=ev("""async()=>{END_(9,false,90);const box=document.querySelector('#app .q.end.win');await W_(3200);return {wk:box.querySelectorAll('.smWk').length,ro:!!box.querySelector('.smRo'),go:(b=>b?(b.querySelector('svg,.ic')?'✓':b.textContent):'')(box.querySelector('.pill.smGo b')),bub:box.querySelectorAll('.smBub,.enb.smEnb').length}}""")
-    ck("H1/H2"+T+" : deuxième leçon du jour, pas de flamme qui s'allume ; objectif atteint, ✓ sans bulle",r["wk"]==0 and not r["ro"] and r["go"]=="✓" and r["bub"]==0,r)
-    r=ev("""async()=>{END_(5,false,10);const box=document.querySelector('#app .q.end');await W_(300);return {go:box.querySelectorAll('.pill.smGo').length,co:box.querySelectorAll('.pill.smCo').length}}""")
+    r=ev("""async()=>{END_(9,false,90);const box=document.querySelector('#app .q.end.win');await W_(3200);return {wk:box.querySelectorAll('.smWk').length,ro:!!box.querySelector('.smRo'),go:(e=>e?(e.querySelector('svg,.ic')||/✓/.test(e.textContent)?'✓':e.textContent):'')(box.querySelector('.smLgo')),bub:box.querySelectorAll('.smBub,.enb.smEnb').length}}""")
+    ck("H1/H2"+T+" : deuxième leçon du jour, pas de flamme qui s'allume ; objectif atteint, ✓ sans bulle",r["wk"]==0 and not r["ro"] and "✓" in r["go"] and r["bub"]==0,r)
+    r=ev("""async()=>{END_(5,false,10);const box=document.querySelector('#app .q.end');await W_(300);return {go:box.querySelectorAll('.smLgo').length,co:box.querySelectorAll('.pill.smCo').length}}""")
     ck("H2"+T+" : objectif encore loin, pas de pastille d'objectif",r["go"]==0,r)
+    # ---------- fin allégée (05/12) : ticket, boutons visibles sans défiler, confettis réservés au 10/10 ----------
+    r=ev("""async()=>{const t={};END_(8,true,40);const box=document.querySelector('#app .q.end.win');await W_(2500);
+        t.rows=[...box.querySelectorAll('.smLt>div>span:first-child')].map(e=>e.textContent);t.exp=["XP gagnés","Pièces","Série","Objectif du jour"].map(k=>tr(k));t.head=!!box.querySelector('.smLh .wm')&&!!box.querySelector('.smLh .smLr .smSc');
+        t.gone=box.querySelectorAll('.enst,.enb,.smWk,.chips2').length+document.querySelectorAll('.smCoin').length;t.pair=box.querySelectorAll('.smLb>.btn').length;return t}""")
+    ck("Fin allégée"+T+" : mascotte à côté du score, récapitulatif XP / Pièces / Série / Objectif, sans carte Précision ni bulle ni pièces volantes, deux boutons secondaires côte à côte",r["head"] and r["rows"]==r["exp"] and r["gone"]==0 and r["pair"]==2,r)
+    if not rm:
+      p2=c.new_page();p2.goto(BASE+"index.html");p2.wait_for_timeout(2500);p2.evaluate(H)
+      r=p2.evaluate("""async()=>{const C=FX.confetti;let n=0;FX.confetti=function(){n++;return C.apply(FX,arguments)};END_(8,true,40);await W_(2500);const n8=n;SMAO.lastConf=0;END_(10,false,10);await W_(600);return {n8,n10:n-n8}}""");p2.close()
+      ck("Fin allégée : pas de confettis à 8/10, confettis à 10/10",r["n8"]==0 and r["n10"]>=1,r)
+    for w,h in [(375,667),(320,568)]:
+      pg.set_viewport_size({"width":w,"height":h});r=ev("""async()=>{END_(8,true,40);await W_(300);const b=document.querySelector('#app .q.end .btn');return {bot:Math.round(b.getBoundingClientRect().bottom),vh:innerHeight,ov:document.querySelector('#app .q.end').scrollWidth>document.querySelector('#app .q.end').clientWidth+1}}""")
+      ck(f"Fin allégée{T} : « Continuer le parcours » visible sans défiler à {w}×{h}, rien ne déborde en largeur",r["bot"]<=r["vh"] and not r["ov"],r)
+    pg.set_viewport_size({"width":390,"height":800})
     # ---------- toucher pour passer ----------
     if not rm:
       r=ev("""async()=>{END_(7,true,0);const box=document.querySelector('#app .q.end.win');await W_(120);box.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(30);
