@@ -81,9 +81,14 @@ with sync_playwright() as p:
     r=ev("""async()=>{S.lang='es';S.lvl=1;PLC=null;build();XDIRTY=1;xens();S.sr={};S.sc={};S.cns={};S.pthAll=1;const ws=ALL.filter(w=>(w[2]||1)===1).slice(10,20);
         ws.forEach(w=>S.sr[w[0]]={b:1,d:dayN()+1,p:1,m:1,c:[1,0,0,0],n:2,k:1,s:dayN()});const id=pathItems().find(x=>!x.test&&pathPlan().map[x.id].nw&&pathPlan().map[x.id].ws).id;
         pstart(id);const offer=!!document.querySelector('.cns');consStart(id);const bar=document.querySelectorAll('.smBarW').length;let rv=0,ret=0;
-        for(let i=0;i<10;i++){if(!R.q)break;if(R.q.rvw&&Array.isArray(R.q.o)&&document.querySelectorAll('.q .opt').length){rv++;ans(R.q.o.indexOf(R.q.g));if((document.querySelector('#app .lm .mlb')||{}).textContent===tr("Tu l'as retenu ! 💪"))ret++}
+        for(let i=0;i<10;i++){if(!R.q)break;if(R.q.rvw&&Array.isArray(R.q.o)&&document.querySelectorAll('.q .opt').length){rv++;ans(R.q.o.indexOf(R.q.g));if(SMV.rvok.map(x=>tr(x)).includes((document.querySelector('#app .lm .mlb')||{}).textContent))ret++}
           R.done=true;R.n++;if(R.n<10)next()}await new Promise(r=>setTimeout(r,200));home();return {offer,bar,rv,ret}}""")
     ck("consolidation (chantier 2) : barre animée, bonne réponse à une révision saluée par « Tu l'as retenu ! »",r["offer"] and r["bar"]==1 and (r["rv"]==0 or r["ret"]>=1),r)
+    # ---------- lot 7 (05/12) : formules variées ----------
+    r=ev("""()=>{const o={};for(const k of Object.keys(SMV)){let p=null,rep=0;const seen=new Set();for(let i=0;i<40;i++){const t=smVar(k);if(t===p)rep++;p=t;seen.add(t)}
+        o[k]={rep,n:seen.size,all:SMV[k].length,tr:SMV[k].every(x=>['en','de','it','pt'].length&&typeof tr(x)==='string')}}
+      let p=null,rep=0;for(let i=0;i<30;i++){const t=smBravo();if(t===p)rep++;p=t}o.bravo=rep;return o}""")
+    ck("formules variées (lot 7) : erreur, presque, révision ; jamais deux fois la même de suite, toutes utilisées",all(v["rep"]==0 and v["n"]==v["all"]>=3 for k,v in r.items() if k!="bravo") and r["bravo"]==0,r)
     ck("aucune erreur JavaScript",not errs,errs[:3])
     b.close()
 print(sum(R),"/",len(R),"OK");sys.exit(0 if all(R) else 1)
