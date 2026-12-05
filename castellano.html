@@ -2420,6 +2420,8 @@ function setTh(k){if(unl().th.includes(k)){S.theme=k;applyTheme();save();prog('s
 function setAv(a){if(unl().av.includes(a)){S.av=a;save();prog('s')}}
 function xpCard(){const i=xpInfo();return `<button class="theme" style="width:100%;margin-bottom:12px" onclick="prog()"><b>${tr("Niv. {0}",i.L)} · ${titleOf(i.L)}</b>${i.L>=50?i.x+" XP":(i.x-i.lo)+" / "+(i.hi-i.lo)+" XP"}<div class="bar"><i style="width:${i.pc}%"></i></div></button>`}
 let PT="p";
+/* lot 5 : semaine sans XP → pas de grand cadre vide */
+function wkEmpty(){const now=new Date(),mo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));for(let i=0;i<7;i++){const d=new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+i),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if((S.xh||{})[k])return false}return true}
 function wkChart(){
   const now=new Date(),mo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)),days=[];
   for(let i=0;i<7;i++){const d=new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+i);days.push([d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),d])}
@@ -2446,12 +2448,12 @@ function itemCard(t,k){
 function equip(t,k){if(t==="acc")S.acc=k;else S.bg=k;if(k&&!have(t,k))return;save();applyTheme();prog("s")}
 function buy(t,k){const T=t==="acc"?ACC:WALL,it=T[k];if(!it||have(t,k)||!canBuy(it)||(S.co||0)<it.c)return;S.co-=it.c;S.own=S.own||{};S.own[t]=S.own[t]||[];S.own[t].push(k);FX.play("good");save();prog("s")}
 function calHtml(){
-  const xh=S.xh||{},g=goal(),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dow=(t0.getDay()+6)%7,start=new Date(t0.getTime()-(dow+21)*864e5);
+  const xh=S.xh||{},g=goal(),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dow=(t0.getDay()+6)%7,start=new Date(t0.getTime()-dow*864e5);/* lot 5 (05/12) : la semaine en cours seulement */
   let f=null;try{f=new Intl.DateTimeFormat(UI,{weekday:"narrow"})}catch(e){}
   const hd=[0,1,2,3,4,5,6].map(i=>`<span class="ch">${f?f.format(new Date(2024,0,1+i)):"LMMJVSD"[i]}</span>`).join("");
-  let c="";for(let i=0;i<28;i++){const d=new Date(start.getTime()+i*864e5),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),x=xh[k]||0,fut=d>t0,td=d.getTime()===t0.getTime();
+  let c="";for(let i=0;i<7;i++){const d=new Date(start.getTime()+i*864e5),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),x=xh[k]||0,fut=d>t0,td=d.getTime()===t0.getTime();
     c+=`<span class="cd${x>=g?" gl":x>0?" on":""}${fut?" fu":""}${td?" td":""}" title="${k}${x?" · "+x+" XP":""}">${d.getDate()}</span>`}
-  return `<h3>${tr("Ta série")}</h3><div class="cal"><div class="chh">${hd}</div><div class="cgr">${c}</div></div>`;
+  return `<h3>${tr("Ta semaine")}</h3><div class="cal"><div class="chh">${hd}</div><div class="cgr">${c}</div></div>`;
 }
 const BGL={star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .2 1.5 1 2.3 2 2.5C10.5 8.5 11 5.5 12 3z"/>',book:'<path d="M4 5.5C7 4.5 9.5 5 12 7c2.5-2 5-2.5 8-1.5V18c-3-1-5.5-.5-8 1.5-2.5-2-5-2.5-8-1.5z"/>',crown:'<path d="M4 17l-1-9 5 4 4-6 4 6 5-4-1 9z"/>',target:'<circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="3.4"/>',coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5" stroke="#000" stroke-opacity=".35" stroke-width="1.8" fill="none"/>'};
 function badgesHtml(){
@@ -2495,7 +2497,7 @@ function prog(t){LK2=0;
     const sr=Object.keys(RS).map(Number).map(m=>`<li>${(S.bd||{})[m]?"✅":"🔒"} ${tr("{0} jours d'affilée",m)} : ${srw(m)}</li>`).join("");
     body=`<p><b>${tr("Niv. {0}",i.L)} · ${titleOf(i.L)}</b><br>${i.x} XP${i.L<50?` · ${tr("encore {0} XP pour le niveau {1}",i.hi-i.x,i.L+1)}`:""}</p><div class="bar" style="margin:0 0 14px"><i style="width:${i.pc}%"></i></div>
     <div class="stiles">${tile("🔥",curStreak(),tr("série"))}${tile("🏆",S.best||0,tr("record"))}${tile("📅",S.days||0,tr("jours étudiés"))}${tile("🪙",S.co||0,tr("pièces"))}</div>
-    ${calHtml()}<h3>${tr("Cette semaine")}</h3>${wkChart()}<p class="skl">${tr("XP par jour · trait pointillé = objectif du jour")}</p>
+    ${calHtml()}${wkEmpty()?`<p class="skl smWkE">📈 ${tr("Ton graphique d'XP apparaîtra après ta première leçon de la semaine.")}</p>`:`<h3>${tr("Cette semaine")}</h3>${wkChart()}<p class="skl">${tr("XP par jour · trait pointillé = objectif du jour")}</p>`}
     <h3>${tr("Mots maîtrisés")}</h3><p class="sub">${done} / ${tot} · ${LN()}</p><div class="bar" style="margin:-8px 0 14px"><i style="width:${Math.round(100*done/tot)}%"></i></div>
     ${typeof adpHtml==="function"?adpHtml():""}
     ${weakHtml()}
@@ -10678,7 +10680,8 @@ function adpHtml(){
       const st=none?["",tr("À évaluer")]:e.why==="frag"&&e.st!=="stable"?["fr",tr("Fragile")]:e.st==="stable"?["ok",tr("Fiable")]:e.why==="contra"?["",tr("Incertain")]:["",tr("Provisoire")];
       const tag=k==="eo"&&!adpEO()?tr("Pas de micro"):f>=1.25?tr("Renforcé"):f<=.8?tr("Solide"):"";
       return `<div class="adt${none?" no":""}" data-sk="${k}"><div class="adh"><span class="adi">${ADP.ICO[k]}</span><span class="adn">${tr(SH[k])}</span></div><div class="adl2"><b>${lvl}</b>${!none&&e.hi>e.lvl?`<small>${tr("peut-être {0}",C[e.hi])}</small>`:""}</div>${none?"":`<div class="bar"><i style="width:${p}%"></i></div>`}<div class="adf"><span class="ads ${st[0]}">${st[1]}</span>${tag?`<span class="adg">${tag}</span>`:""}</div></div>`}).join("");
-    return `<h3>${tr("Ton niveau par compétence")}</h3><div class="adgrid">${tiles}</div>${wn.length?`<p class="skl">${tr("Grammaire à consolider : {0}",wn.join(", "))}</p>`:""}<details class="adx"><summary>${tr("Comment c'est estimé")}</summary><p class="sub">${tr("Estimations CECRL séparées, construites au fil des exercices. Elles ne se confondent pas avec ton niveau de parcours ({0}).",NL[lv()].split(" ")[0])}</p><p class="sub">${tr("Chaque compétence est jugée sur plusieurs exercices, sur au moins deux jours. Un QCM compte moitié et le hasard est corrigé ; à partir du B1, il faut aussi des réponses produites (écrites ou dites). Les résultats anciens comptent moins que les récents. Les estimations vont de A1 à C1 : l'appli n'a pas de contenu C2.")}</p><p class="sub">${tr("La barre montre ta réussite récente au niveau du parcours. « Renforcé » : la compétence revient plus souvent dans tes séries ; « Solide » : un peu moins souvent, jamais supprimée.")}</p></details>`;
+    void tiles;/* lot 5 (05/12) : plus de tuiles en double ; le niveau estimé s'affiche sous chaque anneau « Tes compétences » */
+    return `${wn.length?`<p class="skl">${tr("Grammaire à consolider : {0}",wn.join(", "))}</p>`:""}<details class="adx"><summary>${tr("Comment c'est estimé")}</summary><p class="sub">${tr("Estimations CECRL séparées, construites au fil des exercices. Elles ne se confondent pas avec ton niveau de parcours ({0}).",NL[lv()].split(" ")[0])}</p><p class="sub">${tr("Chaque compétence est jugée sur plusieurs exercices, sur au moins deux jours. Un QCM compte moitié et le hasard est corrigé ; à partir du B1, il faut aussi des réponses produites (écrites ou dites). Les résultats anciens comptent moins que les récents. Les estimations vont de A1 à C1 : l'appli n'a pas de contenu C2.")}</p><p class="sub">${tr("L'anneau montre ta réussite récente dans chaque compétence, et le niveau estimé s'affiche dessous. « À évaluer » : pas encore assez d'exercices pour le dire.")}</p></details>`;
   }catch(e){return ""}
 }
 function adpPick(a){try{const w=a.map(t=>{const k=adpSk(t);return k?adpF(k):1});let r=Math.random()*w.reduce((x,y)=>x+y,0);for(let i=0;i<a.length;i++){r-=w[i];if(r<=0)return a[i]}}catch(e){}return pick(a)}
@@ -11617,11 +11620,14 @@ const K4=[["co","🎧","Écouter"],["ce","📖","Lire"],["ee","✍️","Écrire"
 W("prog",g0=>function(t){const r=g0.apply(this,arguments);try{
   const tiles=document.querySelector("#app .stiles");if(!tiles||PT!=="p"||document.querySelector("#app .smSkG"))return r;
   const key="smSk:"+lg()+":"+lv();let prev={};try{prev=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(e){}
-  const cur={};K4.forEach(([k])=>{let v=0;try{v=Math.round(Math.max(0,Math.min(1,sk(k)||0))*100)}catch(e){}cur[k]=v});
+  const has=k=>!!S.sk&&(S.sk[k]!=null||S.sk[SKOLD[k]]!=null);/* lot 5 : pas de « 50 % » inventé tant que la compétence n'a pas été travaillée */
+  const lvT=k=>{try{if(typeof adpEst!=="function")return"";const e=adpEst(k);return e.lvl===null?"":(e.lvl?ADP.CEFR[e.lvl]:"A1")}catch(e){return""}};
+  const cur={};K4.forEach(([k])=>{let v=0;try{v=has(k)?Math.round(Math.max(0,Math.min(1,sk(k)||0))*100):0}catch(e){}cur[k]=v});
   const h=document.createElement("h3");h.textContent=tr("Tes compétences");const g=document.createElement("div");g.className="smSkG";
-  g.innerHTML=K4.map(([k,ic,lab])=>`<div><span class="smSkR">${ring(26,7,"",(prev[k]!=null?prev[k]:cur[k])/100)}<span aria-hidden="true">${ic}</span></span><span>${tr(lab)}</span><span style="white-space:nowrap"><b data-k="${k}">${prev[k]!=null?prev[k]:cur[k]}</b> %</span></div>`).join("");
+  g.innerHTML=K4.map(([k,ic,lab])=>{const l=lvT(k);return `<div data-sk="${k}"${has(k)?"":` class="smSkNo"`}><span class="smSkR">${ring(26,7,"",has(k)?(prev[k]!=null?prev[k]:cur[k])/100:0)}<span aria-hidden="true">${ic}</span></span><span>${tr(lab)}</span>${has(k)?`<span style="white-space:nowrap"><b data-k="${k}">${prev[k]!=null?prev[k]:cur[k]}</b> %${l?` · ${l}`:""}</span>`:`<small>${tr("À évaluer")}</small>`}</div>`}).join("");
   tiles.insertAdjacentElement("afterend",g);tiles.insertAdjacentElement("afterend",h);
-  let best=null;K4.forEach(([k],i)=>{const a=prev[k]!=null?prev[k]:cur[k],b=cur[k],cell=g.children[i];fillRing(cell.querySelector("svg"),a/100,b/100,1000,300+i*150);countTo(cell.querySelector("b"),a,b,900,300+i*150);if(b-a>=1&&(!best||b-a>best.d))best={i,d:b-a}});
+  const ax=document.querySelector("#app .adx");if(ax){const wl=ax.previousElementSibling;g.insertAdjacentElement("afterend",ax);if(wl&&wl.classList.contains("skl")&&/:/.test(wl.textContent))g.insertAdjacentElement("afterend",wl)}
+  let best=null;K4.forEach(([k],i)=>{if(!has(k))return;const a=prev[k]!=null?prev[k]:cur[k],b=cur[k],cell=g.children[i];fillRing(cell.querySelector("svg"),a/100,b/100,1000,300+i*150);countTo(cell.querySelector("b"),a,b,900,300+i*150);if(b-a>=1&&(!best||b-a>best.d))best={i,d:b-a}});
   if(best&&!RM())setTimeout(()=>{const c=g.children[best.i];if(!c||!c.isConnected)return;const u=document.createElement("span");u.className="up";u.textContent="+"+best.d+" %";c.appendChild(u);setTimeout(()=>u.remove(),1900)},1300);
   try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){}
 }catch(x){}return r});
@@ -11720,6 +11726,16 @@ html body .sthero .mmb{flex:1 1 100%;max-width:none;margin:8px 104px 0 0;transfo
 html body .sthero .mmb::before{top:auto;bottom:9px;right:-15.5px;border-width:3px 0 13px 14.5px;border-color:transparent transparent transparent var(--ink)}
 html body .sthero .mmb::after{top:auto;bottom:11.6px;right:-10.4px;border-width:1.6px 0 9.4px 11.6px;border-color:transparent transparent transparent var(--card)}
 html body .sthero:not(:has(.mmb))>b,html body .sthero:not(:has(.mmb))>small{max-width:calc(100% - 96px)}
+</style>
+<style id="sm-lot5">
+/* Lot 5 (05/12, choix B « tableau de bord ») : compétences une seule fois (anneaux vides tant que non évaluées), semaine en cours, pas de graphique vide */
+.smSkG>div.smSkNo{color:var(--mut)}
+.smSkG>div.smSkNo small{font-weight:700;font-size:12px}
+.smSkG>div.smSkNo svg circle:not(:first-child){display:none}
+html body .smWkE{padding:10px 12px;border:2px dashed var(--line);border-radius:12px;margin:6px 0 14px}
+html body #app .adx{margin:-4px 0 12px}
+html body #app .cal .chh{display:grid!important;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}/* jours alignés sur les cases */
+@media (max-width:360px){html body .seg{gap:6px}html body .seg button{padding:10px 4px;font-size:14px;white-space:nowrap}}
 </style>
 </body>
 </html>
