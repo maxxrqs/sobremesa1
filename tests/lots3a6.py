@@ -35,8 +35,10 @@ with sync_playwright() as p:
     # lot 6
     pg.evaluate("setMode('cl')");pg.wait_for_timeout(700)
     # refonte du 05/12 : l'onglet s'allume tout de suite, l'écran affiché s'efface lui-même (plus de copie), le nouvel écran est construit à l'image suivante
-    pg.click(".bnav button:nth-child(4)");r0=pg.evaluate("[...document.querySelectorAll('#app>*:not(header):not(nav)')].some(e=>e.getAnimations().length>0)");pg.wait_for_timeout(120);r1=pg.evaluate("({old:true,dir:document.documentElement.dataset.tdir||'',on:!!document.querySelector('.bnav button:nth-child(4).on')})");r1["old"]=r0;pg.wait_for_timeout(900)
-    r2=pg.evaluate("({old:[...document.querySelectorAll('#app>*')].filter(e=>getComputedStyle(e).opacity!=='1').length,dir:document.documentElement.dataset.tdir||''})")
+    pg.click(".bnav button:nth-child(4)");r0=pg.evaluate("[...document.querySelectorAll('#app>*:not(header):not(nav)')].some(e=>e.getAnimations().length>0)");pg.wait_for_timeout(120);r1=pg.evaluate("({old:true,dir:document.documentElement.dataset.tdir||'',on:!!document.querySelector('.bnav button:nth-child(4).on')})");r1["old"]=r0
+    # 05/12 : aucune seconde entrée (smIn) ne doit rejouer après le glissement, sinon l'écran clignote
+    r2=pg.evaluate("""async()=>{let re=0;const t0=performance.now();await new Promise(r=>{const f=()=>{if([...document.querySelectorAll('#app>*')].some(e=>e.getAnimations().some(a=>a.animationName==='smIn')))re=1;performance.now()-t0<1300?requestAnimationFrame(f):r()};f()});
+      return {old:[...document.querySelectorAll('#app>*')].filter(e=>getComputedStyle(e).opacity!=='1').length+re,dir:document.documentElement.dataset.tdir||''}}""")
     pg.click(".bnav button:nth-child(1)");pg.wait_for_timeout(120);r3=pg.evaluate("document.documentElement.dataset.tdir||''");pg.wait_for_timeout(900)
     ck("lot 6"+T+" : vers Profil l'écran glisse dans un sens, retour dans l'autre, l'onglet s'allume au toucher, l'ancien écran s'efface sans rester masqué",r1=={"old":True,"dir":"f","on":True} and r2=={"old":0,"dir":""} and r3=="b",(r1,r2,r3))
     # écran d'entrée : le 1er exercice ne se voit pas pendant l'ouverture du disque (05/12)

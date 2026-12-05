@@ -11774,7 +11774,8 @@ html[data-tdir] body #app>header{animation:none}
       /* sens du glissement posé juste avant la construction : seul le nouvel écran le reçoit (l'ancien garde son fondu, sans animation concurrente) */
       /* le nouvel écran attend seulement la fin du fondu de l'ancien (rien sur un téléphone lent, où la construction a déjà pris ce temps) */
       document.documentElement.style.setProperty("--tdl",Math.round(Math.max(0,130-(performance.now()-t0)))+"ms");
-      document.documentElement.dataset.tdir=dir;clearTimeout(tm);tm=setTimeout(()=>{delete document.documentElement.dataset.tdir},700);
+      document.documentElement.dataset.tdir=dir;clearTimeout(tm);tm=setTimeout(()=>{/* l'écran arrivé garde son état : retirer le sens sans figer ses éléments relançait leur entrée (smIn), d'où un clignotement */
+        [...app.children].forEach(e=>{if(e.tagName!=="HEADER"&&e.tagName!=="NAV")e.style.animation="none"});delete document.documentElement.dataset.tdir},700);
       try{if(b.isConnected){b.dataset.nosnd="1";b.click()}}finally{pass=0;delete b.dataset.nosnd;an.forEach(a=>{try{a.cancel()}catch(e){}})}};
     const next=()=>requestAnimationFrame(()=>setTimeout(go,0));
     if(an[0]&&an[0].ready)an[0].ready.then(next,next);else next();setTimeout(go,250);
