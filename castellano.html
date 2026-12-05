@@ -11645,7 +11645,7 @@ W("prog",g0=>function(t){const r=g0.apply(this,arguments);try{
 html body .smLt .pill{all:unset;display:inline-flex;align-items:center;gap:4px}
 .smLgo{display:flex;align-items:center;gap:8px;width:100%;max-width:170px;font:700 13px/1 Figtree,system-ui,sans-serif;color:var(--mut)}
 .smLgo .bar0{flex:1;height:8px;border-radius:6px;background:var(--line,#E6E0D2);overflow:hidden;display:block}
-.smLgo .bar0 b{display:block;height:100%;background:#E3A52E;border-radius:6px;transition:width 1s cubic-bezier(.22,1,.36,1) 1.1s}
+.smLgo .bar0 b{display:block;height:100%;background:#E3A52E;border-radius:6px;transition:width 1s cubic-bezier(.22,1,.36,1)}
 .smL>.btn{margin:10px auto 0!important;display:block}
 .smL .smLb{display:flex;gap:8px;justify-content:center;margin-top:10px}
 .smL .smLb .btn{margin:0!important;flex:1 1 0;min-width:0;max-width:184px;min-height:0!important;height:auto!important;padding:10px 6px!important;line-height:1.2!important;white-space:nowrap;font-size:14px!important}
@@ -11655,24 +11655,41 @@ html body .smLt .pill{all:unset;display:inline-flex;align-items:center;gap:4px}
 </style>
 <script id="sm-endlite-js">
 (function(){const e0=window.end;if(typeof e0!=="function")return;
-window.end=function(){const x=e0.apply(this,arguments);try{smLite()}catch(e){}return x};window.end._sm0=e0;
-function smLite(){const q=document.querySelector("#app .q.end.win");if(!q||q.classList.contains("smL"))return;q.classList.add("smL");
-  const wm=q.querySelector(".wm"),st=q.querySelector(".stars"),sc=q.querySelector(".smSc")||q.querySelector(".big"),ch=q.querySelector(".chips2");
+const RM=()=>{try{return matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){return false}};
+window.end=function(){
+  /* les notifications (quêtes, objectif, niveau…) attendent la fin du ticket au lieu de s'afficher par-dessus */
+  const on=typeof R!=="undefined"&&R&&R.mode!=="test",lv0=on?myLv():0,n0=window.notes;let nt=[];
+  if(on&&typeof n0==="function")window.notes=function(){const n=S.nt||[];if(n.length){nt=nt.concat(n);S.nt=[];save()}return ""};
+  let x;try{x=e0.apply(this,arguments)}finally{if(on)window.notes=n0}let T=0;try{T=smLite()}catch(e){}
+  if(on){const n=nt;if(n.length){const up=myLv()>lv0;let done=0;
+    const go=()=>{if(done)return;done=1;try{FX.play("level");if(up)FX.confetti();toasts(n)}catch(e){}};
+    const q=document.querySelector("#app .q.end.smL");if(q)q._smNt=go;setTimeout(go,RM()?250:T+100)}}
+  return x};window.end._sm0=e0;
+function smLite(){const q=document.querySelector("#app .q.end.win");if(!q||q.classList.contains("smL"))return 0;q.classList.add("smL");
+  const rm=RM(),wm=q.querySelector(".wm"),st=q.querySelector(".stars"),sc=q.querySelector(".smSc")||q.querySelector(".big"),ch=q.querySelector(".chips2");
   /* en-tête : mascotte à gauche, étoiles et score à droite */
   if(wm&&st&&sc){const h=document.createElement("div");h.className="smLh";const r=document.createElement("div");r.className="smLr";wm.before(h);h.append(wm,r);r.append(st,sc)}
-  /* récapitulatif : une ligne par gain, qui apparaissent l'une après l'autre */
-  if(ch){const t=document.createElement("div");t.className="smLt";let d=.5;
-    const row=(lab,el)=>{if(!el)return;const r=document.createElement("div");r.style.animationDelay=d.toFixed(2)+"s";d+=.15;r.innerHTML=`<span>${lab}</span><b></b>`;r.querySelector("b").appendChild(el);t.appendChild(r)};
-    const P=k=>ch.querySelector(k),go=P(".pill.smGo");
-    row(tr("XP gagnés"),P(".pill.xp"));row(tr("Pièces"),P(".pill.smCo"));row(tr("Série"),P(".pill.fl"));
+  let T=0;
+  /* récapitulatif : une ligne par gain, l'une après l'autre ; les pièces (quêtes comprises) en dernier */
+  if(ch){const t=document.createElement("div");t.className="smLt";let d=.35;const rows=[];
+    const row=(lab,el)=>{if(!el)return null;const r=document.createElement("div");r.style.animationDelay=d.toFixed(2)+"s";r._d=d;d+=.35;r.innerHTML=`<span>${lab}</span><b></b>`;r.querySelector("b").appendChild(el);t.appendChild(r);rows.push(r);return r};
+    const P=k=>ch.querySelector(k),go=P(".pill.smGo"),co=P(".pill.smCo");
+    row(tr("XP gagnés"),P(".pill.xp"));row(tr("Série"),P(".pill.fl"));
     if(go){const g=go.querySelector("b"),m=(g&&g.textContent||"").match(/(\d+)\/(\d+)/),p=m?Math.min(100,100*m[1]/m[2]):100,gb=document.createElement("span");gb.className="smLgo";
       gb.setAttribute("aria-label",go.getAttribute("aria-label")||"");gb.innerHTML=`<span class="bar0" aria-hidden="true"><b style="width:0"></b></span><span aria-hidden="true">${m?m[1]+"/"+m[2]:"✓"}</span>`;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=gb.querySelector(".bar0 b");if(b)b.style.width=p+"%"}));row(tr("Objectif du jour"),gb)}
-    [...ch.children].forEach(e=>{if(e.classList.contains("smGo"))return;row("",e)});/* tout autre pastille (série parfaite…) garde sa ligne */
-    ch.replaceWith(t)}
+      const r=row(tr("Objectif du jour"),gb),b=gb.querySelector(".bar0 b");if(b){b.style.transitionDelay=(rm?0:r._d+.2)+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.width=p+"%"}))}}
+    [...ch.children].forEach(e=>{if(e===go||e===co)return;row("",e)});/* tout autre pastille (série parfaite…) garde sa ligne */
+    if(co){const r=row(tr("Pièces"),co),b0=co.querySelector("b[data-smto]");
+      if(b0){/* le compteur des pièces part quand sa ligne apparaît (l'ancien compteur continue sur l'élément détaché) */const b=b0.cloneNode(false),to=+b0.dataset.smto||0;b0.replaceWith(b);b.textContent=rm?to:0;
+        if(!rm)setTimeout(()=>{if(!b.isConnected||b.textContent==String(to))return;const t0=performance.now(),f=n=>{const k=Math.min(1,(n-t0)/600);if(b.textContent!==String(to)||k<1)b.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)},r._d*1000+150)}}
+    ch.replaceWith(t);T=rm?0:Math.round((d-.35)*1000+700);
+    /* toucher l'écran : tout le ticket s'affiche et les notifications arrivent tout de suite */
+    q.addEventListener("pointerdown",function sk(ev){if(ev.target.closest("button,a,select,summary"))return;q.removeEventListener("pointerdown",sk);
+      rows.forEach(r=>{r.style.animation="none"});t.querySelectorAll(".bar0 b").forEach(b=>{b.style.transition="none"});t.querySelectorAll("[data-smto]").forEach(e=>{e.textContent=e.dataset.smto});if(q._smNt)q._smNt()},{passive:true})}
   /* « Encore une série » et « Changer de thème » côte à côte, sous le bouton principal */
   const gh=[...q.querySelectorAll(":scope>.btn.ghost")].filter(b=>/(^|[^a-zA-Z])(home|pstart|start)\(/.test(b.getAttribute("onclick")||""));
-  if(gh.length===2){const w=document.createElement("div");w.className="smLb";gh[0].before(w);w.append(...gh)}}
+  if(gh.length===2){const w=document.createElement("div");w.className="smLb";gh[0].before(w);w.append(...gh)}
+  return T}
 })();
 </script>
 </body>
