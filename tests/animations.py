@@ -40,7 +40,7 @@ with sync_playwright() as p:
     r=ev("""async()=>{LES_();QCM_();await TICK_(60);const q=R.q;const bad=q.o.findIndex(x=>x!==q.g);ans(bad);const a={ko:document.querySelectorAll('.smKo').length,sol:document.querySelectorAll('.smSol').length,out:document.querySelectorAll('.smOut').length};
         await TICK_(1700);const bub=document.querySelectorAll('.smBub').length;fin(false,q.sol,q.key);fin(false,q.sol,q.key);await TICK_(1700);
         return {a,bub,out2:document.querySelectorAll('.smOut').length,ko2:document.querySelectorAll('.smKo').length,bub2:document.querySelectorAll('.smBub').length}}""")
-    ck("mauvaise réponse : option pâlie, bonne réponse entourée une fois, bulle « On la reverra » une fois ; validation répétée sans doublon",r["a"]=={"ko":1,"sol":1,"out":1} and r["bub"]==1 and r["out2"]<=1 and r["ko2"]<=1 and r["bub2"]<=1,r)
+    ck("mauvaise réponse : option pâlie, bonne réponse en vert sans trait dessiné autour (05/12), bulle « On la reverra » une fois ; validation répétée sans doublon",r["a"]=={"ko":1,"sol":1,"out":0} and r["bub"]==1 and r["out2"]==0 and r["ko2"]<=1 and r["bub2"]<=1,r)
     r=ev("""async()=>{LES_();QCM_();await TICK_();const q=R.q;ans(q.o.findIndex(x=>x!==q.g));adv();await new Promise(r=>setTimeout(r,1800));return {bub:document.querySelectorAll('.smBub').length,n:R.n}}""")
     ck("mauvaise réponse puis question suivante tout de suite : l'effet différé de l'ancienne question ne s'affiche pas sur la nouvelle",r["bub"]==0 and r["n"]==1,r)
     # ---------- changement d'écran ----------
