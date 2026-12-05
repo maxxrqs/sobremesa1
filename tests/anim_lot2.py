@@ -27,7 +27,7 @@ def run(rm):
     r=ev("""async()=>{LES_();if(!Q_('build'))return 'pas de question build';await W_(60);const q=R.q,i=q.toks.findIndex((t,k)=>!q.cur.includes(k));tk(i);
         const el=document.querySelector('.wk[data-i="'+i+'"]'),an=el.getAnimations().filter(a=>!(a instanceof CSSAnimation)&&!(a instanceof CSSTransition));
         const t=an[0]?an[0].effect.getTiming():{};const inLine=!!el.closest('#bl');await W_(700);tk(i);await W_(50);return {cur:q.cur.length,inLine,back:!el.closest('#bl'),n:an.length,d:t.duration,e:t.easing}}""")
-    ck("A2"+T+" : la tuile va dans la phrase puis revient, logique inchangée"+("" if rm else ", vol de 420 ms avec rebond"),isinstance(r,dict) and r["inLine"] and r["back"] and r["cur"]==0 and (rm or (r["n"]>=1 and r["d"]==420 and "1.56" in r["e"])),r)
+    ck("A2"+T+" : la tuile va dans la phrase puis revient, logique inchangée"+("" if rm else ", vol de 420 ms avec ressort léger (refonte du 05/12)"),isinstance(r,dict) and r["inLine"] and r["back"] and r["cur"]==0 and (rm or (r["n"]>=1 and r["d"]==420 and "1.25" in r["e"])),r)
     r=ev("""async()=>{LES_();let oq=null;for(let k=0;k<20&&!oq;k++)oq=NX.ord.mk(1);if(!oq)return 'pas de question ord';R.q=oq;show();await W_(60);const q=R.q,j=q.sh[0];ordT(j);await W_(20);
         const mv=[...document.querySelectorAll('.q [onclick^="ordT("]')].filter(e=>e.getAnimations().some(a=>!(a instanceof CSSAnimation)&&!(a instanceof CSSTransition))).length;return {cur:q.cur.slice(),j,mv}}""")
     ck("A2"+T+" : dialogue à remettre dans l'ordre, la réplique choisie glisse à sa place"+(" (pas d'animation)" if rm else ""),isinstance(r,dict) and r["cur"]==[r["j"]] and (r["mv"]==0 if rm else r["mv"]>=1),r)
