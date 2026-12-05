@@ -11463,9 +11463,9 @@ html body .chok.smFlip::after{content:"";position:absolute;inset:0;border-radius
 @keyframes smFace{0%,49%{opacity:1}50%,100%{opacity:0}}
 /* E2 : entrée dans une leçon */
 .smEn{position:fixed;inset:0;z-index:9990;background:var(--az,#17756A);color:#fff;clip-path:circle(0 at var(--x,50%) var(--y,50%));animation:smOpen .5s cubic-bezier(.6,0,.3,1) forwards;overflow:hidden;cursor:pointer}
-.smEn.out{animation:smClose .28s ease-in forwards}.smEn .smGo{position:absolute;left:0;right:0;top:55%;margin:0 auto;width:max-content;max-width:calc(100% - 44px);translate:0 -50%;min-height:48px;padding:8px 18px;border:0;background:none;box-shadow:none;color:#fff;font-family:DynaPuff,Nunito,system-ui,sans-serif;font-weight:700;font-size:min(42px,11.5vw);line-height:1.1;white-space:nowrap;cursor:pointer;animation:smPopB .35s cubic-bezier(.34,1.56,.64,1) 1s both}.smEn .smGo:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
+.smEn.out{animation:smClose .45s cubic-bezier(.55,0,.75,.25) forwards;pointer-events:none}.smEn.out>*{animation:smOut .22s ease-in forwards!important}@keyframes smOut{to{opacity:0;transform:scale(.9)}}.smEn .smGo{position:absolute;left:0;right:0;top:55%;margin:0 auto;width:max-content;max-width:calc(100% - 44px);translate:0 -50%;min-height:48px;padding:8px 18px;border:0;background:none;box-shadow:none;color:#fff;font-family:DynaPuff,Nunito,system-ui,sans-serif;font-weight:700;font-size:min(42px,11.5vw);line-height:1.1;white-space:nowrap;cursor:pointer;animation:smPopB .35s cubic-bezier(.34,1.56,.64,1) 1s both}.smEn .smGo:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
 @keyframes smOpen{to{clip-path:circle(150% at var(--x,50%) var(--y,50%))}}
-@keyframes smClose{from{opacity:1}to{opacity:0}}
+@keyframes smClose{from{clip-path:circle(150% at var(--x,50%) var(--y,50%))}to{clip-path:circle(0 at var(--x,50%) var(--y,50%))}}
 .smEn .smEt{position:absolute;left:22px;right:22px;top:22%}
 .smEn small{display:block;font-weight:700;opacity:.88;font-size:15px}
 .smEn b{display:block;font-weight:800;font-size:30px;line-height:1.12;margin-top:6px}
@@ -11592,7 +11592,10 @@ W("pstart",p0=>function(id){const fresh=performance.now()-PD.t<900,pt=PD;PD={t:-
   let gone=0;const go=o.querySelector(".smGo");
   const key=ev=>{if(gone||!o.isConnected){removeEventListener("keydown",key,true);return}ev.stopImmediatePropagation();
     if(ev.key==="Tab"){ev.preventDefault();go.focus({preventScroll:true})}else if(ev.key==="Enter"||ev.key===" "||ev.key==="Escape"||ev.key==="Spacebar"){ev.preventDefault();close()}};
-  const close=()=>{if(gone)return;gone=1;removeEventListener("keydown",key,true);o.classList.add("out");setTimeout(()=>o.remove(),320);
+  /* sortie : le disque se referme vers le point touché (ou vers le bouton au clavier), symétrique de l'ouverture */
+  const close=ev=>{if(gone)return;gone=1;removeEventListener("keydown",key,true);
+    try{let x,y;if(ev&&ev.clientX!=null&&(ev.clientX||ev.clientY)){x=ev.clientX;y=ev.clientY}else{const b=go.getBoundingClientRect();x=b.left+b.width/2;y=b.top+b.height/2}o.style.setProperty("--x",x+"px");o.style.setProperty("--y",y+"px")}catch(e){}
+    o.classList.add("out");setTimeout(()=>o.remove(),470);
     try{if(o.contains(document.activeElement)){const f=document.querySelector("#app .q input:not([disabled]),#app .q textarea,#app .q button:not([disabled])");if(f)f.focus({preventScroll:true});else document.activeElement.blur()}}catch(e){}};
   /* bouton centré à mi-hauteur entre le titre et la bulle d'objectif (recalculé si l'écran change de taille) */
   const place=()=>{if(!o.isConnected){removeEventListener("resize",place);return}try{const t=o.querySelector(".smEt").getBoundingClientRect().bottom,e=o.querySelector(".smEb"),bt=e?e.getBoundingClientRect().top:innerHeight*.8;go.style.top=Math.round((t+bt)/2)+"px";
