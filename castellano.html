@@ -10426,7 +10426,7 @@ function lxInit(){
   m.addEventListener("pointerup",end);m.addEventListener("pointercancel",()=>{act=0;m.classList.remove("dg");lxPlace(0)});
 }
 const entry=()=>S.ob&&S.lvl?obTips():S.lvl?home():welcome();
-const obSteps=n=>`<div class="obs" role="img" aria-label="${tr("Étape {0} sur {1}",n,4)}">${[1,2,3,4].map(i=>`<i class="${i<n?"dn":i===n?"on":""}"></i>`).join("")}</div>`;
+const obSteps=n=>`<div class="obs" role="img" aria-label="${tr("Étape {0} sur {1}",n,5)}">${[1,2,3,4,5].map(i=>`<i class="${i<n?"dn":i===n?"on":""}"></i>`).join("")}</div>`;
 function obNext(){S.ob?obTips():home()}
 function welcomeOb(){
   SCR="home";
@@ -10439,7 +10439,7 @@ const OBTIPS={1:[["⏱️","Fais une petite série chaque jour : dix minutes ré
 5:[["🔬","Vise la précision : exceptions, faux amis et registres formels."],["🗣️","Discute de sujets abstraits avec {0} : opinions, hypothèses, nuances."],["🏁","Refais le test de temps en temps : il te dira quand viser encore plus haut."]]};
 function obTips(){
   SCR="home";const L=Math.max(1,Math.min(5,S.lvl||1)),m=FX.A[S.mas||"gecko"].n;
-  $.innerHTML=head()+`<div class="q end obq">${obSteps(3)}${mas("content",96)}<p class="skl" style="margin:0">${tr("Ton niveau")}</p><span class="oblv">${NL[L]}</span><h2>${tr("Quelques conseils pour ton niveau")}</h2><div class="obt">${OBTIPS[L].map((t,i)=>`<div style="--i:${i}"><i>${t[0]}</i><span>${tr(t[1],m)}</span></div>`).join("")}</div><button class="btn" onclick="obTour()">${tr("Continuer")}</button></div>`;
+  $.innerHTML=head()+`<div class="q end obq">${obSteps(5)}${mas("content",96)}<p class="skl" style="margin:0">${tr("Ton niveau")}</p><span class="oblv">${NL[L]}</span><h2>${tr("Quelques conseils pour ton niveau")}</h2><div class="obt">${OBTIPS[L].map((t,i)=>`<div style="--i:${i}"><i>${t[0]}</i><span>${tr(t[1],m)}</span></div>`).join("")}</div><button class="btn" onclick="obTour()">${tr("Continuer")}</button></div>`;
   try{FX.play("good")}catch(e){}
 }
 let OBT=0,OBR=0;
@@ -11808,6 +11808,52 @@ html[data-tdir] body #app>header{animation:none}
     const next=()=>requestAnimationFrame(()=>setTimeout(go,0));
     if(an[0]&&an[0].ready)an[0].ready.then(next,next);else next();setTimeout(go,250);
   }catch(e){}},true);
+})();
+</script>
+<style id="sm-ob">
+/* premier lancement : choix en cartes (langue, niveau, objectif) */
+html body .obc{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px;text-align:left}
+html body .obc button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2.5px solid var(--sk);border-radius:18px;background:var(--card);box-shadow:var(--hs2);padding:12px 16px;font:inherit;color:var(--sk);cursor:pointer;transition:transform var(--mf,140ms) var(--mo,ease),background-color var(--mf,140ms) var(--mo,ease)}
+html body .obc button:active{transform:translate(2px,2px);box-shadow:var(--hs1)}
+html body .obc button.on{background:color-mix(in srgb,var(--az) 22%,var(--card));outline:3px solid var(--az);outline-offset:1px}
+html body .obc i{font-style:normal;font-size:26px;line-height:1;flex:0 0 34px;text-align:center}
+html body .obc button>span:last-child{flex:1;min-width:0}
+html body .obc b{display:block;font-size:16px;font-weight:800}html body .obc small{display:block;color:var(--mut);font-size:13px;margin-top:2px;font-weight:600}
+html body .obc .gr{font-family:DynaPuff,"Baloo 2",sans-serif;font-size:15px;color:var(--tl,var(--az));flex:0 0 74px}
+html body .obq .btn[disabled]{opacity:.45;pointer-events:none}
+html body .obgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}
+html body .obgs .chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;margin:0;min-height:44px}
+html body .obgs .chip small{font-size:12px;font-weight:700;opacity:.85}
+</style>
+<script id="sm-ob-js">
+/* Premier lancement en 3 écrans (après la création du compte) : langue, niveau, objectif du jour ; puis conseils et petit tour comme avant.
+   Rien n'avance tout seul : on choisit une carte, puis « Continuer ». L'objectif choisi (S.goal, en XP) se modifie ensuite dans le Profil. */
+(function(){
+const OBL=[["es","¡Hola!","Espagnol, parlé dans tout le pays"],["ca","Bon dia","Catalogne, Baléares"],["va","Bon dia","Communauté valencienne"],["gl","Ola!","Galice"],["eu","Kaixo!","Pays basque, Navarre"]];
+const OBG=[["☕","Tranquille",5,30],["🚶","Régulier",10,60],["🏃","Sérieux",15,100],["🔥","Intensif",25,150]];
+let sel=null;
+const card=(on,i,a,b,c,tn)=>`<button class="${on?"on":""}" aria-pressed="${on?"true":"false"}" onclick="obPick(${i})">${a}<span><b${tn?' translate="no"':""}>${b}</b><small>${c}</small></span></button>`;
+const scr=(n,body)=>{SCR="home";$.innerHTML=head()+`<div class="q end obq">${S.ob?obSteps(n):""}${body}</div>`;try{window.scrollTo(0,0)}catch(e){}};
+let cur=null;
+window.obPick=i=>{sel=i;document.querySelectorAll(".obc button").forEach((b,k)=>{b.classList.toggle("on",k===i);b.setAttribute("aria-pressed",k===i?"true":"false")});
+  const c=document.querySelector(".obq .btn");if(c){c.disabled=false;if(cur==="lv")c.textContent=i===1?tr("Passer le test"):tr("Continuer")}try{FX.play("tap")}catch(e){}};
+window.obLang=function(){cur="lg";const l0=lg();sel=OBL.findIndex(x=>x[0]===l0);
+  scr(2,`<h2>${tr("Quelle langue veux-tu apprendre ?")}</h2><p class="skl">${tr("Tu pourras en changer à tout moment, ta progression est gardée pour chacune.")}</p><div class="obc">${OBL.map((x,i)=>card(i===sel,i,`<span class="gr" translate="no">${x[1]}</span>`,LANGS[x[0]].n,tr(x[2]),1)).join("")}</div><button class="btn" onclick="obLangOk()">${tr("Continuer")}</button>`)};
+window.obLangOk=function(){const l=(OBL[sel]||OBL[0])[0];if(l!==lg())setLang(l);obLevel()};
+window.obLevel=function(){cur="lv";sel=null;const O=[["🌱","Je débute","On commence ensemble par les bases"],["🧭","J'ai déjà des bases","Un petit test trouve ton point de départ (4 à 50 questions, il s'arrête dès que c'est clair)"]];
+  scr(3,`${mas("content",88)}<h2>${tr("Où en es-tu en {0} ?",LN())}</h2><div class="obc">${O.map((x,i)=>card(0,i,`<i aria-hidden="true">${x[0]}</i>`,tr(x[1]),tr(x[2]))).join("")}</div><button class="btn" disabled onclick="obLevelOk()">${tr("Continuer")}</button>`)};
+window.obLevelOk=function(){if(sel===1){test();return}S.lvl=1;save();obNext()};
+window.obGoal=function(){cur="go";sel=null;
+  scr(4,`<h2>${tr("Ton objectif chaque jour ?")}</h2><p class="skl">${tr("Modifiable plus tard dans ton profil.")}</p><div class="obc">${OBG.map((x,i)=>card(0,i,`<i aria-hidden="true">${x[0]}</i>`,tr(x[1]),tr("{0} min par jour · {1} XP",x[2],x[3]))).join("")}</div><button class="btn" disabled onclick="obGoalOk()">${tr("C'est parti !")}</button>`)};
+window.obGoalOk=function(){S.goal=(OBG[sel]||OBG[2])[3];save();obNext()};
+window.welcome=function(){obLang()};
+window.obNext=function(){if(S.ob&&S.goal==null)obGoal();else if(S.ob)obTips();else home()};
+window.goalSet=function(v,el){S.goal=v;save();document.querySelectorAll(".obgs .chip").forEach(b=>{const on=+b.dataset.g===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});try{FX.play("tap")}catch(e){}};
+/* Profil (onglet Progrès) : réglage de l'objectif du jour, juste sous les tuiles */
+const p0=window.prog;if(typeof p0==="function")window.prog=function(){const r=p0.apply(this,arguments);try{
+  const t=document.querySelector("#app .stiles");if(t&&!document.querySelector("#app .obgs")){const g=goal(),d=document.createElement("div");
+    d.innerHTML=`<h3>${tr("Objectif du jour")}</h3><div class="obgs" role="group" aria-label="${tr("Objectif du jour")}">${OBG.map(x=>`<button class="chip${x[3]===g?" on":""}" data-g="${x[3]}" aria-pressed="${x[3]===g?"true":"false"}" onclick="goalSet(${x[3]},this)"><span aria-hidden="true">${x[0]}</span><b>${tr(x[1])}</b><small>${x[3]} XP</small></button>`).join("")}</div>`;
+    t.after(...d.childNodes)}}catch(e){}return r};
 })();
 </script>
 <script id="sm-snap-js">
