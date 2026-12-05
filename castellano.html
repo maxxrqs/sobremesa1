@@ -210,6 +210,7 @@ details.more>.grid,details.more>.mb{margin-top:12px}
 .q details{margin:10px 0}.q summary{cursor:pointer;font-weight:700;padding:6px 0}
 #toasts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:9999;pointer-events:none;padding:0 14px}.toast{max-width:min(460px,100%);background:var(--card,#fff);color:var(--ink,#222);border:2px solid var(--ok,#58cc02);border-radius:16px;padding:12px 16px;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translate3d(0,-22px,0) scale(.96);will-change:transform,opacity;transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1);box-sizing:border-box}
 .toast.in{opacity:1;transform:none}
+.toast .tl{display:block}.toast .tl+.tl{margin-top:4px}
 .toast{overflow:visible;white-space:normal;line-height:1.3;text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){.toast{transition:opacity .2s linear;transform:none}}.cvc{background:var(--g1);border:2px solid var(--line);border-radius:20px;padding:14px;margin:0 0 16px}.cvh{display:flex;align-items:center;gap:12px;margin-bottom:10px}.cvg{display:flex;flex-wrap:wrap;gap:8px}.cvs{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.cvav{flex:none;animation:cvb 3s ease-in-out infinite}.cvav.think{animation:cvt .7s ease-in-out infinite}@keyframes cvb{50%{transform:translateY(-3px)}}@keyframes cvt{50%{transform:scale(1.06) rotate(-3deg)}}.cvchat{height:calc(100vh - 400px);height:calc(100dvh - 400px);min-height:200px;max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px}.cvn .spk{vertical-align:middle}.cvact{display:flex;align-items:center;gap:8px;margin-top:8px}.cvt{margin-top:6px;font-size:13px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}.cvfix{align-self:flex-end;max-width:88%;font-size:13px;background:var(--kob);color:var(--ko);border-radius:12px;padding:6px 10px;margin:0 0 6px}.cvh2{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cvrow{display:flex;gap:8px;align-items:center}.cvrow .in{flex:1;min-width:0}.cvmic.on{background:var(--ko);color:#fff}.dots{display:inline-flex;gap:4px;padding:4px 2px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:cvd 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes cvd{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}.bnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mut);padding:6px 2px;border-radius:14px;font:inherit;cursor:pointer;min-width:0}.bnav button span{font-size:22px;line-height:1}.bnav button b{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.bnav button.on{background:var(--g1);color:var(--az)}.ptitle{margin:6px 0 2px}.hero2{display:flex;align-items:center;gap:12px;width:100%;margin:6px 0 14px;padding:12px 14px;border:2px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.hero2 .hm{flex:none}.hero2 .hi{flex:1;min-width:0;display:block}.hero2 .lt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.hero2 .lt em{font-style:normal;color:var(--mut);font-size:14px;white-space:nowrap}.hero2 .lt em.dim{opacity:.55}.hero2 .bar{margin:6px 0 4px}.hero2 small{color:var(--mut)}.grid.sk .theme b{font-size:15.5px;word-break:normal;overflow-wrap:normal}
 /* ===== Habla · azulejo (v81) ===== */
@@ -2376,7 +2377,11 @@ function dayTick(){
   save();
 }
 function notes(){const n=S.nt||[];if(!n.length)return "";S.nt=[];save();setTimeout(()=>{FX.play("level");FX.confetti();toasts(n)},250);return ""}
-function toasts(n){let c=document.getElementById("toasts");if(!c){c=document.createElement("div");c.id="toasts";document.body.appendChild(c)}n.forEach((x,i)=>setTimeout(()=>{const d=document.createElement("div");d.className="toast";d.textContent="🎉 "+x;c.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add("in")));setTimeout(()=>toastOut(d),4500)},i*450))}
+/* lot 2 (05/12) : une seule carte de notification à la fois ; ce qui arrive pendant qu'elle est affichée s'y ajoute en ligne */
+function toasts(n){if(!n||!n.length)return;let c=document.getElementById("toasts");if(!c){c=document.createElement("div");c.id="toasts";document.body.appendChild(c)}
+  const add=d=>n.forEach(x=>{const l=document.createElement("span");l.className="tl";l.textContent="🎉 "+x;d.appendChild(l)});let d=[...c.querySelectorAll(".toast")].find(e=>!e.dataset.out);
+  if(d){add(d);clearTimeout(d._t);d._t=setTimeout(()=>toastOut(d),4500);return}
+  d=document.createElement("div");d.className="toast";add(d);c.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add("in")));d._t=setTimeout(()=>toastOut(d),4500)}
 /* sortie d'une notification : elle s'efface sur place pendant que les suivantes remontent en glissant (transform/opacity seulement, aucune mise en page animée) */
 function toastOut(d){const c=d.parentNode;if(!c||d.dataset.out)return;d.dataset.out=1;
   const rm=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches,wa=!!d.animate;
@@ -5234,8 +5239,7 @@ function scnAns(j){
   if(SC.done)return;SC.done=true;const good=SC.o[j]===SC.g;if(good)SC.ok++;
   [...document.querySelectorAll(".q .opt")].forEach((e,x)=>{if(SC.o[x]===SC.g)e.classList.add("ok");else if(x===j)e.classList.add("ko")});
   try{fxOk(good)}catch(e){}
-  document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?"¡Muy bien!":tr("Pas tout à fait.")}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div>${good?"":`<button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`}`;kbFocus("#fb .btn");
-  if(good){const s=SC;setTimeout(()=>{if(SC===s&&s.done&&document.querySelector(".fbm"))scnNext()},1600)}
+  document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?"¡Muy bien!":tr("Pas tout à fait.")}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div><button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`;kbFocus("#fb .btn");
 }
 function scnNext(){if(!SC||!SC.done||SC.busy)return;SC.busy=1;qOut(()=>{SC.busy=0;SC.n++;if(SC.n>=4)scnEnd();else scnShow()})}
 function scnEnd(){
@@ -6617,11 +6621,11 @@ function fin(good,sol,key,msg){
   let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else tp=tpGet(q);
   save();
   fxOk(s>0);const hd=full?"¡Muy bien!":half?tr("Presque !"):"Pas tout à fait.",mm=msg?(half?msg+" · ":" · "+msg):"";
-  document.getElementById("fb").innerHTML=`<div class="fb fbm ${full?"ok":half?"pt":"ko"}">${mas(full?"bravo":half?"content":"triste",76)}<div><span>${hd}</span> ${half?mm+sol:sol+(full?mm:"")}${tp?`<small class="tip">💡 <b>${gl("Bon à savoir")}</b> · ${gl(tp[2])}</small>`:""}${xpHtml(X)}</div></div>${full&&!tp&&!X?"":`<button class="btn" onclick="adv()">Continuer</button>`}`;kbFocus("#fb .btn");
+  document.getElementById("fb").innerHTML=`<div class="fb fbm ${full?"ok":half?"pt":"ko"}">${mas(full?"bravo":half?"content":"triste",76)}<div><span>${hd}</span> ${half?mm+sol:sol+(full?mm:"")}${tp?`<small class="tip">💡 <b>${gl("Bon à savoir")}</b> · ${gl(tp[2])}</small>`:""}${xpHtml(X)}</div></div><button class="btn" onclick="adv()">Continuer</button>`;kbFocus("#fb .btn");
   const c=document.getElementById("chk");if(c)c.remove();
   /*N8 : retour et « Continuer » toujours visibles sur petit écran ; sur téléphone, si la carte ne tient pas, elle défile à l'intérieur (qsc) et l'écran reste entier*/try{const f=document.getElementById("fb"),qc=f&&f.closest(".q");if(f&&qc&&qc.getBoundingClientRect().bottom>innerHeight-40&&matchMedia("(max-width:600px)").matches)qc.classList.add("qsc");if(f&&qc&&!qc.classList.contains("qsc")&&window.ResizeObserver&&matchMedia("(max-width:600px)").matches){const ro=new ResizeObserver(()=>{if(!qc.isConnected){ro.disconnect();return}if(qc.getBoundingClientRect().bottom>innerHeight){ro.disconnect();qc.classList.add("qsc");requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}))}});ro.observe(f);setTimeout(()=>ro.disconnect(),8000)}/* la correction grandit encore (bulle ajoutée après coup) : même bascule *//* marge de 40 px : la bulle « On la reverra » peut encore s'ajouter ; sans débordement, qsc ne change pas la carte */const lim=qc&&qc.classList.contains("qsc")?Math.min(innerHeight,qc.getBoundingClientRect().bottom):innerHeight;if(qc&&qc.classList.contains("qsc"))requestAnimationFrame(()=>qc.scrollTo({top:qc.scrollHeight,behavior:"smooth"}));else if(f&&f.getBoundingClientRect().bottom>lim+1)requestAnimationFrame(()=>f.scrollIntoView({block:"end",behavior:"smooth"}))}catch(x){}
   if(!full)try{erRec(sol,msg,tp)}catch(e){}
-  const oral=EOT.includes(q.ty);if(full||oral){const t0=Date.now(),dl=tp?7000:X?5000:!full?4500:msg?2800:1600,w=()=>{if(R.q!==q||!R.done||!document.querySelector(".fbm")||R.xpo)return;const el=Date.now()-t0;if(el<dl||(AU.id&&el<10000)){setTimeout(w,150);return}adv()};setTimeout(w,dl)}
+  /* rythme (05/12, choix de Max) : plus d'avance automatique, on passe à la suite avec « Continuer » */
 }
 function cuRun(){document.querySelectorAll(".cu").forEach(e=>{const to=Math.round((+e.dataset.to||0)*10)/10,t0=performance.now(),d=700+to*8;const f=t=>{const p=Math.min(1,(t-t0)/d);e.textContent=p<1?Math.round(to*(1-Math.pow(1-p,3))):sf(to);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
 function end(){
@@ -6633,7 +6637,7 @@ function end(){
       pm=pb>=6?`<p>${tr("Cette étape était déjà validée (meilleur score : {0}/10).",sf(pb))}</p>`:`<p style="color:var(--ko);font-weight:700">🔒 ${tr("Il faut 7 bonnes réponses sur 10 pour valider l'étape.")}</p>`;
       if(pb<6&&S.fl[pk]>=2)mrv=`<p class="sub">${tr("Tu bloques sur cette étape ? Fais une mini-révision de tes erreurs, puis retente.")}</p><button class="btn ghost" onclick="miniRev('${R.pid}')">${tr("Mini-révision")}</button><br>`}}
   if(R.pid){S.sh=S.sh||{};const hk=lg()+":"+lv();(S.sh[hk]=S.sh[hk]||[]).push(R.ok);if(S.sh[hk].length>12)S.sh[hk].shift()}const up=0;save();const rdy=lvReady(),nv=!!(R.pid&&R.ok<7&&((S.pth||{})[pthK(R.pid)]||0)<6);
-  $.innerHTML=head()+`<div class="q end win">${notes()}<div class="wm">${mas(R.ok>=7?"bravo":R.ok<=3?"triste":"content",150)}</div><div class="stars">${[1,2,3].map(n=>`<svg class="st${R.ok>=(n===1?4:n===2?7:9)?" on":""}" style="--d:${n*.22+.3}s" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.6 9.4l6.5-.8z"/></svg>`).join("")}</div><div class="big"><span class="cu" data-to="${R.ok}">0</span>/10</div><div class="chips2"><span class="pill xp">+<span class="cu" data-to="${R.xp+bonus}">0</span> XP</span><span class="pill fl">🔥 ${curStreak()}</span>${bonus?`<span class="pill">${tr("série parfaite !")}</span>`:""}</div>${up?`<p><b>${tr("Niveau supérieur débloqué : {0} 🎉",NL[lv()])}</b></p>`:""}${pm}${rdy?`<p><b>🎓 ${tr(CL.bt,NL[lv()].split(" ")[0])}</b></p><button class="btn" onclick="lvTest()">${gl(CL.bgo)}</button><br>`:""}${R.ok<7&&R.rec&&R.rec.length?`<button class="btn erb" onclick="erShow()">🔍 ${tr("Voir mes erreurs")}</button><br>`:""}${R.pid?(nv?`<button class="btn dis" aria-disabled="true" onclick="endErr()">${tr("Continuer le parcours")}</button><br>`:`<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button><br>`):""}<button class="btn${R.pid&&!nv?" ghost":""}" onclick="${R.pid||R.back?`pstart('${R.pid||R.back}')`:`start('${R.t}'${R.cat?","+JSON.stringify(R.cat).replace(/"/g,"&quot;"):""})`}">${R.back?(R.cons?tr("Passer à l'étape"):tr("Retenter l'étape")):nv?tr("Recommencer"):"Encore une série"}</button><br>${mrv}<button class="btn ghost" onclick="home()">Changer de thème</button></div>`;try{stopSp()}catch(e){}setTimeout(()=>{try{FX.play(up?"level":R.ok>=7?"win":R.ok<=3?"bad":"good")}catch(e){}},180);if(up||R.ok>=10)FX.confetti();cuRun();if(UNLQ){const u=UNLQ;UNLQ=null;setTimeout(()=>unitCelebrate(u),900)}
+  $.innerHTML=head()+`<div class="q end win">${notes()}<div class="wm">${mas(R.ok>=7?"bravo":R.ok<=3?"triste":"content",150)}</div><div class="stars">${[1,2,3].map(n=>`<svg class="st${R.ok>=(n===1?4:n===2?7:9)?" on":""}" style="--d:${n*.22+.3}s" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.6 9.4l6.5-.8z"/></svg>`).join("")}</div><div class="big"><span class="cu" data-to="${R.ok}">0</span>/10</div><div class="chips2"><span class="pill xp">+<span class="cu" data-to="${R.xp+bonus}">0</span> XP</span><span class="pill fl">🔥 ${curStreak()}</span>${bonus?`<span class="pill">${tr("série parfaite !")}</span>`:""}</div>${up?`<p><b>${tr("Niveau supérieur débloqué : {0} 🎉",NL[lv()])}</b></p>`:""}${pm}${rdy?`<p><b>🎓 ${tr(CL.bt,NL[lv()].split(" ")[0])}</b></p><button class="btn" onclick="lvTest()">${gl(CL.bgo)}</button><br>`:""}${R.ok<7&&R.rec&&R.rec.length?`<button class="btn erb" onclick="erShow()">🔍 ${tr("Voir mes erreurs")}</button><br>`:""}${R.pid?(nv?`<button class="btn dis" aria-disabled="true" onclick="endErr()">${tr("Continuer le parcours")}</button><br>`:`<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button><br>`):""}<button class="btn${R.pid&&!nv?" ghost":""}" onclick="${R.pid||R.back?`pstart('${R.pid||R.back}')`:`start('${R.t}'${R.cat?","+JSON.stringify(R.cat).replace(/"/g,"&quot;"):""})`}">${R.back?(R.cons?tr("Passer à l'étape"):tr("Retenter l'étape")):nv?tr("Recommencer"):"Encore une série"}</button><br>${mrv}<button class="btn ghost" onclick="home()">Changer de thème</button></div>`;try{stopSp()}catch(e){}setTimeout(()=>{try{FX.play(up?"level":R.ok>=7?"win":R.ok<=3?"bad":"good")}catch(e){}},180);if(up||R.ok>=10)FX.confetti();cuRun();if(UNLQ){const u=UNLQ;UNLQ=null;/* lot 2 (05/12) : la fin allégée la montre après le ticket */if(typeof window.celAfter==="function")window.celAfter(()=>unitCelebrate(u));else setTimeout(()=>unitCelebrate(u),900)}
 }
 /* Test de niveau : banque rédigée sur le modèle des épreuves DELE / Instituto Cervantes (A1 → B1).
    c = phrase à compléter (grammaire/lexique), r = compréhension écrite, l = compréhension orale, y = production écrite, d = dictée.
@@ -9498,7 +9502,7 @@ function imDone(good,k,mine,fbt){
   if(good&&st.ks)st.ks.forEach(x=>{if(IM.ap.has(x))return;try{if(mkApp(x,{ty:MKA_SIT[st.k]||"sitR"},1))IM.ap.add(x)}catch(e){}});
   save();
   IM.h.push({w:"npc",t:st.n},{w:"me",t:mine||"…",ok:good});IM.g=good;IM.fbt=fbt;imDraw();
-  if(good||k==="eo"){const ix=IM.i;setTimeout(()=>{if(IM&&IM.i===ix&&IM.done&&document.querySelector(".fbm")){IM.i++;imShow()}},good?1300:4500)}
+  
 }
 function imR(i){const st=IM.cur;if(IM.done)return;const o=IM.opts[i],g=o===st.g;imDone(g,imKey(st),o,g?"":tr("Réponse attendue : {0}",esc(st.g)))}
 function imW(){
@@ -11015,7 +11019,7 @@ function dcHtml(){try{const c=dcGet(),D=dcDef(),p=Math.round(100*c.p/D.g);return
   else if(gap>=3){say=gap>=7?tr("Une semaine sans toi… je t'ai attendu 🥺"):tr("Tu m'as manqué… {0} jours sans toi !",gap);mood="s";M.away=1}
   else if(M.away&&S.last===today){say=tr("Te revoilà ! On reprend ensemble 💪");mood="d";M.away=0}
   if(mood){mb.classList.add(mood==="d"?"mmd":"mms");const ms=mb.querySelector(".mas");if(ms&&mood==="s"){ms.dataset.st="triste";ms.innerHTML=FX.svg(S.mas||"gecko","triste",ms.dataset.ax)}
-   const b=document.createElement("span");b.className="mmb";b.setAttribute("role","status");b.textContent=say;const go=hero.querySelector(".stgo");if(go){const row=document.createElement("div");row.className="strow";go.replaceWith(row);row.append(go,b)}else hero.appendChild(b);setTimeout(()=>{if(b.isConnected)b.classList.add("out")},6500);save()}
+   const b=document.createElement("span");b.className="mmb";b.setAttribute("role","status");b.textContent=say;const go=hero.querySelector(".stgo");if(go){const row=document.createElement("div");row.className="strow";go.replaceWith(row);row.append(go,b)}else hero.appendChild(b);save()}
  }catch(e){}return r};
 })();
 </script>
@@ -11605,7 +11609,7 @@ function lvUp(l1){if(RM()||document.querySelector(".smLv"))return;
   o.innerHTML=`<div class="ry"></div><div><div class="bd">${sh}</div><h2>${tr("Nouveau niveau !")}</h2><p>${nm}</p><div class="tp">${tr("Toucher pour continuer")}</div></div><span class="mm">${mas("bravo",100)}</span>`;
   document.body.appendChild(o);setTimeout(()=>{if(!o.isConnected)return;try{FX.confetti()}catch(e){}const b=o.querySelector(".bd");if(b)anim(o,[{transform:"none"},{transform:"translate(-3px,2px)"},{transform:"translate(2px,-2px)"},{transform:"none"}],{duration:220})},1300);
   let gone=0;const close=()=>{if(gone)return;gone=1;o.classList.add("out");setTimeout(()=>o.remove(),330)};
-  o.addEventListener("click",close);document.addEventListener("keydown",function k(e){if(e.key==="Escape"||e.key==="Enter"){document.removeEventListener("keydown",k);close()}});setTimeout(close,9000)}
+  o.addEventListener("click",close);document.addEventListener("keydown",function k(e){if(e.key==="Escape"||e.key==="Enter"){document.removeEventListener("keydown",k);close()}})}
 SMAO.lvUp=lvUp;/* accès direct pour les tests */
 
 /* ---------- D4 : compétences du profil (Écouter, Lire, Écrire, Parler) ---------- */
@@ -11660,10 +11664,14 @@ window.end=function(){
   /* les notifications (quêtes, objectif, niveau…) attendent la fin du ticket au lieu de s'afficher par-dessus */
   const on=typeof R!=="undefined"&&R&&R.mode!=="test",lv0=on?myLv():0,n0=window.notes;let nt=[];
   if(on&&typeof n0==="function")window.notes=function(){const n=S.nt||[];if(n.length){nt=nt.concat(n);S.nt=[];save()}return ""};
-  let x;try{x=e0.apply(this,arguments)}finally{if(on)window.notes=n0}let T=0;try{T=smLite()}catch(e){}
-  if(on){const n=nt;if(n.length){const up=myLv()>lv0;let done=0;
-    const go=()=>{if(done)return;done=1;try{FX.play("level");if(up)FX.confetti();toasts(n)}catch(e){}};
-    const q=document.querySelector("#app .q.end.smL");if(q)q._smNt=go;setTimeout(go,RM()?250:T+100)}}
+  /* lot 2 (05/12) : « Unité débloquée » attend aussi la fin du ticket ; puis les notifications, une fois la fenêtre fermée */
+  let cel=null;const ca0=window.celAfter;if(on)window.celAfter=f=>{cel=f};
+  let x;try{x=e0.apply(this,arguments)}finally{if(on){window.notes=n0;window.celAfter=ca0}}let T=0;try{T=smLite()}catch(e){}
+  if(on){const n=nt,q=document.querySelector("#app .q.end.smL");let uDone=!cel;
+    const unit=()=>{if(uDone)return;uDone=1;try{cel()}catch(e){}};
+    let go=unit;if(n.length){const up=myLv()>lv0;let done=0;
+    go=()=>{unit();if(done)return;done=1;try{FX.play("level");if(up)FX.confetti();toasts(n)}catch(e){}}}
+    if(n.length||cel){if(q)q._smNt=go;else if(cel)unit();setTimeout(go,RM()?250:T+100)}}
   return x};window.end._sm0=e0;
 function smLite(){const q=document.querySelector("#app .q.end.win");if(!q||q.classList.contains("smL"))return 0;q.classList.add("smL");
   const rm=RM(),wm=q.querySelector(".wm"),st=q.querySelector(".stars"),sc=q.querySelector(".smSc")||q.querySelector(".big"),ch=q.querySelector(".chips2");
