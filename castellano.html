@@ -1020,7 +1020,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=65").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=66").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -2380,6 +2380,7 @@ function dayTick(){
 function notes(){const n=S.nt||[];if(!n.length)return "";S.nt=[];save();setTimeout(()=>{FX.play("level");FX.confetti();toasts(n)},250);return ""}
 /* lot 2 (05/12) : une seule carte de notification à la fois ; ce qui arrive pendant qu'elle est affichée s'y ajoute en ligne */
 function toasts(n){if(!n||!n.length)return;let c=document.getElementById("toasts");if(!c){c=document.createElement("div");c.id="toasts";document.body.appendChild(c)}
+  /*05/12 : la carte se pose sous l'en-tête quand il est visible en haut de l'écran (avant : elle cachait le retour et le choix de la langue, en fin de leçon)*/try{if(!c.querySelector(".toast:not([data-out])")){const h=document.querySelector("#app>header"),r=h&&h.getBoundingClientRect();c.style.top=r&&r.height&&r.bottom>0&&r.top<120?Math.round(r.bottom+8)+"px":""}}catch(e){}
   const add=d=>n.forEach(x=>{const l=document.createElement("span");l.className="tl";l.textContent="🎉 "+x;d.appendChild(l)});let d=[...c.querySelectorAll(".toast")].find(e=>!e.dataset.out);
   if(d){add(d);clearTimeout(d._t);d._t=setTimeout(()=>toastOut(d),4500);return}
   d=document.createElement("div");d.className="toast";add(d);c.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add("in")));d._t=setTimeout(()=>toastOut(d),4500)}
@@ -5406,7 +5407,7 @@ function planCore(L){
   });
   /* étapes de contenu de chaque thème : vocabulaire 3-4 mots, expressions 3-4, grammaire 1-3 règles */
   const TS=th.map((t,ti)=>{const it=items[ti],vs=[],os=[];
-    chunkN(it.w,pqHard).forEach((c,pi)=>{const sub=c[0].s?gl(c[0].s):t;vs.push({id:"v"+ti+"."+pi,ic:c[0].c?LIC[c[0].c]||"📋":PIC[t]||"📚",lab:c[0].c?sub:t,sub:c[0].c?gl(c[0].c):"",pt:["es2fr","fr2es","listen","tf","dict","rep","speakF","type","pair","pic","gen","ctxC","ctxP"],ws:c,nw:1})});
+    chunkN(it.w,pqHard).forEach((c,pi)=>{const sub=c[0].c&&c[0].s?gl(c[0].s):tr("Mots");vs.push({id:"v"+ti+"."+pi,ic:c[0].c?LIC[c[0].c]||"📋":PIC[t]||"📚",lab:sub,lk:c[0].c&&c[0].s?"":"V:"+t,sub:c[0].c?gl(c[0].c):"",pt:["es2fr","fr2es","listen","tf","dict","rep","speakF","type","pair","pic","gen","ctxC","ctxP"],ws:c,nw:1})});
     chunkN(it.x).forEach((c,pi)=>os.push({id:"e"+ti+"."+pi,ic:"💬",lab:G(c[0].c),sub:tr("Expressions"),t:"Expressions",pt:["exM","exE","exL"],xs:new Set(c.map(x=>x.e)),xi:c,nw:1}));
     /* règle sans question d'entraînement : expliquée puis pratiquée en conjugaison (règles de verbes) */
     const gs=it.g.filter(g=>g.qs.length||/Verbe|Infinitif|Temps|Modes|Aspect|Alternances/.test(g.c)).map((g,pi)=>g.qs.length?{id:"g"+ti+"."+pi,ic:"📐",lab:G(g.c),sub:tr("Grammaire"),t:"Exceptions",pt:["exc"],qs:new Set(g.qs.map(x=>x.k)),ru:g.rules,nw:1}:{id:"g"+ti+"."+pi,ic:"📐",lab:G(g.c),sub:tr("Grammaire"),t:"Conjugaison",pt:["conj"],qs:new Set(),ru:g.rules,nw:1});
@@ -5439,7 +5440,7 @@ function planCore(L){
     const cx=(cu.u||{})[t]||[t,""];
     push({n:ui+1,title:(PIC[t]||"📚")+" "+uName(t,u.c,u.part,gl(cx[0])),obj:gl(cx[1]),steps:st,uw:u.c.flatMap(z=>z.ws||[]),ux:u.c.flatMap(z=>z.xi||[])})});
   /* libellés identiques numérotés (Saludos 1, Saludos 2…) */
-  const lc={},ln={};flat.forEach(x=>{if(x.nw&&!x.tn)lc[x.lab]=(lc[x.lab]||0)+1});flat.forEach(x=>{if(x.nw&&!x.tn&&lc[x.lab]>1){ln[x.lab]=(ln[x.lab]||0)+1;x.lab=x.lab+" "+ln[x.lab]}});
+  /*05/12 : étapes de vocabulaire sans sous-catégorie = « Mots » (avant : clé interne espagnole « Saludos », « Comida »… dans toutes les langues), numérotées par thème (lk)*/const lc={},ln={};flat.forEach(x=>{const k=x.lk||x.lab;if(x.nw&&!x.tn)lc[k]=(lc[k]||0)+1});flat.forEach(x=>{const k=x.lk||x.lab;if(x.nw&&!x.tn&&lc[k]>1){ln[k]=(ln[k]||0)+1;x.lab=x.lab+" "+ln[k]}});
   const cs=[{id:"BR1",ic:"🔁",lab:gl(CL.r1),pt:["es2fr","fr2es","listen","type","dict","tf","odd","rep","speakF","pair","pic","gen","ctxP"],rev:1},
     {id:"BR2",ic:"🔁",lab:gl(CL.r2),pt:["exc","exM","exE","conj"],rev:1},
     {id:"BCO",sk:"co",ic:"🎧",lab:tr(CL.bsk,gl(SK.co)),bil:1},{id:"BCE",sk:"ce",ic:"📖",lab:tr(CL.bsk,gl(SK.ce)),bil:1},
@@ -5550,7 +5551,7 @@ function pathPlanV1(){
     push({n:pos+1,title:(PIC[t]||"📚")+" "+gl(cx[0]),obj:gl(cx[1]),steps:st})});
   const allB=ord.flatMap(j=>BS[j]||[]),skS=(id,ic,key,pt,t,extra)=>({id,ic,lab:tr(CL.bsk,gl(SK[key])),pt,t,pp:phl,...(extra||{})});
   /* libellés identiques numérotés (Saludos 1, Saludos 2…) */
-  const lc={},ln={};flat.forEach(x=>{if(x.nw&&!x.tn)lc[x.lab]=(lc[x.lab]||0)+1});flat.forEach(x=>{if(x.nw&&!x.tn&&lc[x.lab]>1){ln[x.lab]=(ln[x.lab]||0)+1;x.lab=x.lab+" "+ln[x.lab]}});
+  /*05/12 : étapes de vocabulaire sans sous-catégorie = « Mots » (avant : clé interne espagnole « Saludos », « Comida »… dans toutes les langues), numérotées par thème (lk)*/const lc={},ln={};flat.forEach(x=>{const k=x.lk||x.lab;if(x.nw&&!x.tn)lc[k]=(lc[k]||0)+1});flat.forEach(x=>{const k=x.lk||x.lab;if(x.nw&&!x.tn&&lc[k]>1){ln[k]=(ln[k]||0)+1;x.lab=x.lab+" "+ln[k]}});
   const cs=[{id:"BR1",ic:"🔁",lab:gl(CL.r1),pt:RT,ws:allB,dp:allW,gp:allW,go:allW,rev:1},
     {id:"BR2",ic:"🔁",lab:gl(CL.r2),pt:["exc","exM","exE","conj"],rev:1},
     skS("BCO","🎧","co",L>=2?["listen","listenP","dict","listenT"]:["listen","listenP","dict"],"CO"),
@@ -5679,7 +5680,7 @@ function pathHtml(){
     return `<button class="pn ${st}" aria-label="${String(x.lab).replace(/"/g,"&quot;")}" style="--o:${offs[i%6]}px;--u:${U[i%6]}" ${x.lock?`onclick="lkErr(this)" aria-disabled="true"`:`onclick="${x.go}"`}><i>${x.done?"✓":x.lock?"🔒":x.ic}</i><span><b>${x.lab}</b>${x.sub?`<small>${x.sub}</small>`:""}<em>${x.done?(x.best?sf(x.best)+"/10":"✅"):x.lock?"":i===cur?(x.last!=null?`<span style="color:var(--ko)">${tr("Dernier essai : {0}/10",sf(x.last))}</span>`:tr("À toi de jouer")):""}</em></span></button>`};
   const dn=it.filter(x=>x.done).length,pl=pathPlan();
   const cuu=cur>=0?pl.units.find(u=>u.n===it[cur].u):null,cub=cuu?(()=>{let b=0;for(const u of pl.units){if(u===cuu)break;b+=u.steps.length}return b})():0,cud=cuu?it.slice(cub,cub+cuu.steps.length).filter(x=>x.done).length:0;
-  const head=cur>=0?`<div class="sthero">${cuu?`<span class="stbadge">${tr("Unité {0}",cuu.n)} · ${cud}/${cuu.steps.length}</span>`:""}<b>${it[cur].lab}</b><small>${it[cur].sub||(cuu?cuu.title:tr("Étape suivante"))}</small><button class="stgo" onclick="${it[cur].go}">${tr("C'est parti !")}</button><button class="stmas" data-nosnd="1" onpointerdown="mtkDown(this)" onclick="mTickle(this)" aria-label="${tr("Chatouiller mon compagnon (appui long : le changer)")}">${mas("bravo",150)}</button></div>`:`<div class="empty">${mas("bravo",110)}<b>${tr("Parcours terminé ! Continue avec les révisions ou le mélange.")}</b></div>`;
+  const head=cur>=0?`<div class="sthero">${cuu?`<span class="stbadge">${tr("Unité {0}",cuu.n)} · ${cud}/${cuu.steps.length}</span>`:""}<b>${String(it[cur].lab).replace(/ (\d+)$/,"&nbsp;$1")}</b><small>${it[cur].sub||(cuu?cuu.title:tr("Étape suivante"))}</small><button class="stgo" onclick="${it[cur].go}">${tr("C'est parti !")}</button><button class="stmas" data-nosnd="1" onpointerdown="mtkDown(this)" onclick="mTickle(this)" aria-label="${tr("Chatouiller mon compagnon (appui long : le changer)")}">${mas("bravo",150)}</button></div>`:`<div class="empty">${mas("bravo",110)}<b>${tr("Parcours terminé ! Continue avec les révisions ou le mélange.")}</b></div>`;
   const cu=cur>=0?it[cur].u:pl.units.length;let ix=0;
   const uh=(u,num)=>{const n=u.steps.length,base=u._b,d=it.slice(base,base+n).filter(x=>x.done).length,open=u.n===cu;
     return `<details class="unit"${open?" open":""}><summary style="cursor:pointer;font-weight:700;padding:10px 0;list-style:none">${d===n?"✅":open?"▶":"🔒"} ${tr("Unité {0}",num)} · ${u.title} <small style="font-weight:400;color:var(--mut)">${d}/${n}</small></summary>${u.obj?`<p class="sub" style="margin:0 0 6px">${u.obj}</p>`:""}<div class="path" style="margin:4px 0 14px">${it.slice(base,base+n).map((x,k)=>node(x,base+k)).join("")}</div></details>`};
@@ -6455,12 +6456,12 @@ function draw(){
   const q=R.q,t=R.mode==="test",sp=`<button class="spk" data-a="q" onclick="aud('q',R.q.sa||[R.q.say])" aria-label="Écouter ou arrêter">🔊</button>`;let b="";
   if(NXD[q.ty])b=NXD[q.ty](q,sp);
   else if(q.ty==="build")b=`<h2>Traduis : <span class="w">${q.fr}</span></h2><div class="line" id="bl" translate="no">${q.cur.map(i=>`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${q.toks[i]}</button>`).join("")}</div><div class="chips" id="bc" translate="no">${q.toks.map((x,i)=>`<span class="sl" data-i="${i}">${q.cur.includes(i)?"":`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${x}</button>`}</span>`).join("")}</div><button class="btn" id="chk" onclick="chk()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
-  else if(q.ty==="rep")b=`<h2>${tr("Écoute et répète :")} ${q.hide?`<button class="chip" onclick="repShow()">${tr("Voir le texte")}</button>`:`<span class="w">${q.es}</span>`}${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
-  else if(q.ty==="speakF")b=`<h2>${tr("Dis en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
-  else if(q.ty==="speakC")b=`<h2>${tr("Complète à voix haute :")} <span class="w" translate="no">${q.txt}</span></h2><p class="sub">${q.fr}</p><p class="sub" style="margin:0 0 8px">${tr("Dis la phrase entière.")}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
-  else if(q.ty==="speakQ")b=`<h2>${tr("Réponds à voix haute")}${sp}</h2>${q.cx?`<p class="skl">🎭 ${tr(q.cx)}</p>`:""}<div class="txt" translate="no">${esc(q.npc)}</div>${q.hint?`<p class="sub">${esc(q.hint)}</p>`:""}<button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
+  else if(q.ty==="rep")b=`<h2>${tr("Écoute et répète :")} ${q.hide?`<button class="chip" onclick="repShow()">${tr("Voir le texte")}</button>`:`<span class="w">${q.es}</span>`}${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
+  else if(q.ty==="speakF")b=`<h2>${tr("Dis en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
+  else if(q.ty==="speakC")b=`<h2>${tr("Complète à voix haute :")} <span class="w" translate="no">${q.txt}</span></h2><p class="sub">${q.fr}</p><p class="sub" style="margin:0 0 8px">${tr("Dis la phrase entière.")}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
+  else if(q.ty==="speakQ")b=`<h2>${tr("Réponds à voix haute")}${sp}</h2>${q.cx?`<p class="skl">🎭 ${tr(q.cx)}</p>`:""}<div class="txt" translate="no">${esc(q.npc)}</div>${q.hint?`<p class="sub">${esc(q.hint)}</p>`:""}<button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
   else if(q.ty==="replyQ")b=`<h2>${tr("Réponds par écrit")}${sp}</h2>${q.cx?`<p class="skl">🎭 ${tr(q.cx)}</p>`:""}<div class="txt" translate="no">${esc(q.npc)}</div>${q.hint?`<p class="sub">${esc(q.hint)}</p>`:""}<input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkR()"><button class="btn" id="chk" onclick="chkR()">Vérifier</button>`;
-  else if(q.ty==="speak")b=`<h2>Dis à voix haute : <span class="w">${q.es}</span>${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="adv()">Passer</button>`;
+  else if(q.ty==="speak")b=`<h2>Dis à voix haute : <span class="w">${q.es}</span>${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
   else if(q.ty==="excT"||q.ty==="conjT")b=`<h2>${q.ty==="excT"?tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`:XH(Object.assign({},q,{ty:"conj"}),sp)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkX()"><button class="btn" id="chk" onclick="chkX()">Vérifier</button>`;
   else if(q.ty==="type"||q.ty==="dict")b=`<h2>${q.ty==="dict"?"Écoute, puis écris ce que tu entends"+sp:q.pr?String(q.pr).replace(/</g,"&lt;"):tr("Écris en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
   else{
@@ -6484,6 +6485,18 @@ function noListen(){
   if(!n){R.n++;return next()}
   R.q=n;show();
   try{const e=document.querySelector(".q");if(e)e.insertAdjacentHTML("afterbegin",`<p class="sub nlr" style="margin:0 0 8px">🔇 ${tr("Question d'écoute remplacée, non notée. Le clip disait :")} <b translate="no">${String(old.say||"").replace(/</g,"&lt;")}</b></p>`)}catch(x){}
+}
+/*NOSP (05/12) : « Passer » sur un exercice oral — comme « Je n'arrive pas à écouter » : l'exercice est annulé (jamais noté) et remplacé tout de suite par un exercice sans oral, pour qu'un apprenant sans micro ou dans un lieu public puisse encore valider l'étape (7/10). En test de niveau, on passe la question comme avant.*/
+function noSpeak(){
+  if(!R||R.done||!R.q)return;if(R.mode==="test")return adv();
+  const isO=ty=>TYK[ty]==="eo";if(!isO(R.q.ty))return adv();
+  R.q.void=1;R.done=true;try{stopSp()}catch(x){}
+  let n=null;
+  for(let k=0;k<12&&!n;k++){let ty=null;try{ty=pickType()}catch(x){}if(!ty||isO(ty))continue;try{n=mkQ(ty,0)}catch(x){n=null}if(n&&isO(n.ty))n=null}
+  for(const ty of["es2fr","fr2es","type","read"]){if(n)break;try{n=mkQ(ty,0)}catch(x){n=null}if(n&&isO(n.ty))n=null}
+  if(!n){R.done=false;return adv()}
+  R.done=false;R.q=n;show();
+  try{const e=document.querySelector(".q");if(e)e.insertAdjacentHTML("afterbegin",`<p class="sub nlr" style="margin:0 0 8px">🎤 ${tr("Exercice oral remplacé, non noté.")}</p>`)}catch(x){}
 }
 function bkInit(){document.querySelectorAll(".sl").forEach(sl=>{const c=document.querySelector('.wk[data-i="'+sl.dataset.i+'"]');if(c){sl.style.width=c.offsetWidth+"px";sl.style.height=c.offsetHeight+"px"}})}
 function tk(i){
@@ -11809,6 +11822,11 @@ html body .obq .btn[disabled]{opacity:.45;pointer-events:none}
 html body .obgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}
 html body .obgs .chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;margin:0;min-height:44px}
 html body .obgs .chip small{font-size:12px;font-weight:700;opacity:.85}
+/* 05/12 : aucun mot coupé en plein milieu sur petit écran (signalé à 320 px : « Tranqu/ille », « Lerntag/e », « Fortschrit/t »)
+   objectif du jour en 2 × 2 sous 440 px ; titre de l'étape, tuiles du profil et onglets un peu plus petits, césure propre si un mot reste trop long */
+html body .obgs .chip b,html body .stile span,html body .seg button,.sthero>b{overflow-wrap:break-word;word-break:normal;hyphens:auto}
+@media (max-width:440px){html body .obgs{grid-template-columns:repeat(2,1fr)}html body .stile span{font-size:11px}html body .seg button{padding-left:4px;padding-right:4px;font-size:clamp(13px,3.8vw,16px)}}
+.sthero>b{font-size:clamp(22px,7.4vw,30px)}
 </style>
 <script id="sm-ob-js">
 /* Premier lancement en 3 écrans (après la création du compte) : langue, niveau, objectif du jour ; puis conseils et petit tour comme avant.
