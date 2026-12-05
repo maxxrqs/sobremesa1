@@ -56,11 +56,23 @@ def run(rm):
         try{home();await W_(50);const a=!!document.querySelector('#app .chok.smFlip');home();await W_(50);const b=!!document.querySelector('#app .chok.smFlip');return {a,b}}finally{window.pathHtml=ph;home()}}""")
     ck("E3"+T+" : la carte « Chapitre terminé » se retourne une seule fois"+(" (pas en mode réduit)" if rm else ""),r["a"]==(not rm) and not r["b"],r)
     # ---------- E2 : entrée dans une leçon ----------
-    r=ev("""async()=>{LES_();home();await W_(100);const go=document.querySelector('#app .stgo');if(!go)return 'pas de bouton';go.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));go.click();await W_(80);
-        const o=document.querySelector('.smEn');const t={ov:!!o,words:o?o.querySelectorAll('b span').length:0,lesson:!!document.querySelector('#app .q')&&R.mode!=='test'};await W_(2800);t.after=document.querySelectorAll('.smEn').length;
-        home();await W_(100);const g2=document.querySelector('#app .stgo');g2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));g2.click();await W_(80);const o2=document.querySelector('.smEn');if(o2)o2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(450);t.skip=document.querySelectorAll('.smEn').length;
+    r=ev("""async()=>{const tap=()=>{const g=document.querySelector('#app .stgo');g.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));g.click()};
+        const kd=(k)=>(document.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+        LES_();home();await W_(100);if(!document.querySelector('#app .stgo'))return 'pas de bouton';tap();await W_(80);
+        const o=document.querySelector('.smEn');const b=o&&o.querySelector('button.smGo');
+        const t={ov:!!o,words:o?o.querySelectorAll('b span').length:0,lesson:!!document.querySelector('#app .q')&&R.mode!=='test',
+          dlg:o?o.getAttribute('role')==='dialog'&&o.getAttribute('aria-modal')==='true'&&!o.hasAttribute('aria-hidden')&&!!document.getElementById(o.getAttribute('aria-labelledby')):false,
+          btn:b?b.textContent:'',foc:!!b&&document.activeElement===b};
+        await W_(4000);t.stay=document.querySelectorAll('.smEn').length;
+        let leak=0;const spy=()=>leak++;document.addEventListener('keydown',spy);kd('a');kd('1');kd('Tab');document.removeEventListener('keydown',spy);t.leak=leak;t.stay2=document.querySelectorAll('.smEn').length;t.foc2=!!b&&document.activeElement===b;
+        if(b)b.click();await W_(450);t.btnClose=document.querySelectorAll('.smEn').length;t.focOut=!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('.smEn');
+        home();await W_(100);tap();await W_(80);const o2=document.querySelector('.smEn');if(o2)o2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await W_(450);t.skip=document.querySelectorAll('.smEn').length;
+        home();await W_(100);tap();await W_(80);t.ov3=document.querySelectorAll('.smEn').length;kd('Enter');await W_(450);t.enter=document.querySelectorAll('.smEn').length;
+        home();await W_(100);tap();await W_(80);kd('Escape');await W_(450);t.esc=document.querySelectorAll('.smEn').length;
         home();await W_(100);pstart(pathItems().find(x=>!x.test).id);await W_(80);t.direct=document.querySelectorAll('.smEn').length;await W_(100);return t}""")
-    ck("E2"+T+" : toucher « C'est parti ! » ouvre l'entrée de leçon"+(" (pas en mode réduit)" if rm else " (titre mot par mot), la leçon est prête dessous, l'écran s'efface seul ou au toucher"),isinstance(r,dict) and r["lesson"] and r["after"]==0 and r["skip"]==0 and r["direct"]==0 and (r["ov"]==(not rm)) and (rm or r["words"]>=1),r)
+    ok=isinstance(r,dict) and r["lesson"] and r["skip"]==0 and r["enter"]==0 and r["esc"]==0 and r["direct"]==0 and r["btnClose"]==0 and (r["ov"]==(not rm))
+    if ok and not rm:ok=r["words"]>=1 and r["dlg"] and r["btn"].strip()!="" and r["foc"] and r["stay"]==1 and r["stay2"]==1 and r["leak"]==0 and r["foc2"] and r["focOut"] and r["ov3"]==1
+    ck("E2"+T+" : toucher « C'est parti ! » ouvre l'entrée de leçon"+(" (pas en mode réduit)" if rm else " (titre mot par mot, dialogue avec bouton « C'est parti ! » focalisé), la leçon est prête dessous ; l'écran reste affiché (4 s) sans laisser passer le clavier, et se ferme au bouton, au toucher, à Entrée ou à Échap"),ok,r)
     # ---------- D3 : montée de niveau ----------
     r=ev("""async()=>{SMAO.lvUp(2);await W_(100);const o=document.querySelector('.smLv');const t={ov:!!o,bd:o?o.querySelector('.bd').textContent:''};SMAO.lvUp(2);t.one=document.querySelectorAll('.smLv').length;if(o)o.click();await W_(450);t.after=document.querySelectorAll('.smLv').length;return t}""")
     ck("D3"+T+" : écran « Nouveau niveau ! » avec le badge, une seule fois, fermé au toucher"+(" (pas en mode réduit)" if rm else ""),(r["ov"]==(not rm)) and r["after"]==0 and r["one"]<=1 and (rm or len(r["bd"])>=2),r)
