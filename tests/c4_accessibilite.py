@@ -66,7 +66,11 @@ with sync_playwright() as p:
     pg.evaluate(STEP,"es2fr");pg.wait_for_timeout(300)
     pg.evaluate("()=>{const o=[...document.querySelectorAll('.opt')].find(o=>o.textContent.trim()===String(R.q.g).trim());o.scrollIntoView()}")
     box=pg.evaluate("()=>{const o=[...document.querySelectorAll('.opt')].find(o=>o.textContent.trim()===String(R.q.g).trim()).getBoundingClientRect();return [o.x+o.width/2,o.y+o.height/2]}")
-    pg.mouse.click(box[0],box[1]);pg.wait_for_timeout(11000)
+    pg.mouse.click(box[0],box[1]);pg.wait_for_timeout(600)
+    # 05/12 (Max) : plus d'avance automatique, on passe à la suite avec « Continuer », cliqué à la souris lui aussi
+    bb=pg.evaluate("()=>{const b=document.querySelector('#fb .btn');if(!b)return null;b.scrollIntoView();const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+    if bb:pg.mouse.click(bb[0],bb[1])
+    pg.wait_for_timeout(1200)
     ck("souris : aucun focus imposé sur l'énoncé à la question suivante (comportement inchangé)",pg.evaluate("()=>R.n")==1 and not pg.evaluate(AE).startswith("H2"),pg.evaluate(AE))
     # ---------- 3. lecteurs d'écran ----------
     r=pg.evaluate("""()=>{const o={};const f=document.getElementById('fb');o.ex=f&&f.getAttribute('role')+'/'+f.getAttribute('aria-live');
