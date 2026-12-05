@@ -136,7 +136,7 @@ with sync_playwright() as p:
     src=urllib.request.urlopen(BASE+"index.html").read().decode("utf8")
     ctx_=[src[m.start()-30:m.start()+70] for m in re.finditer(r"S\.lvl=",src)]
     okc=[any(k in c for k in ("T.cap","o.lvl||0","obNext()")) for c in ctx_]
-    ck(f"le niveau ne change qu'à {len(ctx_)} endroits : fin d'une évaluation, chargement du profil, « Je débute » à l'accueil",len(ctx_)==3 and all(okc),ctx_)
+    ck(f"le niveau ne change qu'à {len(ctx_)} endroits : fin d'une évaluation, chargement du profil, « Je débute » (ancien accueil et premier lancement)",len(ctx_)==4 and all(okc),ctx_)
     # ---- F. affichage et traductions
     ui=pg.evaluate("""(langs)=>{const bad=[];for(const lang of langs)for(let L=1;L<=5;L++){S.lang=lang;S.lvl=L;S.pth={};S.rat={};build();PLC=null;
       try{const pl=pathPlanMain(),h=pathHtml();const CH=chaps(pl.units),okU=CH.length<2?h.includes('Unité '+pl.units.length):CH.every((c,i)=>h.includes(tr('Chapitre {0}',i+1)+' · '+chName(i,CH.length)));if(!okU||!h.includes(CURR[L].g))bad.push([lang+L,'affichage'])}catch(e){bad.push([lang+L,String(e)])}}

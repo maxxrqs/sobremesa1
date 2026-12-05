@@ -34,7 +34,7 @@ with sync_playwright() as p:
         ck("fichiers woff2 servis par le site (fonts/)",len(loc)>=6 and all(u.startswith(BASE) for u in loc),loc[:3])
         # ---------- n°17
         pg.evaluate("()=>{S.lang='es';S.lvl=1;S.ob=1;build();welcomeOb()}");pg.wait_for_timeout(250)
-        ob=pg.locator(".obs");ck(".obs : rôle img avec nom « Étape 2 sur 4 » (aria-label autorisé)",ob.get_attribute("role")=="img" and pg.get_by_role("img",name="Étape 2 sur 4").count()==1,ob.get_attribute("role"))
+        ob=pg.locator(".obs");ck(".obs : rôle img avec nom « Étape 2 sur 5 » (aria-label autorisé)",ob.get_attribute("role")=="img" and pg.get_by_role("img",name="Étape 2 sur 5").count()==1,ob.get_attribute("role"))
         a=axe(pg);a is None or ck("axe : aucune violation sur l'écran d'accueil du parcours",not a,a)
         # ---------- n°22 (français, 5 langues)
         txt=pg.evaluate("[...document.querySelectorAll('.q p')].map(x=>x.textContent).find(t=>/test de niveau/i.test(t))||''")

@@ -43,11 +43,15 @@ with sync_playwright() as p:
     except Exception:ok=False
     st=ev("()=>({U,acct:JSON.parse(localStorage.getItem('acct:moteur1')||'null'),prof:!!localStorage.getItem('cast:moteur1')})")
     ck("création de compte (formulaire, mot de passe haché par crypto.subtle) : connecté, compte et profil enregistrés",ok and st["acct"] and st["acct"].get("h") and st["prof"],st)
-    for lab in ("Je débute, commencer","Continuer"):
-        pg.get_by_role("button",name=lab,exact=True).first.click();pg.wait_for_timeout(400)
+    # premier lancement : langue (castillan déjà choisi) → niveau « Je débute » → objectif → conseils
+    for sel in ("btn:Continuer","card:0","btn:Continuer","card:1","btn:C'est parti !","btn:Continuer"):
+        k,v=sel.split(":",1)
+        if k=="card":pg.locator(".obc button").nth(int(v)).click()
+        else:pg.get_by_role("button",name=v,exact=True).first.click()
+        pg.wait_for_timeout(400)
     try:pg.wait_for_selector(".bnav button",timeout=T);ok=True
     except Exception:ok=False
-    ck("premier départ (« Je débute » puis « Continuer ») : accueil avec barre de navigation, niveau 1",ok and ev("S.lvl")==1,ev("document.body.innerText.slice(0,200)"))
+    ck("premier lancement (langue, « Je débute », objectif, conseils) : accueil avec barre de navigation, niveau 1, objectif 60 XP",ok and ev("S.lvl")==1 and ev("S.goal")==60,ev("document.body.innerText.slice(0,200)"))
     try:pg.wait_for_selector("#tour .tsk",timeout=5000);tour=True
     except Exception:tour=False
     if tour:pg.click("#tour .tsk");pg.wait_for_selector("#tour",state="detached",timeout=T)
