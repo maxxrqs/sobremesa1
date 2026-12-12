@@ -1020,7 +1020,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=66").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=67").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -1942,6 +1942,32 @@ function mkPri(a,b){return mkUrg(b.key)-mkUrg(a.key)||a.key.localeCompare(b.key)
 const mkDueN=()=>{try{return mkDue().length}catch(e){return 0}};
 /* bilan du carnet (tests, et affichage dans un chantier suivant) */
 function mkStats(){const r={w:[0,0,0,0,0,0],e:[0,0,0,0,0,0],q:[0,0,0,0,0,0],v:[0,0,0,0,0,0]};for(const k in (S.sr||{})){const e=mkGet(k);if(!e)continue;const t=k.startsWith("e:")?"e":k.startsWith("q:")?"q":k.startsWith("v:")?"v":"w";r[t][e.p||0]++}return r}
+/* ===== Connaissance · Utilisation · Transfert (phase 1, 09/12) =====
+   Lecture des paliers existants, sans rien recalculer ni effacer : connaissance = paliers 1–2 (reconnaît, comprend en contexte),
+   utilisation = paliers 3–5 (produit avec appui, seul, ancré). Le transfert s'ajoute : t = preuves de réemploi vérifiées,
+   tc = contextes où elles ont été faites (5 au plus), td = jour de la dernière. Un ancien carnet n'a pas ces champs : 0 preuve.
+   Un transfert n'est jamais déduit de la seule présence d'un mot : sitNo ne fournit que des candidats (mkTrfC) ; mkTrfV exige
+   le sens (réponse libre jugée entièrement correcte), la construction (même forme que dans le modèle correct retenu), le contexte
+   (notion absente de la consigne, autre que la cible de l'exercice, contexte encore jamais compté) et une utilisation déjà acquise (palier ≥ 3, non estimé).
+   Les preuves de transfert ne sont jamais retirées ; l'état affiché suit le palier, qui ne baisse que par la règle existante (un oubli = un palier). */
+const CUTCFG={tP:3,tN:1,tcMax:5};
+function mkCUT(key){const e=mkGet(key);if(!e||!(e.p>=1))return null;if(e.p<3)return "C";return (e.t||0)>=CUTCFG.tN?"T":"U"}
+function mkCUTStats(){const r={C:0,U:0,T:0};for(const k in (S.sr||{})){let s=null;try{s=mkCUT(k)}catch(e){s=null}if(s)r[s]++}return r}
+/* candidats : notions du carnet repérées dans un texte libre (aucune écriture) */
+function mkTrfC(txt){const L=lg(),sr=S.sr||{};let K=[];try{K=sitNo(L,String(txt||""))}catch(e){K=[]}return K.filter(k=>sr[k])}
+/* vérification d'un candidat ; o = {txt réponse, ref modèle correct retenu, ok jugée entièrement correcte, pr consigne affichée, tgt clé cible, ctx contexte} */
+function mkTrfV(key,o){
+  if(!o||o.ok!==true||!o.txt||!o.ref||!o.ctx||key===o.tgt)return false;
+  const e=(S.sr||{})[key];if(!e||e.g||!(e.p>=CUTCFG.tP))return false;
+  if((e.tc||[]).includes(o.ctx))return false;
+  const L=lg();let a,b,p;try{a=itAn(L,[String(o.txt),""]);b=itAn(L,[String(o.ref),""]);p=o.pr?itAn(L,[String(o.pr),""]):null}catch(x){return false}
+  if(!a.keys.has(key)||!b.keys.has(key))return false;
+  if(EV.raw(a.form[key]||"")!==EV.raw(b.form[key]||"")||!EV.raw(a.form[key]||""))return false;/* construction : même forme que le modèle correct */
+  if(p&&p.keys.has(key))return false;/* recopié depuis la consigne : pas un réemploi */
+  try{if(o.pr&&mkTrfC(o.pr).includes(key))return false}catch(x){}
+  return true}
+/* enregistre les preuves vérifiées (n'ajoute aucune entrée, ne change ni palier, ni boîte, ni date de révision) ; renvoie les clés retenues */
+function mkTrf(o){const out=[];try{for(const k of mkTrfC(o&&o.txt)){if(!mkTrfV(k,o))continue;const e=S.sr[k];e.t=(e.t||0)+1;e.tc=(e.tc||[]).concat(o.ctx).slice(-CUTCFG.tcMax);e.td=dayN();out.push(k)}}catch(x){}return out}
 /* ===== Intelligence pédagogique (chantier 2) =====
    S'appuie uniquement sur le carnet (S.sr, par langue) : aucune donnée nouvelle par notion, aucun système parallèle.
    1. Charge de l'apprenant (adLoad) : notions récentes (vues depuis ≤ 14 j) encore fragiles (déjà ratées et restées au palier ≤ 1,
@@ -2490,6 +2516,9 @@ function weak(){LK2=0;stopSp();SCR="weak";
   }
   $.innerHTML=head()+bnav("prof")+`<div class="q wkpage">${b}<button class="btn ghost" onclick="prog('p')">${tr("Retour")}</button></div>`;scrollTo(0,0);
 }
+/* phase 1 : connaissance · utilisation · transfert des notions suivies par le carnet */
+function cutHtml(){let c={C:0,U:0,T:0};try{c=mkCUTStats()}catch(e){}if(!(c.C+c.U+c.T))return "";
+  return `<h3>${tr("Maîtrise des notions")}</h3><div class="stiles cut">${tile("📘",c.C,tr("Connaissance"))}${tile("✍️",c.U,tr("Utilisation"))}${tile("🌍",c.T,tr("Transfert"))}</div><p class="skl">${tr("Connaissance : tu reconnais et comprends. Utilisation : tu le produis toi-même. Transfert : tu le réemploies de toi-même dans une situation nouvelle.")}</p>`}
 function prog(t){LK2=0;
   SCR="home";PT=t||PT||"p";const i=xpInfo(),u=unl();
   const tabs=[["p","Progrès"],["q","Quêtes"],["s","Boutique"]].map(([k,n])=>`<button class="${PT===k?"on":""}" onclick="prog('${k}')">${tr(n)}</button>`).join("");
@@ -2503,6 +2532,7 @@ function prog(t){LK2=0;
     <div class="stiles">${tile("🔥",curStreak(),tr("série"))}${tile("🏆",S.best||0,tr("record"))}${tile("📅",S.days||0,tr("jours étudiés"))}${tile("🪙",S.co||0,tr("pièces"))}</div>
     ${calHtml()}${wkEmpty()?`<p class="skl smWkE">📈 ${tr("Ton graphique d'XP apparaîtra après ta première leçon de la semaine.")}</p>`:`<h3>${tr("Cette semaine")}</h3>${wkChart()}<p class="skl">${tr("XP par jour · trait pointillé = objectif du jour")}</p>`}
     <h3>${tr("Mots maîtrisés")}</h3><p class="sub">${done} / ${tot} · ${LN()}</p><div class="bar" style="margin:-8px 0 14px"><i style="width:${Math.round(100*done/tot)}%"></i></div>
+    ${cutHtml()}
     ${typeof adpHtml==="function"?adpHtml():""}
     ${weakHtml()}
     ${badgesHtml()}<details><summary>${tr("Comment ça marche")}</summary><p class="sub">${tr("Chaque bonne réponse dans une série vaut 10 XP, et une série parfaite (10/10) ajoute 5 XP, comptés à la fin de la série. Les XP font monter ton niveau de joueur, qui débloque des récompenses. La série 🔥 compte les jours d'affilée où tu termines au moins une série : si tu en manques un, elle repart à 1. Ton niveau de langue (A1, A2, B1) est à part : il dépend des mots que tu maîtrises, pas des XP.")}</p><p class="sub">${tr("Les pièces 🪙 s'obtiennent avec les XP, les quêtes, l'objectif du jour et les montées de niveau. Elles s'échangent dans la boutique.")}</p></details>
@@ -6042,6 +6072,7 @@ function irpChk(){const q=R.q;if(R.done||!q)return;let s,mb,msg="";
     for(const t of q.models){const g=eoGrade([i.value.trim()],t,lv());if(!best||g.s>best.s){best=g;bm=t}}s=best.score;mb=bm;msg=best.full?"":best.msg||""}
   else return;
   /* la cible et les appuis ne sont comptés que s'ils figurent dans le modèle retenu (une variante acceptée peut s'en passer) */
+  if(q.ty==="irpE"&&R.mode!=="test"&&s>=1&&msg==="")try{mkTrf({txt:document.getElementById("ti").value.trim(),ref:mb,ok:true,pr:q.npc,tgt:q.key,ctx:"r:"+EV.raw(q.npc).slice(0,80)})}catch(e){}
   const has=itHas(mb,q.cf);q.ks=has?s:null;q.ap=q.apk.filter(x=>itHas(mb,x.f)).map(x=>({key:x.key,f:x.f,s:s>=1?1:0,pr:false}));
   q.done=1;nxRe();fin(s,mb,has?q.key:null,msg);if(R.mode!=="test")try{speak(q.models[0])}catch(e){}}
 /* ---------- révision ciblée (rvQ → mkRvQ) : la notion échue elle-même, dans un exercice intégré si possible ---------- */
@@ -6343,7 +6374,9 @@ function oralCheck(alts,m){
 }
 function chkR(){
   const q=R.q,i=document.getElementById("ti");if(R.done||!i||!i.value.trim())return;i.disabled=true;
-  let best=null;for(const t of q.models){const g=eoGrade([i.value.trim()],t,lv());if(!best||g.s>best.s)best=g}
+  let best=null,bm=q.models[0];for(const t of q.models){const g=eoGrade([i.value.trim()],t,lv());if(!best||g.s>best.s){best=g;bm=t}}
+  /* transfert (phase 1) : réponse libre entièrement correcte, notion réemployée sous la forme du modèle retenu, absente de la réplique */
+  if(R.mode!=="test"&&best.full)try{mkTrf({txt:i.value.trim(),ref:bm,ok:true,pr:q.npc,tgt:q.key,ctx:"r:"+EV.raw(q.npc).slice(0,80)})}catch(e){}
   fin(best.score,best.score>0?q.models[0]:q.models[0]+(best.msg?" · "+best.msg:""),null,best.pct+" % "+tr("reconnu")+(best.msg&&!best.full?" · "+best.msg:""));
   if(R.mode!=="test")try{speak(q.es)}catch(e){}
 }
@@ -6397,16 +6430,25 @@ var INL=0;function start(t,cat,pid){LK2=1;FXS=0;xens();SCR="home";INL=1;R={mode:
 const SKP={CO:["listen","listenP","dict","listenT","pic","tfL"],CE:["read","readP","es2fr","tf","cloze","dlg","ord","err","ctxC"],EE:["type","build","replyQ","ctxP"],EO:["speak","rep","speakF","speakC","speakQ"]};
 const skAllow=k=>SR?SKP[k]:[...new Set(SKP[k].flatMap(x=>EOT.includes(x)?EOFB[x]:[x]))];
 /* PROG-v2 : dans chaque étape du parcours, 2 questions sur 10 reprennent des mots d'avant arrivés à échéance (répétition espacée) */
+/* révisions mélangées (phase 1, 09/12) : l'ordre par priorité (mkPri) et les intervalles ne changent pas ; si les deux dernières révisions
+   portaient sur le même type de notion (mot, expression, grammaire, conjugaison), une notion d'un autre type presque aussi urgente
+   (≥ 75 % de l'urgence, parmi les 4 premières) passe devant. Une notion fragile (palier ≤ 1) n'est jamais repoussée. */
+const RVCFG={win:4,urg:.75};
+function rvMix(list){if(!R||list.length<2)return list;const lt=(R.rvt||[]).slice(-2);if(lt.length<2||lt[0]!==lt[1]||list[0].t!==lt[1])return list;
+  let e0=null;try{e0=mkGet(list[0].key)}catch(x){}if(!e0||(e0.p||0)<=1)return list;
+  const u0=mkUrg(list[0].key),c=list.slice(1,RVCFG.win).find(x=>x.t!==lt[1]&&mkUrg(x.key)>=RVCFG.urg*u0);
+  return c?[c,...list.filter(x=>x!==c)]:list}
+const rvNote=(c,q)=>{R.rvd.add(q.key);q.rvw=1;(R.rvt=R.rvt||[]).push(c.t);return q};
 function rvQ(){
   /* séance « Réviser » : chaque question reprend la notion échue la plus prioritaire (mot, expression, grammaire, conjugaison),
      une seule fois par séance ; quand il n'y en a plus, la séance continue comme avant (révision libre des mots) */
   if(R&&R.mode==="lesson"&&R.t==="Révision"&&!R.pid){R.rvd=R.rvd||new Set();const due=mkDue().filter(x=>!R.rvd.has(x.key)).sort(mkPri);if(!due.length)return null;
-    const dw=due.filter(x=>x.t==="w").map(x=>x.w);for(const c of due.slice(0,6)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q){R.rvd.add(q.key);q.rvw=1;return q}}return null}
+    const dw=due.filter(x=>x.t==="w").map(x=>x.w);for(const c of rvMix(due).slice(0,6)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q)return rvNote(c,q)}return null}
   /* consolidation (chantier 2) : notions récentes fragiles d'abord, puis notions échues, chacune une fois ; ensuite entraînement sur les mots fragiles */
   if(R&&R.mode==="lesson"&&R.t==="Consolidation"&&R.cons){R.rvd=R.rvd||new Set();const ix=mkIdx(),sr=S.sr||{};
     const fr=R.cons.filter(k=>!R.rvd.has(k)&&sr[k]).map(k=>mkCand(k,ix)).filter(Boolean),du=mkDue().filter(x=>!R.rvd.has(x.key)&&!R.cons.includes(x.key)).sort(mkPri);
     const all=fr.concat(du);if(!all.length)return null;const dw=all.filter(x=>x.t==="w").map(x=>x.w);
-    for(const c of all.slice(0,6)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q){R.rvd.add(q.key);q.rvw=1;return q}}return null}
+    for(const c of rvMix(all).slice(0,6)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q)return rvNote(c,q)}return null}
   if(!R||R.mode!=="lesson"||!R.pid||R.back)return null;
   /* emplacements adaptés à la charge (chantier 2), fixés au début de l'étape : 0 si rien n'est échu, 2 comme avant pour une charge normale,
      3 ou 4 quand le retard s'accumule ; la notion à revoir peut être un mot, une expression, un point de grammaire ou une conjugaison,
@@ -6421,7 +6463,7 @@ function rvQ(){
   /* une même notion n'est pas reprise deux fois dans l'étape s'il y en a d'autres */
   const fresh=due.filter(x=>!R.rvd.has(x.key));if(fresh.length)due=fresh;if(!due.length)return null;
   const dw=due.filter(x=>x.t==="w").map(x=>x.w);
-  for(const c of due.slice(0,4)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q){R.rvd.add(q.key);q.rvw=1;return q}}
+  for(const c of rvMix(due).slice(0,4)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q)return rvNote(c,q)}
   return null}
 /* question de révision ciblée : exercice du niveau d'autonomie correspondant au palier (sans dépasser la production seule) */
 function mkRvQ(c,dw){
@@ -6436,14 +6478,14 @@ function mkRvQ(c,dw){
     if((c.t==="w"||c.t==="v")&&Math.random()<ITCFG.rv){const qi=itRv(c);if(qi)return qi}
     if(c.t==="w"){/* la notion choisie elle-même (et non une voisine), avec un exercice de son palier ; autre format du même palier si besoin */
       const tys=A<=1?["es2fr","listen"]:A===2?["es2fr","listen","fr2es"]:A===3?["fr2es"]:["type","fr2es"];R.ws=[c.w];if(!R.dp||R.dp.length<4)R.dp=ALLL(0);
-      const first=typeof adpPick==="function"?adpPick(tys):pick(tys);for(const ty of [first,...tys.filter(t=>t!==first)]){q=mkQ0(ty,0);if(q&&q.key===c.key)return q}
+      /* phase 1 : pas deux fois de suite le même format de révision de mot quand le palier en permet un autre */const tz=tys.length>1&&R.rvf?tys.filter(t=>t!==R.rvf):tys,first=typeof adpPick==="function"?adpPick(tz):pick(tz);for(const ty of [first,...tys.filter(t=>t!==first)]){q=mkQ0(ty,0);if(q&&q.key===c.key){R.rvf=ty;return q}}
       return null}
     if(c.t==="e"){R.xs=new Set([c.x.e]);q=mkExp(A>=3||up&&A>=2?"exE":pick(["exM","exL"]))}
     else if(c.t==="q"){R.qs=new Set([c.x.k]);q=A<=1?mkExcV("excV"):A>=3?(mkExcV("excT")||mkExc()):mkExc()}
     else if(c.t==="v"){R.vs=[c.v];if(!Array.isArray(R.tn))R.tn=null;q=A>=3?(mkConjT()||mkConj()):mkConj()}
     return q&&q.key===c.key?q:null
   }finally{R.lock=0;R.rvq=0;Object.assign(R,sv)}}
-function next(){if(R.n>=10)return end();let q=null;try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=q;show()}
+function next(){if(R.n>=10)return end();let q=null;try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
 /* C4 : navigation au clavier — après le changement de question, le focus retombait sur <body> (repartir du haut de la page à chaque question) ;
    seulement si la dernière action vient du clavier (KBM), pour ne rien changer au toucher ni à la souris */
 var KBM=0;try{addEventListener("keydown",e=>{if(["Tab","Enter"," ","ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key))KBM=1},true);addEventListener("pointerdown",()=>{KBM=0},true)}catch(e){}
@@ -6464,9 +6506,10 @@ function draw(){
   else if(q.ty==="speak")b=`<h2>Dis à voix haute : <span class="w">${q.es}</span>${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
   else if(q.ty==="excT"||q.ty==="conjT")b=`<h2>${q.ty==="excT"?tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`:XH(Object.assign({},q,{ty:"conj"}),sp)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkX()"><button class="btn" id="chk" onclick="chkX()">Vérifier</button>`;
   else if(q.ty==="type"||q.ty==="dict")b=`<h2>${q.ty==="dict"?"Écoute, puis écris ce que tu entends"+sp:q.pr?String(q.pr).replace(/</g,"&lt;"):tr("Écris en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
+  else if(q.rc)b=rcHtml(q,sp);
   else{
     let h=q.ty==="tf"?tr("Vrai ou faux : {0} veut dire « {1} »",`<span class="w" translate="no">${q.txt}</span>`,q.m)+sp:q.ty==="odd"?tr("Quel mot n'appartient pas au même groupe ?"):q.ty==="fr2P"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.fr}</span>`,tr(LFR[lg()])):q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="listen"?`Écoute, puis choisis le mot${sp}`:q.ty==="listenP"?`Écoute la phrase, puis choisis sa traduction${sp}`:q.ty==="listenT"?`Écoute le texte, puis réponds à la question${sp}<p class="sub" style="margin:8px 0 0">${q.p}</p>`:q.ty==="cloze"?`${tr("Complète la phrase :")} <span class="w" translate="no">${q.txt}</span><p class="sub" style="margin:6px 0 0">${q.fr}</p>`:`<div class="txt" translate="no">${q.txt}</div>${q.p}`;
-    const xh=XH(q,sp);if(xh)h=xh;if(q.rev)h=`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`+h;
+    const xh=XH(q,sp);if(xh)h=xh;if(q.rev)h=`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`+h;if(q.rcN)h+=`<p class="sub rcm">${tr("Pas tout à fait. Choisis parmi les propositions.")}</p>`;
     b=`<h2>${h}</h2>`+q.o.map((o,i)=>`<button class="opt"${["cloze","conj","fr2es","listen","odd","fr2P"].includes(q.ty)?' translate="no"':""} onclick="ans(${i})">${o}</button>`).join("")+(t?`<button class="opt" onclick="ans(-1)">${tr("Je ne sais pas")}</button>`:"");
   }
   const pct=t?T.i*100/Math.max(1,T.list.length):R.n*10,lab=t?`<p class="skl">${tr("Test de niveau · palier {0}",NL[T.l].split(" ")[0])}</p>`:(R.note&&R.n===0?`<p class="skl">🎤 ${tr("Reconnaissance vocale indisponible sur cet appareil : les exercices oraux sont remplacés par des exercices écrits.")}</p>`:"");
@@ -6513,8 +6556,36 @@ function tk(i){
 }
 function add(i){tk(i)}
 function rm(k){tk(R.q.cur[k])}
+/* ===== Rappel actif (phase 1, 09/12) : retrouver la forme de mémoire avant de voir les propositions =====
+   Formats à propositions dont une version à écrire existe déjà : fr2es → type, conj → conjT, exc (phrase à trou) → excT.
+   Progressif : seulement en leçon, pour une notion déjà comprise en contexte (palier ≥ 2 ; ≥ 3 au niveau A1 ou pour une notion difficile),
+   jamais pour une notion nouvelle ni un palier estimé. « Voir les propositions » ne bloque jamais : sans essai, la réponse choisie compte
+   exactement comme aujourd'hui ; après un essai faux, une bonne réponse choisie compte pleinement pour l'étape (seuil 7/10 inchangé)
+   et à moitié pour le carnet (« presque » : aucun palier perdu). Retrouvée de mémoire, elle compte comme une production écrite seule. */
+const RCCFG={p:2,pA1:3,pDif3:3,ty:{fr2es:"type",conj:"conjT",exc:"excT"}};
+function rcOk(q){if(!q||!R||R.mode!=="lesson"||!q.key||q.void||!RCCFG.ty[q.ty]||!Array.isArray(q.o)||q.o.length<2)return false;
+  if(q.ty==="exc"&&!(/_{3}/.test(q.h||"")&&String(q.g).length<=24))return false;
+  let e=null;try{e=mkGet(q.key)}catch(x){e=null}if(!e||e.g)return false;
+  let d=2;try{d=mkDif(q.key)}catch(x){}const need=Math.max(RCCFG.p,lv()<=1?RCCFG.pA1:0,d===3?RCCFG.pDif3:0);
+  return (e.p||0)>=need}
+function rcPrep(q){if(q&&rcOk(q)){q.rc=1;q.rcA=0}return q}
+/* même notion, version à écrire (champs des formats existants) */
+function rcTyped(q){if(q.ty==="fr2es"){const ac=synAcc(q.w);return{ty:"type",fr:q.w[1],es:q.w[0],acc:ac.length>1?ac:undefined,say:q.w[0],key:q.key,sol:q.sol,rcd:1}}
+  if(q.ty==="conj")return Object.assign({},q,{ty:"conjT",o:null,acc:String(q.g).split("|").map(x=>x.trim()).filter(Boolean),rc:0,rcd:1});
+  return{ty:"excT",key:q.key,g:q.g,acc:[q.g],h:q.h,sol:q.sol,rcd:1}}
+function rcHtml(q,sp){
+  const h=q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="conj"?XH(q,sp):tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`;
+  return `<h2>${q.rev?`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`:""}${h}</h2><p class="sub rcm">✍️ ${tr("Écris-le de mémoire.")}</p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')rcChk()"><button class="btn" id="chk" onclick="rcChk()">Vérifier</button> <button class="btn ghost" id="rch" onclick="rcHelp(0)">💡 ${tr("Voir les propositions")}</button>`}
+function rcChk(){const q=R.q,i=document.getElementById("ti");if(R.done||!q||!q.rc||!i||!i.value.trim())return;
+  const v=i.value.trim(),tq=rcTyped(q);let s=0,r=null;
+  if(tq.ty==="type"){try{r=EV.grade(v,tq);s=r.s}catch(x){s=0}}
+  else{const n=x=>String(x).toLowerCase().replace(/[.,;:!?¡¿«»"()]/g,"").replace(/\s+/g," ").trim();s=(tq.acc||[tq.g]).map(n).includes(n(v))?1:0}
+  if(s>=1){i.disabled=true;R.q=tq;R.evr=r;R.ua=v;fin(1,tq.sol,tq.key,"");if(tq.ty==="type")try{speak(tq.es)}catch(x){}return}
+  q.rcA=1;q.rcV=v;rcHelp(1)}
+function rcHelp(att){const q=R.q;if(R.done||!q||!q.rc)return;q.rc=0;q.rcN=att?1:0;draw();kbFocus(".q .opt")}
 function ans(i){
   if(R.done)return;const q=R.q,good=i>=0&&q.o[i]===q.g;if(i<0)R.idk=1;
+  if(q.rcA&&good)q.ks=.5;/* rappel actif : bonne réponse choisie après un essai de mémoire faux */
   if(R.mode!=="test")[...document.querySelectorAll(".opt")].forEach((e,k)=>{if(q.o[k]===q.g)e.classList.add("ok");else if(k===i)e.classList.add("ko")});
   R.ua=i>=0?q.o[i]:"";fin(good,q.sol,q.key);
 }
