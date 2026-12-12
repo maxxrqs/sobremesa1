@@ -1020,7 +1020,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=67").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=68").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -1958,6 +1958,9 @@ function mkTrfC(txt){const L=lg(),sr=S.sr||{};let K=[];try{K=sitNo(L,String(txt|
 /* vérification d'un candidat ; o = {txt réponse, ref modèle correct retenu, ok jugée entièrement correcte, pr consigne affichée, tgt clé cible, ctx contexte} */
 function mkTrfV(key,o){
   if(!o||o.ok!==true||!o.txt||!o.ref||!o.ctx||key===o.tgt)return false;
+  /* vérification finale (12/12) : une consigne qui décrit la réponse attendue (« Commande de l'eau. » → « Agua, por favor. ») en fait une production
+     guidée ; la notion reprend alors une construction demandée, pas un réemploi spontané. Aucune preuve de transfert dans ce cas (o.hi = consigne). */
+  if(o.hi)return false;
   const e=(S.sr||{})[key];if(!e||e.g||!(e.p>=CUTCFG.tP))return false;
   if((e.tc||[]).includes(o.ctx))return false;
   const L=lg();let a,b,p;try{a=itAn(L,[String(o.txt),""]);b=itAn(L,[String(o.ref),""]);p=o.pr?itAn(L,[String(o.pr),""]):null}catch(x){return false}
@@ -2518,7 +2521,9 @@ function weak(){LK2=0;stopSp();SCR="weak";
 }
 /* phase 1 : connaissance · utilisation · transfert des notions suivies par le carnet */
 function cutHtml(){let c={C:0,U:0,T:0};try{c=mkCUTStats()}catch(e){}if(!(c.C+c.U+c.T))return "";
-  return `<h3>${tr("Maîtrise des notions")}</h3><div class="stiles cut">${tile("📘",c.C,tr("Connaissance"))}${tile("✍️",c.U,tr("Utilisation"))}${tile("🌍",c.T,tr("Transfert"))}</div><p class="skl">${tr("Connaissance : tu reconnais et comprends. Utilisation : tu le produis toi-même. Transfert : tu le réemploies de toi-même dans une situation nouvelle.")}</p>`}
+  /* vérification finale (12/12) : aucun exercice actuel ne prouve un transfert (réponses guidées par leur consigne) ; la tuile et sa promesse
+     n'apparaissent que si une preuve existe */
+  return `<h3>${tr("Maîtrise des notions")}</h3><div class="stiles cut">${tile("📘",c.C,tr("Connaissance"))}${tile("✍️",c.U,tr("Utilisation"))}${c.T?tile("🌍",c.T,tr("Transfert")):""}</div><p class="skl">${c.T?tr("Connaissance : tu reconnais et comprends. Utilisation : tu le produis toi-même. Transfert : tu le réemploies de toi-même dans une situation nouvelle."):tr("Connaissance : tu reconnais et comprends. Utilisation : tu le produis toi-même.")}</p>`}
 function prog(t){LK2=0;
   SCR="home";PT=t||PT||"p";const i=xpInfo(),u=unl();
   const tabs=[["p","Progrès"],["q","Quêtes"],["s","Boutique"]].map(([k,n])=>`<button class="${PT===k?"on":""}" onclick="prog('${k}')">${tr(n)}</button>`).join("");
@@ -6072,7 +6077,7 @@ function irpChk(){const q=R.q;if(R.done||!q)return;let s,mb,msg="";
     for(const t of q.models){const g=eoGrade([i.value.trim()],t,lv());if(!best||g.s>best.s){best=g;bm=t}}s=best.score;mb=bm;msg=best.full?"":best.msg||""}
   else return;
   /* la cible et les appuis ne sont comptés que s'ils figurent dans le modèle retenu (une variante acceptée peut s'en passer) */
-  if(q.ty==="irpE"&&R.mode!=="test"&&s>=1&&msg==="")try{mkTrf({txt:document.getElementById("ti").value.trim(),ref:mb,ok:true,pr:q.npc,tgt:q.key,ctx:"r:"+EV.raw(q.npc).slice(0,80)})}catch(e){}
+  if(q.ty==="irpE"&&R.mode!=="test"&&s>=1&&msg==="")try{mkTrf({txt:document.getElementById("ti").value.trim(),ref:mb,ok:true,pr:q.npc,hi:q.hint,tgt:q.key,ctx:"r:"+EV.raw(q.npc).slice(0,80)})}catch(e){}
   const has=itHas(mb,q.cf);q.ks=has?s:null;q.ap=q.apk.filter(x=>itHas(mb,x.f)).map(x=>({key:x.key,f:x.f,s:s>=1?1:0,pr:false}));
   q.done=1;nxRe();fin(s,mb,has?q.key:null,msg);if(R.mode!=="test")try{speak(q.models[0])}catch(e){}}
 /* ---------- révision ciblée (rvQ → mkRvQ) : la notion échue elle-même, dans un exercice intégré si possible ---------- */
@@ -6376,7 +6381,7 @@ function chkR(){
   const q=R.q,i=document.getElementById("ti");if(R.done||!i||!i.value.trim())return;i.disabled=true;
   let best=null,bm=q.models[0];for(const t of q.models){const g=eoGrade([i.value.trim()],t,lv());if(!best||g.s>best.s){best=g;bm=t}}
   /* transfert (phase 1) : réponse libre entièrement correcte, notion réemployée sous la forme du modèle retenu, absente de la réplique */
-  if(R.mode!=="test"&&best.full)try{mkTrf({txt:i.value.trim(),ref:bm,ok:true,pr:q.npc,tgt:q.key,ctx:"r:"+EV.raw(q.npc).slice(0,80)})}catch(e){}
+  if(R.mode!=="test"&&best.full)try{mkTrf({txt:i.value.trim(),ref:bm,ok:true,pr:q.npc,hi:q.hint,tgt:q.key,ctx:"r:"+EV.raw(q.npc).slice(0,80)})}catch(e){}
   fin(best.score,best.score>0?q.models[0]:q.models[0]+(best.msg?" · "+best.msg:""),null,best.pct+" % "+tr("reconnu")+(best.msg&&!best.full?" · "+best.msg:""));
   if(R.mode!=="test")try{speak(q.es)}catch(e){}
 }
@@ -10245,7 +10250,7 @@ addEventListener("storage",e=>{try{if(!U||!e.key||e.newValue==null||!e.key.start
    compteurs (XP, jours, objectif du jour, bilan du jour) : gains des deux côtés additionnés ; niveaux, séries, dates, badges, progression du parcours :
    la plus grande valeur ; données d'apprentissage d'un même mot : version locale ; autres réglages : version locale, et la version du disque
    est conservée en copie avant d'être remplacée. */
-const PLF=["sc","lvl","sk","sr","mi","xp","xh","dx"],PADD=/^(PL\.[^.]+\.(xp|xh\.[^.]+|dx\.x)|days|qd\.(?!t0$)[^.]+)$/,
+const PPOS=/^PL\.[^.]+\.sr\.[^.]+\.[cj]$/,PLF=["sc","lvl","sk","sr","mi","xp","xh","dx"],PADD=/^(PL\.[^.]+\.(xp|xh\.[^.]+|dx\.x)|days|qd\.(?!t0$)[^.]+)$/,
   PMAX=/^(t|streak|best|lvSnz|PL\.[^.]+\.lvl)$|^(imm|pth|pmv|bd)\./,PAPP=/^(PL\.[^.]+\.(sc|sr|mi|sk)|pth|pa|rat|rq|md|cns|pmv)\./;
 const isO=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 function deq(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
@@ -10257,7 +10262,8 @@ function m3(b,l,r,p,cf){
   if(typeof l==="number"&&typeof r==="number"&&PADD.test(p)){const B=typeof b==="number"?b:0;return l===B?r:r===B?l:l>=B&&r>=B?l+r-B:Math.max(l,r)}
   if(deq(l,r)||deq(b,r))return l;if(deq(b,l))return r;
   if(isO(l)&&isO(r)){const B=isO(b)?b:{},o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=m3(B[k],l[k],r[k],p?p+"."+k:k,cf);if(v!==undefined)o[k]=v}return o}
-  if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],K=x=>JSON.stringify(x),nb=new Map(),nl=new Map(),out=r.slice();
+  /* preuves du carnet par palier (c, j) : tableaux positionnels, jamais fusionnés comme des listes (vérification finale 12/12) */
+  if(Array.isArray(l)&&Array.isArray(r)&&!PPOS.test(p)){const B=Array.isArray(b)?b:[],K=x=>JSON.stringify(x),nb=new Map(),nl=new Map(),out=r.slice();
     B.forEach(x=>nb.set(K(x),(nb.get(K(x))||0)+1));l.forEach(x=>nl.set(K(x),(nl.get(K(x))||0)+1));
     for(const[k,n] of nb){let d=n-(nl.get(k)||0);for(let i=out.length-1;i>=0&&d>0;i--)if(K(out[i])===k){out.splice(i,1);d--}}
     const vu=new Map();for(const x of l){const k=K(x),n=(vu.get(k)||0)+1;vu.set(k,n);if(n>(nb.get(k)||0))out.push(x)}return out}

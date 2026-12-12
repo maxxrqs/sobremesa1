@@ -46,10 +46,16 @@ with sync_playwright() as p:
         ck("transfert : ni palier, ni boîte, ni date de révision modifiés, aucune entrée créée",r["same"] and r["n"],r)
         r=ev("""(x)=>{const k=x.k;mkRec(k,{ty:'type'},0);const e=S.sr[k];return [e.p,e.t,e.tc.length]}""",pr)
         ck("oubli après transfert : un seul palier en moins (règle existante), preuves de transfert conservées",r==[3,1,1],r)
+        r2=ev("""(x)=>{const k=x.k;S.sr[k]=ENT_(4);delete S.sr[k].t;delete S.sr[k].tc;const z=xdP(lg()).find(z=>z.m===x.m);
+          const o={txt:x.m,ref:x.m,ok:true,pr:x.n,hi:gl(z.i),tgt:null,ctx:'t:2'};return [mkTrfV(k,o),mkTrf(o).length,S.sr[k].t||0]}""",pr)
+        ck("faux positif écarté : réponse guidée par une consigne qui la décrit (« Commande de l'eau. ») → aucune preuve de transfert",r2==[False,0,0],r2)
+        r2=ev("""(x)=>{const k=x.k;start('Saludos');S.sr[k]=ENT_(4);R.done=false;const z=xdP(lg()).find(z=>z.m===x.m);
+          R.q={ty:'replyQ',npc:z.n,hint:gl(z.i),models:[z.m,...z.va],es:z.m,sol:z.m,key:null};draw();document.getElementById('ti').value=z.m;chkR();return [R.ok>0,S.sr[k].t||0]}""",pr)
+        ck("réponse écrite réelle (replyQ) entièrement correcte : comptée pour l'étape, aucune preuve de transfert",r2==[True,0],r2)
 
     # ---------- rappel actif ----------
     ev("()=>{start('Saludos')}");pg.wait_for_timeout(300)
-    r=ev("""()=>{FRESH_();const q=mkQ0('fr2es',0),k=q.key,o=[];o.push(rcOk(q));S.sr[k]=ENT_(1);o.push(rcOk(q));S.sr[k]=ENT_(2);o.push(rcOk(q));
+    r=ev("""()=>{FRESH_();let q=null;for(let i=0;i<80&&!q;i++){q=mkQ0('fr2es',0);if(q&&mkDif(q.key)===3)q=null}const k=q.key,o=[];o.push(rcOk(q));S.sr[k]=ENT_(1);o.push(rcOk(q));S.sr[k]=ENT_(2);o.push(rcOk(q));
       S.sr[k]=Object.assign(ENT_(2),{g:1});o.push(rcOk(q));const lv0=S.lvl;S.lvl=1;S.sr[k]=ENT_(2);o.push(rcOk(q));S.sr[k]=ENT_(3);o.push(rcOk(q));S.lvl=lv0;
       const m=R.mode;R.mode='test';o.push(rcOk(q));R.mode=m;return o}""")
     ck("progressivité : nouveau/palier 1 → propositions ; palier 2 → de mémoire ; A1 exige palier 3 ; jamais en test ni sur palier estimé",r==[False,False,True,False,False,True,False],r)
@@ -66,8 +72,8 @@ with sync_playwright() as p:
     ck("aide sans essai : propositions affichées, bonne réponse comptée comme aujourd'hui (étape +1, carnet plein)",r["opts"]>=2 and not r["note"] and r["ok"]==1 and r["ty"]=="fr2es" and r["p"]>=2,r)
     s=setup()
     r=ev("""()=>{const k=R.q.key,e0=JSON.parse(JSON.stringify(S.sr[k]));document.getElementById('ti').value='zzzz';rcChk();const note=!!document.querySelector('.rcm'),done=R.done;
-      const i=R.q.o.indexOf(R.q.g);ans(i);const e=S.sr[k];return {note,done,ok:R.ok,p:e.p,p0:e0.p,b:e.b,b0:e0.b,miss:(R.miss||[]).includes(k)}}""")
-    ck("essai faux puis bonne proposition : pas bloquant, étape +1, carnet « presque » sans perte de palier",r["note"] and r["done"] is False and r["ok"]==1 and r["p"]>=r["p0"] and r["b"]<=r["b0"]+0,r)
+      const i=R.q.o.indexOf(R.q.g);ans(i);const e=S.sr[k];return {note,done,ok:R.ok,same:JSON.stringify([e.p,e.b,e.d,e.c])===JSON.stringify([e0.p,e0.b,e0.d,e0.c]),miss:(R.miss||[]).includes(k)}}""")
+    ck("essai faux puis bonne proposition : pas bloquant, étape +1, carnet sans progression (palier, boîte, date, preuves inchangés), notion notée à revoir",r["note"] and r["done"] is False and r["ok"]==1 and r["same"] and r["miss"],r)
     s=setup()
     r=ev("""()=>{const k=R.q.key,p0=S.sr[k].p;document.getElementById('ti').value='zzzz';rcChk();const i=R.q.o.findIndex(o=>o!==R.q.g);ans(i);return {ok:R.ok,p:S.sr[k].p,p0}}""")
     ck("essai faux puis mauvaise proposition : erreur comme aujourd'hui (règle d'oubli existante)",r["ok"]==0 and r["p"]>=1,r)
@@ -87,18 +93,28 @@ with sync_playwright() as p:
       S.sr[le[0].key].d=dayN()+5;const u=rvMix([lw[0],le[0]]).map(c=>c.t);R.rvt=[];return {a,b,f,u}}""")
     ck("après deux révisions du même type, une notion d'un autre type presque aussi urgente passe devant",r["a"][0]=="e",r)
     ck("sinon l'ordre de priorité est inchangé ; une notion fragile n'est jamais repoussée ; une notion peu urgente ne passe pas devant",r["b"][0]=="w" and r["f"][0]=="w" and r["u"][0]=="w",r)
-    r=ev("""()=>{FRESH_();const W=ALL.filter(w=>(w[2]||1)<=2).slice(0,12).map(w=>w[0]),X=XP.filter(x=>x.l<=2).slice(0,6).map(x=>'e:'+x.e);
+    r=ev("""()=>{FRESH_();const W=ALL.filter(w=>(w[2]||1)<=2).slice(0,3).map(w=>w[0]),X=XP.filter(x=>x.l<=2).slice(0,3).map(x=>'e:'+x.e);
       [...W,...X].forEach(k=>{S.sr[k]=Object.assign(ENT_(3),{d:dayN()})});start('Révision');const T=[];let sv=R;
       for(let i=0;i<10;i++){let q=null;try{q=rvQ()}catch(e){}if(!q)break;T.push(q.key.startsWith('e:')?'e':'w')}
       const tri=T.some((t,i)=>i>=2&&T[i-1]===t&&T[i-2]===t);return {T,tri}}""")
-    ck("séance Réviser (mots et expressions échus) : jamais trois révisions du même type d'affilée",len(r["T"])>=6 and not r["tri"],r)
+    ck("séance Réviser (3 mots, 3 expressions également urgents : une alternative est toujours dans la fenêtre) : jamais trois révisions du même type d'affilée",len(r["T"])>=5 and not r["tri"],r)
+    r=ev("""()=>{FRESH_();const W=ALL.filter(w=>(w[2]||1)<=2).slice(0,6).map(w=>w[0]);W.forEach(k=>{S.sr[k]=Object.assign(ENT_(3),{d:dayN()})});
+      const exp=mkDue().sort(mkPri).map(x=>x.key);start('Révision');const got=[];for(let i=0;i<6;i++){const q=rvQ();if(!q)break;got.push(q.key)}return {exp,got}}""")
+    ck("garantie limitée : sans notion d'un autre type assez urgente, l'ordre de priorité est conservé (trois révisions du même type peuvent se suivre)",len(r["got"])>=5 and r["got"]==[k for k in r["exp"] if k in r["got"]],r)
     r=ev("""()=>{FRESH_();const k='hola';const d=[];for(let i=0;i<4;i++){if(i){S.sr[k].s-=60;S.sr[k].d=dayN()}mkRec(k,{ty:'type'},1);d.push(S.sr[k].d-dayN())}return d}""")
     ck("intervalles inchangés (croissants, échelle SRI × facilité)",r==sorted(r) and r[0]>=1,r)
+
+    # ---------- fusion entre onglets ----------
+    r=ev("""()=>{const E=(c,t,tc)=>({PL:{es:{sr:{x:Object.assign({p:2,b:2,d:5,c},t!=null?{t,tc}:{})}}}});const cf=[];
+      const o=m3(E([1,1,0,0]),E([2,1,0,0]),E([1,2,0,0]),'',cf).PL.es.sr.x,o2=m3(E([1,1,0,0]),E([1,1,0,0]),E([1,1,1,0],1,['a']),'',[]).PL.es.sr.x;return {c:o.c,cf,c2:o2.c,t2:o2.t,tc2:o2.tc}}""")
+    ck("fusion de deux onglets : preuves par palier gardées position par position (pas de mélange), progression de l'autre onglet reprise",r["c"]==[2,1,0,0] and r["cf"]==[] and r["c2"]==[1,1,1,0] and r["t2"]==1 and r["tc2"]==["a"],r)
 
     # ---------- affichage ----------
     r=ev("""async()=>{await setUI('fr');FRESH_();S.sr={hola:ENT_(2),gracias:ENT_(4)};S.sr.gracias.t=1;S.sr.gracias.tc=['x'];prog('p');const t=document.body.innerText,m=/📘 (\\d+)[\\s\\S]*?✍️ (\\d+)[\\s\\S]*?🌍 (\\d+)/.exec(t);return [t.includes('Maîtrise des notions'),t.includes('Transfert'),m&&[m[1],m[2],m[3]]]}""")
     ck("profil : bloc Maîtrise des notions (1 connaissance, 0 utilisation, 1 transfert)",r==[True,True,["1","0","1"]],r)
-    r=ev("""async()=>{await setUI('en');prog('p');const t=document.body.innerText;await setUI('fr');return t.includes("Mastery of what you've learned")&&t.includes('Knowledge')&&!t.includes('Maîtrise des notions')}""")
+    r=ev("""()=>{FRESH_();S.sr={hola:ENT_(2),gracias:ENT_(4)};prog('p');const t=document.body.innerText;return [t.includes('Maîtrise des notions'),t.includes('Transfert'),t.includes('Utilisation : tu le produis')]}""")
+    ck("profil sans preuve de transfert : pas de tuile ni de promesse « Transfert »",r==[True,False,True],r)
+    r=ev("""async()=>{S.sr.gracias.t=1;S.sr.gracias.tc=['x'];await setUI('en');prog('p');const t=document.body.innerText;await setUI('fr');return t.includes("Mastery of what you've learned")&&t.includes('Knowledge')&&!t.includes('Maîtrise des notions')}""")
     ck("profil en anglais : bloc traduit",r,r)
     ck("aucune erreur JavaScript",not errs,errs[:3])
     b.close()
