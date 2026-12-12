@@ -39,7 +39,7 @@ with sync_playwright() as p:
 
     # ---------- B. transfert : faux positifs écartés, confirmation exigée ----------
     ev("()=>LANG_('es',2)")
-    TX="Ayer comí paella con mi amigo en la playa, pero no tenía hambre porque desayuné mucho."
+    TX="Ayer yo comí paella con el amigo en la playa, pero no tenía hambre porque desayuné mucho."
     r=ev("""(T)=>{FRESH_();for(const k of ['v:comer','la playa','pero','porque','ayer','el amigo','hola','v:tener'])S.sr[k]=ENT_(4);
       const a=p2An(T,{g:['past'],min:7}),ok=p2Judge(a).s,u=p2Use(a.keys,{pr:'',fr:HIER_,shown:new Set(),ctx:'p:pp_hier'});
       return {ok,keys:a.keys,tq:u.tq,T:u.T,ayer:!!(S.sr.ayer.tq||[]).length,cut:mkCUT('v:comer')}}""",TX)
@@ -82,6 +82,21 @@ with sync_playwright() as p:
       const u=p2Use(sitNo('es','Ayer fui a la playa con mi hermana.'),{pr:'',fr:'',shown:new Set(),ctx:'p:new'});const st=p2St();st.sd={'la playa':dayN()-1};
       const u2=p2Use(sitNo('es','Ayer fui a la playa con mi hermana.'),{pr:'',fr:'',shown:new Set(),ctx:'p:new'});return {a:u.T.length+u.tq.length,b:u2.T}}""")
     ck("notion travaillée en mise en situation aujourd'hui : pas de transfert ; travaillée la veille : transfert possible",r["a"]==0 and r["b"]==["la playa"],r)
+    # justesse : seules les formes vérifiables sans IA prouvent quelque chose ; une erreur locale annule toute preuve
+    r=ev("""()=>{FRESH_();const t=dayN();for(const k of ['v:comer','la playa','el queso','pero','v:ir','con'])S.sr[k]=Object.assign(ENT_(4),{d:t-1});
+      const E=x=>{const a=p2An(x,{g:[],min:4});return {s:p2Judge(a).s,est:p2Est(a),err:a.gr.err}};
+      const nosub=E('Ayer comí paella en casa con mi hermana.'),sub=E('Ayer yo comí paella en casa con mi hermana.'),bad=E('Ayer yo comió en la playa con mi hermana.'),
+        det=E('Quiero la queso y pan para mi hermana.'),ok=E('Quiero el queso y pan, pero no tengo dinero.');
+      p2Go('pp',P2T.find(x=>x.id==='pp_hier'));document.getElementById('p2t').value='Ayer yo comió en la playa con mi hermana, pero no fui al cine.';p2Chk();
+      const ui={s:P2.res.j.s,msg:document.querySelector('.p2').innerText.includes('yo comió')};document.getElementById('p2t').value='Ayer yo comió en la playa con mi hermana, pero no fui al cine nunca.';p2Chk();
+      const d0=S.sr['la playa'].d,tq0=(S.sr['la playa'].tq||[]).length+(S.sr.pero.tq||[]).length;P2=null;
+      return {nosub:nosub.est.includes('v:comer'),sub:sub.est.includes('v:comer'),bad:[bad.s,bad.est.length,bad.err],det:[det.s,det.est.length],ok:[ok.s,ok.est.includes('el queso'),ok.est.includes('pero'),ok.est.includes('con')],ui,d0:d0-t,tq0,
+        adp:JSON.stringify(adpFmt({ty:'p2W'}))}}""")
+    ck("justesse : verbe sans sujet exprimé → mobilisé mais sans preuve ; avec son pronom sujet accordé → vérifiable",not r["nosub"] and r["sub"],r)
+    ck("erreur locale (« yo comió », « la queso ») → « presque », message d'accord, aucune notion prouvée",r["bad"][0]==0.5 and r["bad"][1]==0 and r["det"]==[0.5,0] and r["ui"]["s"]==0.5 and r["ui"]["msg"],r)
+    ck("phrase sans erreur : nom accordé et connecteur prouvés, préposition courte jamais",r["ok"]==[1,True,True,False],r)
+    ck("production avec erreur, deux essais : ni révision consolidée, ni transfert « à confirmer » (dates intactes)",r["d0"]==-1 and r["tq0"]==0,r)
+    ck("profil de compétences : une production libre non corrigée pèse peu et ne compte pas comme production",r["adp"]=='{"w":0.3,"prod":false}',r)
     # ---------- C. consolidation : le réemploi remplace la révision ----------
     r=ev("""()=>{FRESH_();const t=dayN();S.sr['la playa']=Object.assign(ENT_(3,5),{d:t-1,b:3});S.sr['el amigo']=Object.assign(ENT_(3,5),{d:t+5});
       const u=p2Use(sitNo('es','Ayer fui a la playa con el amigo de mi hermana.'),{pr:'',fr:'',shown:new Set(),ctx:'p:x'}),a=S.sr['la playa'],f=S.sr['el amigo'];
@@ -129,9 +144,29 @@ with sync_playwright() as p:
         p2St().ep={h1:{i:1,d:dayN()-ago}};p2Go('ep');const f=sitLab(k);document.getElementById('p2t').value='Hoy estoy bien. '+f.charAt(0).toUpperCase()+f.slice(1)+' es muy bonito y yo vivo aquí con mi familia.';p2Chk();
         res[ago]={k,s:P2.res.j.s,tq:(P2.res.u||{tq:[]}).tq.includes(k)};P2=null;IM=null}window.sitOK=so;return res}""")
     ck("rappel d'épisode : notion de l'épisode précédent réemployée 2 jours après → « à confirmer » ; épisode joué le jour même → rien",r["2"]["s"]==1 and r["2"]["tq"] and not r["0"]["tq"],r)
+    r=ev("""()=>{FRESH_();S.lvl=1;p2St().ep={h1:{i:2,d:dayN()-3}};const nx=p2EpNext().sc.id;imStart(nx);IM.ok=4;IM.n=6;imEnd();const a=p2St().ep.h1.i;
+      imStart('a1hora');IM.ok=4;IM.n=6;imEnd();IM=null;return {nx,a,b:p2St().ep.h1.i}}""")
+    ck("intégration : la situation de l'épisode en cours jouée depuis le parcours compte pour l'histoire (pas de doublon) ; une autre situation non",r["a"]==3 and r["b"]==3,r)
     r=ev("""()=>{FRESH_();S.lvl=2;const so=window.sitOK;window.sitOK=()=>true;p2St().ep={h2:{i:3,d:dayN()-1}};p2Go('ep');const g=P2.g.slice(),t=P2.T.id;P2=null;window.sitOK=so;return {g,t}}""")
     ck("histoire A2 : le rappel demande de raconter au passé (contexte propre à l'épisode)",r["g"]==["past"] and r["t"]=="ep:h2:3",r)
 
+    # micro : dictée (reconnaissance vocale simulée) → texte ajouté, production orale ; refus du micro → message, saisie possible ; aucune IA requise
+    r=ev("""async()=>{FRESH_();LANG_('es',2);for(let i=0;i<8;i++)S.sr['k'+i]=ENT_(3);const P0=SR.prototype.start,P1=SR.prototype.stop,MP=window.micPre;
+      SR.prototype.start=function(){const me=this;setTimeout(()=>{me.onresult&&me.onresult({resultIndex:0,results:[Object.assign([{transcript:'Ayer fui a la playa con mi hermana y comimos paella',confidence:.9}],{isFinal:true,length:1})]});me.onend&&me.onend()},50)};SR.prototype.stop=function(){};
+      window.micPre=async()=>"";micPre=window.micPre;p2Go('pp',P2T.find(t=>t.id==='pp_hier'));await p2Rec();await new Promise(r=>setTimeout(r,400));
+      const v=document.getElementById('p2t').value,oral=P2.oral;p2Chk();const adK=Object.keys((adpSt().e||{}).eo||{}).length;
+      window.micPre=async()=>"not-allowed";micPre=window.micPre;P2.res=null;P2.rec=0;P2.att=0;p2Draw();await p2Rec();const fb=document.getElementById('p2f').innerText;
+      const ta=!document.getElementById('p2t').disabled;SR.prototype.start=P0;SR.prototype.stop=P1;window.micPre=MP;micPre=MP;P2=null;
+      return {v,oral,adK,fb:fb.length>5,ta,ai:typeof claude==='undefined'}}""")
+    ck("micro : dictée ajoutée au texte et comptée comme production orale ; micro refusé → message et saisie au clavier possible ; sans IA",
+       "playa" in r["v"] and r["oral"] and r["adK"]>=1 and r["fb"] and r["ta"],r)
+    # deux onglets : historiques réunis, histoire au plus loin, preuves « à confirmer » réunies, aucun conflit signalé
+    r=ev("""()=>{const A={id:'pp_hier',k:'pp',d:1,s:1},B={id:'mi_fete',k:'mi',d:2,s:1},C={id:'pp_voyage',k:'pp',d:2,s:.5};
+      const b={p2:{es:{h:[A],ep:{h1:{i:1,d:5}},ed:5}},PL:{es:{sr:{'la playa':{p:4,tq:[{c:'p:a',d:1}]}}}}},l={p2:{es:{h:[A,B],ep:{h1:{i:2,d:6}},ed:6}},PL:{es:{sr:{'la playa':{p:4,tq:[{c:'p:a',d:1},{c:'p:b',d:2}]}}}}},
+        rr={p2:{es:{h:[A,C],ep:{h1:{i:3,d:7}},ed:7}},PL:{es:{sr:{'la playa':{p:4,tq:[{c:'p:a',d:1},{c:'c:cafe',d:2}]}}}}},cf=[];const o=m3(b,l,rr,'',cf);
+      return {h:o.p2.es.h.map(x=>x.id).sort(),i:o.p2.es.ep.h1.i,ed:o.p2.es.ed,tq:o.PL.es.sr['la playa'].tq.map(x=>x.c).sort(),cf}}""")
+    ck("fusion entre onglets : historiques réunis, histoire et jour au plus loin, preuves « à confirmer » réunies, sans conflit",
+       r["h"]==["mi_fete","pp_hier","pp_voyage"] and r["i"]==3 and r["ed"]==7 and r["tq"]==["c:cafe","p:a","p:b"] and r["cf"]==[],r)
     # ---------- F. interface : 5 langues étudiées × 3 langues d'interface, mobile ----------
     bad=[]
     for ui in ["fr","en","de"]:
