@@ -1023,7 +1023,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=70").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=71").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -5663,6 +5663,7 @@ function pstart(id){
   LK2=1;FXS=0;xens();SCR="home";INL=1;
   R={mode:"lesson",t:st.t||"Chunk",n:0,ok:0,xp:0,cat:null,pid:id,pt:st.pt||null,ws:st.ws||null,dp:st.dp||null,gp:st.gp||null,go:st.go||null,xs:st.xs||null,qs:st.qs||null,vs:st.vs||null,pp:st.pp||null,kn:st.kn||null,tn:st.tn||null};
   if(st.t==="EO"&&!SR)R.note=1;
+  R.p2=p2Slot(id,st);
   let pre=[];try{pre=adPre(st)||[]}catch(e){}
   let di=discItems(st);if(pre.length){const pk=new Set(pre.map(x=>x.k)),d2=pre.concat(di.filter(x=>!pk.has(x.k)));d2.pre=1;d2.intro=di.intro;di=d2}
   if(di.length>DISC_MAX&&!st.tn){const sh=new Set(di.slice(0,DISC_MAX).map(x=>x.k)),hid=new Set(di.slice(DISC_MAX).map(x=>x.k));
@@ -5675,7 +5676,8 @@ function pstart(id){
 function pathCont(){let it=null;try{it=pathItems().find(x=>!x.done&&!x.lock&&!(x.opt&&x.last!=null))}catch(e){}if(!it){home();return}if(it.test){lvTest();return}pstart(it.id)}
 function pathItems(){
   const pl=pathPlan(),pd=S.pth||{},all=!!S.pthAll,out=[];
-  pl.units.forEach(u=>u.steps.forEach(x=>{const sx=x.sit?immP(lg()).find(z=>z.id===x.sit):null;const it={id:x.id,ic:x.ic,lab:sx?scT(sx).t:x.lab,sub:x.sit?tr(x.sub):x.sub,u:u.n,go:x.test?"lvTest()":`pstart('${x.id}')`,test:!!x.test,opt:!!x.opt};it.best=x.test?0:pd[pthK(it.id)]||0;it.done=!x.test&&it.best>=6;const la=(S.pa||{})[pthK(it.id)];it.last=x.test||la==null?null:la;out.push(it)}));
+  pl.units.forEach(u=>u.steps.forEach(x=>{const sx=x.sit?immP(lg()).find(z=>z.id===x.sit):null;let ep=null;if(sx)try{ep=p2EpOf(sx.id)}catch(e){ep=null}
+    const it={id:x.id,ic:ep?"📖":x.ic,lab:sx?scT(sx).t:x.lab,sub:ep?tr("Épisode {0}/{1} · {2} (facultatif)",ep.i+1,ep.n,tr(ep.a.t)):x.sit?tr(x.sub):x.sub,u:u.n,go:x.test?"lvTest()":`pstart('${x.id}')`,test:!!x.test,opt:!!x.opt};it.best=x.test?0:pd[pthK(it.id)]||0;it.done=!x.test&&it.best>=6;const la=(S.pa||{})[pthK(it.id)];it.last=x.test||la==null?null:la;out.push(it)}));
   let open=true;out.forEach(x=>{x.lock=!x.done&&!open&&!all;if(!x.done&&!x.opt)open=false});
   return out;
 }
@@ -5725,7 +5727,7 @@ function pathHtml(){
   pl.units.forEach(u=>{u._b=ix;ix+=u.steps.length;u._d=it.slice(u._b,u._b+u.steps.length).every(x=>x.done)});
   /* chapitres : on regroupe les unités du niveau par 5 à 7 pour ne pas afficher une liste interminable */
   const CH=chaps(pl.units);
-  if(CH.length<2)return lvBanner()+head+hstrip()+p2Home()+`<h3>${tr("Ton parcours")} · ${dn}/${it.length}</h3>${pl.units.map(u=>uh(u,u.n)).join("")}`+lvHdr(pl);
+  if(CH.length<2)return lvBanner()+head+hstrip()+`<h3>${tr("Ton parcours")} · ${dn}/${it.length}</h3>${pl.units.map(u=>uh(u,u.n)).join("")}`+lvHdr(pl);
   let cc=CH.findIndex(c=>c.some(u=>u.n===cu));if(cc<0)cc=CH.length-1;
   const prv=c=>c.filter(u=>!u.cons).slice(0,3).map(u=>u.title).join(" · ")+(c.length>3?" …":"");
   const ck=lg()+":"+lv()+":"+cc;S.chs=S.chs||{};
@@ -5735,7 +5737,7 @@ function pathHtml(){
   const past=CH.slice(0,cc).map((c,i)=>`<details class="chap"><summary><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${tr("Chapitre {0}",i+1)} · ${chName(i,CH.length)}</b><small>${prv(c)}</small></summary>${c.map((u,k)=>uh(u,k+1)).join("")}</details>`).join("");
   const now=`<div class="chh"><b>${tr("Chapitre {0}",cc+1)} · ${chName(cc,CH.length)}</b><span>${tr("{0}/{1} unités",cd,cur3.length)}</span><i class="bar"><i style="width:${Math.round(cd/cur3.length*100)}%"></i></i></div>`+cur3.map((u,k)=>uh(u,k+1)).join("");
   const next=CH.slice(cc+1).map((c,i)=>`<div class="chlock" aria-disabled="true"><span aria-hidden="true">🔒</span><b>${tr("Chapitre {0}",cc+i+2)} · ${chName(cc+i+1,CH.length)}</b><small>${prv(c)}</small></div>`).join("");
-  return lvBanner()+okc+head.replace(/<span class="stbadge">[^<]*<\/span>/,`<span class="stbadge">${tr("Chapitre {0}",cc+1)} · ${tr("Unité {0}/{1}",Math.max(1,cur3.findIndex(u=>u.n===cu)+1),cur3.length)}</span>`)+hstrip()+p2Home()+past+now+next+lvHdr(pl);
+  return lvBanner()+okc+head.replace(/<span class="stbadge">[^<]*<\/span>/,`<span class="stbadge">${tr("Chapitre {0}",cc+1)} · ${tr("Unité {0}/{1}",Math.max(1,cur3.findIndex(u=>u.n===cu)+1),cur3.length)}</span>`)+hstrip()+past+now+next+lvHdr(pl);
 }
 /* nom d'une unité : le thème pour la première, puis ses vrais sous-thèmes (vocabulaire d'abord, grammaire en dernier) au lieu de « thème · 2 » */
 function uName(t,c,part,base){if(!part)return base;const pr=x=>x.t==="Exceptions"||x.t==="Conjugaison"||x.tn?2:x.t==="Expressions"?1:0,L=[],seen=new Set();
@@ -6493,7 +6495,7 @@ function mkRvQ(c,dw){
     else if(c.t==="v"){R.vs=[c.v];if(!Array.isArray(R.tn))R.tn=null;q=A>=3?(mkConjT()||mkConj()):mkConj()}
     return q&&q.key===c.key?q:null
   }finally{R.lock=0;R.rvq=0;Object.assign(R,sv)}}
-function next(){if(R.n>=10)return end();let q=null;try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
+function next(){if(R.n>=10)return end();if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
 /* C4 : navigation au clavier — après le changement de question, le focus retombait sur <body> (repartir du haut de la page à chaque question) ;
    seulement si la dernière action vient du clavier (KBM), pour ne rien changer au toucher ni à la souris */
 var KBM=0;try{addEventListener("keydown",e=>{if(["Tab","Enter"," ","ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key))KBM=1},true);addEventListener("pointerdown",()=>{KBM=0},true)}catch(e){}
@@ -6705,7 +6707,7 @@ function fin(good,sol,key,msg){
   const q=R.q,k=TYK[q.ty],s=good===true?1:good===false?0:Math.max(0,Math.min(1,+good||0)),full=s>=1,half=s>0&&s<1;R.done=true;if(typeof adpRec==="function")adpRec(q,s);
   const sc0=key?((S.sc||{})[key]||0):0,sr0=key?(S.sr||{})[key]:null,due0=!sr0||sr0.d<=dayN();let p0=0;try{p0=key?((mkGet(key)||{}).p||0):0}catch(e){}
   if(R.mode==="test"){const w=q.wt||1,mc=!!(q.o&&q.o.length>1),z=T.k[k]=T.k[k]||{c:0,n:0};T.m+=w;z.n++;if(s>0){T.p+=w*s;z.c+=s}else if(mc&&!R.idk)T.p-=w/(q.o.length-1);return adv()}
-  S.sk=S.sk||{};S.sk[k]=.9*sk(k)+.1*s;{const md=MODL[q.ty];if(md){S.md=S.md||{};const a=S.md[lg()]=S.md[lg()]||[];a.push(md);if(a.length>80)a.shift()}}
+  if(!q.p2){S.sk=S.sk||{};S.sk[k]=.9*sk(k)+.1*s}{const md=MODL[q.ty];if(md){S.md=S.md||{};const a=S.md[lg()]=S.md[lg()]||[];a.push(md);if(a.length>80)a.shift()}}
   /* exercice intégré : la notion cible est jugée sur son propre trou (q.ks), le reste de l'exercice sur l'ensemble (s) */
   const ks=q.ks!=null?q.ks:s,kfull=ks>=1,khalf=ks>0&&ks<1;
   if(key){if(kfull){S.sc[key]=Math.min(5,(S.sc[key]||0)+1);mkRec(key,q,1)}else if(!khalf){S.sc[key]=Math.max(0,(S.sc[key]||0)-1);mkRec(key,q,0)}else mkRec(key,q,ks)
@@ -6715,7 +6717,7 @@ function fin(good,sol,key,msg){
   /* chantier 3 : notions d'appui de la phrase (preuves des paliers 1–2 seulement, jamais de date) puis une explication au plus */
   try{const fo=s<1?xpFoc(ev):"";qNotions(q).appuis.forEach(x=>mkApp(x.key,q,x.s!=null?x.s:s,x.pr!=null?x.pr:!!fo&&(" "+x.f+" ").includes(" "+fo+" ")))}catch(e){}
   let X=null;try{const ua=R.ua!=null?R.ua:((document.getElementById("ti")||{}).value||"");X=xpl(q,ks,ev,p0,sol,ua)}catch(e){X=null}R.ua=null;
-  let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else tp=tpGet(q);
+  let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else if(!q.p2)tp=tpGet(q);
   save();
   /* lot 3 : en leçon, l'encouragement vient de la seule mascotte au-dessus de la carte ; la correction ne donne que la réponse */
   fxOk(s>0);const hd=full?(document.querySelector("#app>.lm .mas")?"":"¡Muy bien!"):half?tr(smVar("half")):tr(smVar("ko")),mm=msg?(half?msg+" · ":" · "+msg):"";
@@ -6734,6 +6736,7 @@ function end(){
     else{S.fl[pk]=(S.fl[pk]||0)+1;S.fm[pk]=(R.miss||[]).slice(0,12);
       pm=pb>=6?`<p>${tr("Cette étape était déjà validée (meilleur score : {0}/10).",sf(pb))}</p>`:`<p style="color:var(--ko);font-weight:700">🔒 ${tr("Il faut 7 bonnes réponses sur 10 pour valider l'étape.")}</p>`;
       if(pb<6&&S.fl[pk]>=2)mrv=`<p class="sub">${tr("Tu bloques sur cette étape ? Fais une mini-révision de tes erreurs, puis retente.")}</p><button class="btn ghost" onclick="miniRev('${R.pid}')">${tr("Mini-révision")}</button><br>`}}
+  if(R.pid)try{p2Tick(!!(R.q&&R.q.p2))}catch(e){}
   if(R.pid){S.sh=S.sh||{};const hk=lg()+":"+lv();(S.sh[hk]=S.sh[hk]||[]).push(R.ok);if(S.sh[hk].length>12)S.sh[hk].shift()}const up=0;save();const rdy=lvReady(),nv=!!(R.pid&&R.ok<7&&((S.pth||{})[pthK(R.pid)]||0)<6);
   $.innerHTML=head()+`<div class="q end win">${notes()}<div class="wm">${mas(R.ok>=7?"bravo":R.ok<=3?"triste":"content",150)}</div><div class="stars">${[1,2,3].map(n=>`<svg class="st${R.ok>=(n===1?4:n===2?7:9)?" on":""}" style="--d:${n*.22+.3}s" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.6 9.4l6.5-.8z"/></svg>`).join("")}</div><div class="big"><span class="cu" data-to="${R.ok}">0</span>/10</div><div class="chips2"><span class="pill xp">+<span class="cu" data-to="${R.xp+bonus}">0</span> XP</span><span class="pill fl">🔥 ${curStreak()}</span>${bonus?`<span class="pill">${tr("série parfaite !")}</span>`:""}</div>${up?`<p><b>${tr("Niveau supérieur débloqué : {0} 🎉",NL[lv()])}</b></p>`:""}${pm}${rdy?`<p><b>🎓 ${tr(CL.bt,NL[lv()].split(" ")[0])}</b></p><button class="btn" onclick="lvTest()">${gl(CL.bgo)}</button><br>`:""}${R.ok<7&&R.rec&&R.rec.length?`<button class="btn erb" onclick="erShow()">🔍 ${tr("Voir mes erreurs")}</button><br>`:""}${R.pid?(nv?`<button class="btn dis" aria-disabled="true" onclick="endErr()">${tr("Continuer le parcours")}</button><br>`:`<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button><br>`):""}<button class="btn${R.pid&&!nv?" ghost":""}" onclick="${R.pid||R.back?`pstart('${R.pid||R.back}')`:`start('${R.t}'${R.cat?","+JSON.stringify(R.cat).replace(/"/g,"&quot;"):""})`}">${R.back?(R.cons?tr("Passer à l'étape"):tr("Retenter l'étape")):nv?tr("Recommencer"):"Encore une série"}</button><br>${mrv}<button class="btn ghost" onclick="home()">Changer de thème</button></div>`;try{stopSp()}catch(e){}setTimeout(()=>{try{FX.play(up?"level":R.ok>=7?"win":R.ok<=3?"bad":"good")}catch(e){}},180);if(up||R.ok>=10)FX.confetti();cuRun();if(UNLQ){const u=UNLQ;UNLQ=null;/* lot 2 (05/12) : la fin allégée la montre après le ticket */if(typeof window.celAfter==="function")window.celAfter(()=>unitCelebrate(u));else setTimeout(()=>unitCelebrate(u),900)}
 }
@@ -9626,11 +9629,12 @@ function imEnd(){
   stopSp();const s=IM.s,p=Math.round(100*IM.ok/Math.max(1,IM.n)),bonus=IM.ok===IM.n?10:0,pid=IM.pid;
   dayTick();addXp(IM.xp+bonus);qTick(IM.ok,IM.n);qAdd("imm",1);S.imm=S.imm||{};const k=lg()+":"+s.id;S.imm[k]=Math.max(S.imm[k]||0,p);
   /* étape facultative du parcours : meilleure note sur 10 et dernière tentative (aucune incidence sur le déblocage) */
-  if(pid){const pk=pthK(pid),sc=Math.round(10*IM.ok/Math.max(1,IM.n));S.pth=S.pth||{};S.pth[pk]=Math.max(S.pth[pk]||0,sc);S.pa=S.pa||{};S.pa[pk]=sc}
+  /* intégration (12/12) : jouée depuis l'onglet Discuter, la situation note aussi son étape du parcours (jamais à refaire) */
+  {let pk=pid?pthK(pid):null;if(!pk)try{const y=sitLayout(lg())[s.id];if(y)pk=lg()+":"+y.L+":s"+s.id}catch(e){}
+   if(pk){const sc=Math.round(10*IM.ok/Math.max(1,IM.n));S.pth=S.pth||{};S.pth[pk]=Math.max(S.pth[pk]||0,sc);S.pa=S.pa||{};S.pa[pk]=sc}}
+  /* même situation jouée depuis le parcours, l'histoire ou la liste : l'épisode correspondant est compté, jamais à refaire */
+  try{p2EpMark(s.id);if(pid)p2Tick(1)}catch(e){}if(IM.ep)P2=null;
   save();
-  if(IM.ep)try{p2EpDone(IM.ep,p)}catch(e){}
-  /* même situation jouée depuis le parcours ou la liste : l'épisode correspondant de l'histoire est compté, jamais à refaire */
-  else try{const n=p2EpNext();if(n&&!n.done&&n.sc.id===s.id)p2EpDone({a:n.a.id,i:n.i},p)}catch(e){}
   IMV=s.v.map(v=>v[0]);const wk=[...IM.wk].filter(x=>(S.sr||{})[x]).slice(0,10);
   $.innerHTML=head()+`<div class="q end">${notes()}${mas(IM.ok>=IM.n*.7?"bravo":IM.ok<=IM.n*.3?"triste":"content",120)}<div class="big">${IM.ok}/${IM.n}</div><p><span>+${IM.xp+bonus} XP</span>${bonus?` <span>${tr("(sans faute !)")}</span>`:""}</p>${s.v.length?`<h3>${tr("À retenir")}</h3><ul class="vlist">${s.v.map((v,i)=>`<li><button class="spk sm" data-a="v${i}" onclick="aud('v${i}',[IMV[${i}]])" aria-label="${tr("Écouter ou arrêter")}">🔊</button> <b translate="no">${esc(v[0])}</b> — ${esc(gl(v[1]))}</li>`).join("")}</ul>`:""}${wk.length?`<p class="sub">${tr("Notions travaillées")} : <span translate="no">${wk.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:""}${IM.ep?`<button class="btn" onclick="IM=null;p2Hub()">${tr("Continuer l'histoire")}</button>`:pid?`<button class="btn" onclick="IM=null;pathCont()">${tr("Continuer le parcours")}</button><br><button class="btn ghost" onclick="imStart('${s.id}','${pid}')">${tr("Rejouer")}</button>`:`<button class="btn" onclick="imStart('${s.id}')">${tr("Rejouer")}</button><br><button class="btn ghost" onclick="imQuit()">${tr("Autre scénario")}</button>`}</div>`;FX.play(IM.ok>=IM.n*.7?"level":IM.ok<=IM.n*.3?"bad":"good");if(IM.ok>=IM.n*.8)FX.confetti();
   auSync();
@@ -9664,7 +9668,8 @@ function sitPlace(pc,L,l){if(pc.sitk===l+L)return;pc.sitk=l+L;let lay={};try{lay
   immP(l).forEach(s=>{const p=lay[s.id];if(!p||p.L!==L)return;const id="s"+s.id;if(pc.map[id])return;const st=us[p.u].steps;
     const x={id,ic:"🎭",lab:s.ti,sub:p.rev?"Mise en situation (révision, facultative)":"Mise en situation (facultative)",sit:s.id,opt:1,rk:p.rk},bi=st.findIndex(y=>y.bil||y.id[0]==="m"),at=bi>=0?bi:st.length,nx=st[at];
     st.splice(at,0,x);pc.map[id]=x;const fi=nx?pc.flat.indexOf(nx):-1;if(fi>=0)pc.flat.splice(fi,0,x);else pc.flat.push(x)})}
-function sitGo(id,st){IM=null;imStart(st.sit,id)}
+/* étape du parcours atteinte = situation ouverte (le parcours l'a débloquée), même si sitOK la jugerait encore fermée */
+function sitGo(id,st){IM=null;try{const n=p2EpNext();if(n&&!n.done&&n.sc.id===st.sit&&n.prev&&p2Ready()>=P2CFG.uMin)return p2Go("ep",null,id)}catch(e){}imStart(st.sit,id)}
 function sitCard(){const L=lg(),ss=immP(L).filter(s=>s.l<=lv());if(!ss.length)return "";const R0=sitR0();let K=new Set();try{K=adKnown()}catch(e){}
   const op=ss.filter(s=>sitOK(s,R0,K)),nb=ss.length-op.length,best=S.imm||{};
   return `<div class="cvc"><div class="cvh">${mas("content",64)}<div><b>${tr("Mises en situation")}</b><div class="sub">${tr("Des conversations courtes avec les mots que tu as déjà appris. Réponds en choisissant, en écrivant ou à l'oral selon ce que tu maîtrises.")}</div></div></div><div class="cvg">${op.map(s=>{const b=best[L+":"+s.id];return `<button class="chip" onclick="imStart('${s.id}')">🎭 ${esc(scT(s).t)}${b!=null?` · ${b} %`:""}</button>`}).join("")}</div>${nb?`<p class="sub">🔒 ${tr("{0} autres situations se débloquent en avançant dans le parcours.",nb)}</p>`:""}</div>`}
@@ -9892,15 +9897,29 @@ function p2Next(){const st=p2St(),d=dayN();if((st.h||[]).some(x=>x.d===d)||st.ed
   const h=st.h||[],lastK=h.length?h[h.length-1].k:"";
   return{k:lastK==="pp"?"mi":"pp"}}
 /* ---------- histoires ---------- */
-function p2Arc(){const l=lv();return P2E.filter(a=>a.L<=l).reverse().find(a=>{const s=(p2St().ep||{})[a.id];return !s||s.i<a.s.length})||P2E.filter(a=>a.L<=l).slice(-1)[0]}
-function p2EpNext(){const a=p2Arc();if(!a)return null;const s=(p2St().ep||{})[a.id]||{i:0},i=Math.min(s.i,a.s.length-1),done=s.i>=a.s.length;
-  const sc=immP(lg()).find(x=>x.id===a.s[i]);if(!sc)return null;let ok=false;try{ok=sitOK(sc,sitR0(),adKnown())}catch(e){ok=false}
-  return{a,i,sc,ok:ok&&!done,done,last:s.d,prev:i>0?immP(lg()).find(x=>x.id===a.s[i-1]):null}}
+/* Intégration au parcours (12/12) : les épisodes d'une histoire sont les mises en situation que le parcours du niveau place,
+   dans l'ordre où il les place (sitLayout) ; P2E garde le titre, l'introduction et la fin, et l'ordre d'avant sert à reprendre
+   l'avancée enregistrée (e.i premiers épisodes de l'ancien ordre). Un épisode est fait s'il a été joué comme épisode (e.x) ou si
+   l'étape du parcours correspondante a une note (S.pth / S.pa) : rien n'est à refaire. */
+function p2Eps(a){const l=lg(),ss=immP(l);let lay={};try{lay=sitLayout(l)}catch(e){lay={}}const ix=new Map(ss.map((s,i)=>[s.id,i]));
+  const E=ss.filter(s=>lay[s.id]&&lay[s.id].L===a.L).sort((x,y)=>lay[x.id].u-lay[y.id].u||ix.get(x.id)-ix.get(y.id));
+  return E.length?E:a.s.map(id=>ss.find(s=>s.id===id)).filter(Boolean)}
+function p2EpS(a){const st=p2St();st.ep=st.ep||{};const e=st.ep[a.id]=st.ep[a.id]||{i:0};
+  if(!e.x){e.x={};a.s.slice(0,e.i||0).forEach(id=>e.x[id]=e.d||1)}return e}
+function p2EpDn(a,id,e){if((e||p2EpS(a)).x[id])return true;const k=lg()+":"+a.L+":s"+id;return (S.pth||{})[k]!=null||(S.pa||{})[k]!=null}
+function p2Arc(){const A=P2E.filter(a=>a.L<=lv());return A.slice().reverse().find(a=>{const e=p2EpS(a);return p2Eps(a).some(s=>!p2EpDn(a,s.id,e))})||A.slice(-1)[0]}
+function p2EpNext(){const a=p2Arc();if(!a)return null;const E=p2Eps(a);if(!E.length)return null;const e=p2EpS(a);
+  let i=E.findIndex(s=>!p2EpDn(a,s.id,e));const done=i<0;if(done)i=E.length-1;const sc=E[i];
+  let ok=false;try{ok=sitOK(sc,sitR0(),adKnown())}catch(x){ok=false}
+  let prev=null;for(let j=i-1;j>=0;j--)if(p2EpDn(a,E[j].id,e)){prev=E[j];break}
+  return{a,i,n:E.length,sc,ok:ok&&!done,done,last:prev?(e.x[prev.id]||e.d):null,prev}}
+/* place d'une situation dans son histoire (libellé du parcours) */
+function p2EpOf(id){for(const a of P2E){const E=p2Eps(a),i=E.findIndex(s=>s.id===id);if(i>=0)return{a,i,n:E.length}}return null}
 /* ---------- écran commun ---------- */
 let P2=null;
 const P2IC={pp:"✍️",mi:"🎯",ep:"📖"},P2TI={pp:"Parle de toi",mi:"Mission",ep:"Histoire"};
-function p2Go(k,T){stopSp();try{axUnlock()}catch(e){}SCR="home";LK2=1;
-  if(k==="ep"){const n=p2EpNext();if(!n||!n.ok)return p2Hub();P2={k,n,a:n.a,att:0,shown:new Set(),txt:"",res:null,oral:false};
+function p2Go(k,T,pid){stopSp();try{axUnlock()}catch(e){}SCR="home";LK2=1;
+  if(k==="ep"){const n=p2EpNext();if(!n||!(n.ok||pid&&!n.done))return p2Hub();P2={k,n,a:n.a,att:0,shown:new Set(),txt:"",res:null,oral:false,pid:pid||null};
     /* premier épisode d'une histoire : aucun rappel ; ensuite rappel libre de l'épisode précédent */
     if(!n.prev){P2.res={s:1,skip:1};return p2EpPlay()}
     /* formulations variées d'un épisode à l'autre (jamais deux fois la même à la suite) */
@@ -9911,20 +9930,21 @@ function p2Go(k,T){stopSp();try{axUnlock()}catch(e){}SCR="home";LK2=1;
   P2.g=p2Goals(P2.T);P2.min=Math.max(3,Math.round((P2CFG.min[lv()]||6)*p2Ease()*(P2.k==="mi"?1.2:1)));p2Draw()}
 function p2Q(){const T=P2.T,nm=P2NAME[lg()]||"";if(P2.k==="ep")return tr(T.q,nm,esc(scT(P2.n.prev).t));return esc(tr(T.q))}
 function p2FrQ(){const T=P2.T;if(P2.k==="ep")return T.q.replace("{0}","").replace("{1}",P2.n.prev.ti);return T.q}
+/* critères non remplis, notions mobilisées et preuves du carnet (écran autonome et tâche finale du parcours) */
+function p2Crit(J,min){return J?J.c.filter(x=>!x.ok).map(x=>`<li class="ko">○ ${x.id==="lang"?esc(tr("Écris en {0} : une grande partie des mots n'est pas reconnue.",tr(LFR[lg()]))):x.id==="len"?esc(tr("Développe un peu : au moins {0} mots.",min)):x.id==="gram"?esc(tr("Vérifie l'accord : {0}.",x.e.map(y=>"« "+y+" »").join(", "))):esc(tr("Utilise au moins un verbe conjugué."))}</li>`).join(""):""}
+function p2Res(a,J,u,min){const crit=p2Crit(J,min),ks=((a&&a.keys)||[]).filter(k=>(S.sr||{})[k]).slice(0,8);
+  return (crit?`<ul class="p2l">${crit}</ul>`:"")+
+      (ks.length?`<p class="sub">${tr("Notions que tu as mobilisées")} : <span translate="no">${ks.map(x=>esc(sitLab(x))).join(" · ")}</span></p>${J.s>=1?`<p class="skl">${tr("Seules les formes que l'appli peut vérifier sans correcteur comptent pour ton carnet.")}</p>`:""}`:"")+
+      (u&&u.T.length?`<p class="sub p2t">🌍 ${tr("Réemploi spontané confirmé")} : <span translate="no">${u.T.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:"")+
+      (u&&u.tq.length?`<p class="sub">✨ ${tr("Bien retrouvé de mémoire")} : <span translate="no">${u.tq.map(x=>esc(sitLab(x))).join(" · ")}</span> <small>${tr("(transfert confirmé quand tu le réemploieras ailleurs, un autre jour)")}</small></p>`:"")+
+      (u&&u.cr.length?`<p class="sub">🔁 ${tr("Révision faite en l'utilisant")} : <span translate="no">${u.cr.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:"")}
 function p2Draw(){const T=P2.T,r=P2.res,J=r&&r.j,a=r&&r.a;
   const gl0=P2.g.map(g=>{const ok=a?a.gs.find(x=>x.g===g):null;return `<li class="${ok?ok.ok?"ok":"ko":""}">${ok?ok.ok?"✓":"○":"•"} ${esc(tr(P2G[g]))}</li>`}).join("");
-  const crit=J?J.c.filter(x=>!x.ok).map(x=>`<li class="ko">○ ${x.id==="lang"?esc(tr("Écris en {0} : une grande partie des mots n'est pas reconnue.",tr(LFR[lg()]))):x.id==="len"?esc(tr("Développe un peu : au moins {0} mots.",P2.min)):x.id==="gram"?esc(tr("Vérifie l'accord : {0}.",x.e.map(y=>"« "+y+" »").join(", "))):esc(tr("Utilise au moins un verbe conjugué."))}</li>`).join(""):"";
   let fb="";
-  if(r&&!r.skip){const ks=(a.keys||[]).filter(k=>(S.sr||{})[k]).slice(0,8);
-    fb=`<div class="fb fbm ${J.s>=1?"ok":"ko"}">${mas(J.s>=1?"bravo":J.s>0?"content":"triste",56)}<div><span>${J.s>=1?smBravo():J.s>0?tr("Presque !"):tr("Pas encore.")}</span> ${J.s>=1?esc(tr("Ta réponse est acceptée : il n'y a pas une seule bonne formulation.")):esc(tr("Complète ta réponse, puis vérifie de nouveau."))}</div></div>`+
-      (crit?`<ul class="p2l">${crit}</ul>`:"")+
-      (ks.length?`<p class="sub">${tr("Notions que tu as mobilisées")} : <span translate="no">${ks.map(x=>esc(sitLab(x))).join(" · ")}</span></p>${J.s>=1?`<p class="skl">${tr("Seules les formes que l'appli peut vérifier sans correcteur comptent pour ton carnet.")}</p>`:""}`:"")+
-      (r.u&&r.u.T.length?`<p class="sub p2t">🌍 ${tr("Réemploi spontané confirmé")} : <span translate="no">${r.u.T.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:"")+
-      (r.u&&r.u.tq.length?`<p class="sub">✨ ${tr("Bien retrouvé de mémoire")} : <span translate="no">${r.u.tq.map(x=>esc(sitLab(x))).join(" · ")}</span> <small>${tr("(transfert confirmé quand tu le réemploieras ailleurs, un autre jour)")}</small></p>`:"")+
-      (r.u&&r.u.cr.length?`<p class="sub">🔁 ${tr("Révision faite en l'utilisant")} : <span translate="no">${r.u.cr.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:"")}
+  if(r&&!r.skip)fb=`<div class="fb fbm ${J.s>=1?"ok":"ko"}">${mas(J.s>=1?"bravo":J.s>0?"content":"triste",56)}<div><span>${J.s>=1?smBravo():J.s>0?tr("Presque !"):tr("Pas encore.")}</span> ${J.s>=1?esc(tr("Ta réponse est acceptée : il n'y a pas une seule bonne formulation.")):esc(tr("Complète ta réponse, puis vérifie de nouveau."))}</div></div>`+p2Res(a,J,r.u,P2.min);
   const idea=P2.idea&&P2.idea.length?`<p class="sub p2i">💡 <span translate="no">${P2.idea.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:"";
   const done=r&&(r.j&&r.j.s>=1||P2.att>=2);
-  const ctx=P2.k==="ep"?`<p class="sub">${esc(tr("Épisode {0}/{1}",P2.n.i+1,P2.a.s.length))} · <b>${esc(tr(P2.a.t))}</b></p>`:"";
+  const ctx=P2.k==="ep"?`<p class="sub">${esc(tr("Épisode {0}/{1}",P2.n.i+1,P2.n.n))} · <b>${esc(tr(P2.a.t))}</b></p>`:"";
   $.innerHTML=head()+`<p class="skl" style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span style="flex:1"><b>${P2IC[P2.k]} ${tr(P2TI[P2.k])}</b></span><button class="chip" style="padding:4px 10px;min-height:0" onclick="p2Quit()" aria-label="${tr("Quitter")}">✕</button></p>
 <div class="q p2">${ctx}<h2>${p2Q()}</h2>${P2.g.length?`<p class="skl">${P2.k==="mi"?tr("Objectifs (à toi de choisir comment les dire) :"):tr("À penser :")}</p><ul class="p2l">${gl0}</ul>`:""}
 <p class="skl">${tr("Réponds en {0}, avec tes propres mots.",tr(LFR[lg()]))} ${tr("Environ {0} mots ou plus.",P2.min)}</p>
@@ -9934,9 +9954,10 @@ ${done?"":`<button class="btn" onclick="p2Chk()">${tr("Vérifier")}</button> ${S
 ${done?`<button class="btn" onclick="p2Cont()">${tr("Continuer")}</button>`:P2.att>=1?`<button class="btn ghost" onclick="p2Skip()">${tr("Passer")}</button>`:""}</div>`;
   auSync()}
 /* boîte à idées : notions du carnet utiles pour les objectifs ; montrées = jamais comptées comme transfert */
-function p2Idea(){const FM=p2Fld(lg()),gs=P2.g.filter(g=>P2F[g]),sr=S.sr||{},out=[];P2.txt=(document.getElementById("p2t")||{}).value||P2.txt;
+function p2Ideas(g){const FM=p2Fld(lg()),gs=g.filter(x=>P2F[x]),sr=S.sr||{},out=[];
   const ks=Object.keys(sr).filter(k=>sr[k]&&sr[k].p>=1&&!/^q:/.test(k)).sort((a,b)=>(sr[b].p||0)-(sr[a].p||0));
-  for(const k of ks){const f=FM.get(k);if(gs.length?f&&gs.some(g=>f.has(g)):!k.startsWith("e:"))out.push(k);if(out.length>=P2CFG.ideas)break}
+  for(const k of ks){const f=FM.get(k);if(gs.length?f&&gs.some(x=>f.has(x)):!k.startsWith("e:"))out.push(k);if(out.length>=P2CFG.ideas)break}return out}
+function p2Idea(){P2.txt=(document.getElementById("p2t")||{}).value||P2.txt;const out=p2Ideas(P2.g);
   if(P2.k==="ep")(P2.n.prev.v||[]).forEach(v=>{if(out.length<P2CFG.ideas+3)out.push(v[0])});
   P2.idea=out;out.forEach(k=>P2.shown.add(k));try{sitNo(lg(),out.join(" ")).forEach(k=>P2.shown.add(k))}catch(e){}p2Draw()}
 function p2Chk(){const i=document.getElementById("p2t");if(!i||!i.value.trim())return;P2.txt=i.value.trim();
@@ -9953,18 +9974,19 @@ function p2Rec1(a,j){const st=p2St(),d=dayN(),T=P2.T;if(P2.rec)return;P2.rec=1;
   save()}
 function p2Skip(){if(!P2.res){P2.att=2;P2.res={a:p2An("",{g:P2.g,min:P2.min}),j:{s:0,c:[],gm:0}};p2Rec1(P2.res.a,P2.res.j)}p2Cont()}
 function p2Cont(){if(P2&&P2.k==="ep")return p2EpPlay();P2=null;p2Hub()}
-function p2Quit(){stopSp();P2=null;S.mode="im";home()}
+function p2Quit(){stopSp();const pid=P2&&P2.pid;P2=null;if(!pid)S.mode="im";home()}
 async function p2Rec(){if(SRC){try{SRC.stop()}catch(e){}return}const fb=document.getElementById("p2f"),r=new SR();r.lang=LANGS[lg()].s;r.maxAlternatives=1;r.continuous=true;
   P2.txt=(document.getElementById("p2t")||{}).value||"";const pre=IOSW?"":await micPre();if(pre){fb.innerHTML=micErr(pre,"p2Draw()","p2Rec()");return}
   fb.innerHTML=`<p class="sub">${tr("Je t'écoute…")}</p>`;
   srAttach(r,(al)=>{const t=String(al[0]||"").trim();if(!t)return;P2.oral=true;P2.txt=(P2.txt?P2.txt+" ":"")+t;p2Draw()},(code,ss)=>{fb.innerHTML=micErr(code,"p2Draw()","p2Rec()",ss)});
   try{r.start()}catch(e){SRC=null;micSess(0);fb.innerHTML=micErr((e&&e.name)||"error","p2Draw()","p2Rec()")}}
 /* épisode : après le rappel, la mise en situation elle-même (moteur existant, format adapté au palier) */
-function p2EpPlay(){const n=P2.n;P2.play=1;imStart(n.sc.id,null);if(IM)IM.ep={a:n.a.id,i:n.i}}
-function p2EpDone(ep,p){const st=p2St(),d=dayN();st.ep=st.ep||{};const e=st.ep[ep.a]=st.ep[ep.a]||{i:0};if(ep.i>=e.i){e.i=ep.i+1;e.d=d}st.ed=d;P2=null;save()}
+function p2EpPlay(){const n=P2.n;P2.play=1;imStart(n.sc.id,P2.pid||null);if(IM)IM.ep={a:n.a.id,i:n.i}}
+function p2EpMark(id){const st=p2St(),d=dayN();P2E.forEach(a=>{if(!p2Eps(a).some(s=>s.id===id))return;const e=p2EpS(a);if(!e.x[id]){e.x[id]=d;e.i=Object.keys(e.x).length}e.d=d});st.ed=d}
+function p2EpDone(ep){try{const a=P2E.find(x=>x.id===ep.a),s=a&&p2Eps(a)[ep.i];if(s)p2EpMark(s.id)}catch(e){}P2=null;save()}
 function p2EpHtml(){const n=p2EpNext();if(!n)return "";const nm=P2NAME[lg()]||"";
   if(n.done)return `<p class="sub">✅ ${esc(tr(n.a.f,nm))}</p>`;
-  return `<p class="sub">${esc(tr(n.a.i,nm))}</p><p class="skl">${esc(tr("Épisode {0}/{1}",n.i+1,n.a.s.length))} · ${esc(scT(n.sc).t)}</p>${n.ok?`<button class="btn" onclick="p2Go('ep')">${tr("Jouer l'épisode")}</button>`:`<p class="sub">🔒 ${tr("Cet épisode se débloque en avançant dans le parcours.")}</p>`}`}
+  return `<p class="sub">${esc(tr(n.a.i,nm))}</p><p class="skl">${esc(tr("Épisode {0}/{1}",n.i+1,n.n))} · ${esc(scT(n.sc).t)}</p>${n.ok?`<button class="btn" onclick="p2Go('ep')">${tr("Jouer l'épisode")}</button>`:`<p class="sub">🔒 ${tr("Cet épisode se débloque en avançant dans le parcours.")}</p>`}`}
 /* onglet Discuter : les trois activités ouvertes */
 function p2Card(){const u=p2Ready(),ok=u>=P2CFG.uMin;let ep="";try{ep=p2EpHtml()}catch(e){ep=""}const a=p2Arc();
   return `<div class="cvc p2c"><div class="cvh">${mas("content",64)}<div><b>${tr("Utiliser ce que tu sais")}</b><div class="sub">${tr("Des activités ouvertes : tu réponds avec tes propres mots, plusieurs réponses sont possibles.")}</div></div></div>
@@ -9980,6 +10002,72 @@ function p2Home(){let n=null;try{n=p2Next()}catch(e){n=null}if(!n)return "";
 function p2Cv(lm,c){try{if(!lm||lm.p2||lm.hint||c.guided)return;lm.p2=1;const a=p2An(lm.t,{g:[],min:3}),j=p2Judge(Object.assign({},a,{need:3}));if(j.s<1)return;
   /* l'IA a relu la phrase sans relever d'erreur : formes établies ; une erreur locale repérée l'emporte */
   if(a.gr&&a.gr.err.length)return;p2Use(a.keys,{pr:lm.pr||"",fr:c.s.t,shown:new Set(),ctx:"c:"+c.s.id});save()}catch(e){}}
+/* ===== Intégration au parcours principal (12/12) : toute la pédagogie en suivant seulement le chemin =====
+   Aucune étape ajoutée : les mécanismes des phases 1 et 2 prennent place dans des étapes qui existent déjà.
+   - Rappel actif (phase 1) : déjà dans toutes les étapes (rcPrep), révisions mélangées (rvMix) dans les emplacements de révision (adSlots).
+   - Tâche finale : dans le bilan d'unité (étape m) et le mélange du niveau (BM), la 10e question devient une production ouverte
+     (« Parle de toi » ou mission), choisie selon les mots et expressions de l'unité, les champs des notions fragiles (consolidation),
+     ce qui a été fait récemment (variété) et la réussite des dernières productions (longueur, nombre d'objectifs, mission ou non).
+     Elle n'apparaît que lorsque l'apprenant sait utiliser assez de notions (p2Ready), jamais en rejouant une étape déjà validée,
+     au plus 2 fois par jour, et fait une pause d'une unité après deux productions de suite non abouties (ou passées).
+     Notée comme une question (acceptée 1, presque ½ au 2e essai, sinon 0) : le seuil de 7/10 reste atteignable sans elle.
+     Jugement local (p2An, p2Judge) : jamais l'IA. Preuves du carnet comme en phase 2 (p2Est, p2Use : réemploi spontané seulement).
+   - Histoires : les mises en situation que le parcours place sont les épisodes de l'histoire du niveau (p2Eps), avec le rappel libre
+     de l'épisode précédent avant l'épisode (sitGo) ; facultatives comme avant, pour ne bloquer personne.
+   - L'onglet Discuter garde toutes les activités ouvertes en pratique libre ; une situation jouée là compte aussi pour le parcours. */
+const P2PCFG={day:2,at:9,pause:2,gap:8};
+/* étapes du parcours jouées depuis la dernière activité ouverte (tâche finale ou épisode) : un apprenant qui reprend souvent ses
+   étapes n'atteint pas vite le bilan d'unité ; après 8 étapes sans activité ouverte, la révision de mi-unité (r) ou cumulative (BR)
+   peut aussi accueillir la tâche finale */
+function p2Tick(open){const ps=p2St();ps.na=open?0:(ps.na||0)+1}
+/* champs de sens travaillés dans l'unité (ses mots et expressions) */
+function p2UFld(st){const FM=p2Fld(lg()),c={};let u=null;try{if(st.id!=="BM")u=pathPlanMain().units[st.ui]}catch(e){u=null}
+  if(u){(u.uw||[]).forEach(w=>(FM.get(w[0])||[]).forEach(f=>c[f]=(c[f]||0)+1));(u.ux||[]).forEach(x=>(FM.get("e:"+x.e)||[]).forEach(f=>c[f]=(c[f]||0)+1))}
+  return c}
+/* consigne de la tâche finale : « Parle de toi » et missions en concurrence, sans alternance fixe */
+function p2PickU(st){const l=lv(),h=p2Hist(),rec=h.slice(-8).map(x=>x.id),F=p2Fields(),U=p2UFld(st),um=Math.max(1,...Object.values(U)),
+    ih=h.filter(x=>x.pth),lk=ih.length?ih[ih.length-1].k:"",ez=p2Ease(),bm=st.id==="BM";
+  const C=P2T.filter(T=>T.l[0]<=l&&l<=T.l[1]);if(!C.length)return null;
+  const sc=T=>{let s=Math.random()*.5;if(rec.includes(T.id))s-=6+rec.length-rec.lastIndexOf(T.id);
+    let f=0;T.g.forEach(g=>{if(U[g])f+=2*U[g]/um;if(F.fr[g])f+=1.5;if(F.us[g])f+=.4;else if(P2F[g])f-=.3});if(T.g.length)s+=f/Math.sqrt(T.g.length)-(T.g.some(g=>U[g]||F.fr[g])?0:1);else s+=.6;
+    if(T.k==="mi"){if(bm)s+=2;if(ez<1)s-=1}if(T.k===lk)s-=.6;if(T.l[1]===l)s+=.2;return s};
+  return C.map(T=>[T,sc(T)]).sort((a,b)=>b[1]-a[1])[0][0]}
+/* tâche finale de l'étape (fixée au début de l'étape), ou rien */
+function p2Slot(id,st){try{if(!st)return null;const bil=(st.id[0]==="m"&&st.ui!=null)||st.id==="BM",rv=st.rev&&(st.id[0]==="r"||st.id==="BR1"||st.id==="BR2");
+  if(!bil&&!(rv&&(p2St().na||0)>=P2PCFG.gap))return null;const r=(S.rat||{})[lg()];if(r&&r.lvl===lv())return null;
+  if(((S.pth||{})[pthK(id)]||0)>=6||p2Ready()<P2CFG.uMin)return null;
+  const ps=p2St(),d=dayN(),ih=(ps.h||[]).filter(x=>x.pth);if(ih.filter(x=>x.d===d).length>=P2PCFG.day)return null;
+  const lp=ih.slice(-P2PCFG.pause);if(lp.length===P2PCFG.pause&&lp.every(x=>x.s===0)){const z=lp[lp.length-1].d+":"+lp[lp.length-1].id;if(ps.pz!==z){ps.pz=z;return null}}
+  const T=p2PickU(st);if(!T)return null;const U=p2UFld(st),F=p2Fields(),rel=g=>(U[g]?2:0)+(F.fr[g]?1:0);
+  const g=p2Goals(Object.assign({},T,{g:T.g.map((x,i)=>[x,i]).sort((a,b)=>rel(b[0])-rel(a[0])||a[1]-b[1]).map(x=>x[0])}));
+  return{k:T.k,T,g,min:Math.max(3,Math.round((P2CFG.min[lv()]||6)*p2Ease()*(T.k==="mi"?1.2:1)))}}catch(e){return null}}
+function p2LQ(){const p=R.p2;if(!p)return null;return{ty:"p2W",p2:1,k:p.k,T:p.T,g:p.g,min:p.min,txt:"",att:0,shown:new Set(),idea:null,res:null,oral:false,key:null,sol:""}}
+NXD.p2W=NXD.p2O=q=>{const a=q.res&&q.res.a,J=q.res&&q.res.j;
+  const gl0=q.g.map(g=>{const o=a?a.gs.find(x=>x.g===g):null;return `<li class="${o?o.ok?"ok":"ko":""}">${o?o.ok?"✓":"○":"•"} ${esc(tr(P2G[g]))}</li>`}).join("");
+  const idea=q.idea&&q.idea.length?`<p class="sub p2i">💡 <span translate="no">${q.idea.map(x=>esc(sitLab(x))).join(" · ")}</span></p>`:"";
+  return `<p class="skl">🏆 ${tr("Tâche finale")} · ${P2IC[q.k]} ${tr(P2TI[q.k])}</p><h2>${esc(tr(q.T.q))}</h2>${q.g.length?`<p class="skl">${q.k==="mi"?tr("Objectifs (à toi de choisir comment les dire) :"):tr("À penser :")}</p><ul class="p2l">${gl0}</ul>`:""}
+<p class="skl">${tr("Réponds en {0}, avec tes propres mots.",tr(LFR[lg()]))} ${tr("Environ {0} mots ou plus.",q.min)}</p>
+<textarea class="in" id="p2t" rows="4" lang="${LANGS[lg()].s||lg()}" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="sentences" spellcheck="false">${esc(q.txt)}</textarea>
+<span id="p2b"><button class="btn" id="chk" onclick="p2LChk()">${tr("Vérifier")}</button> ${SR?`<button class="chip" id="p2m" onclick="p2LRec()">🎤 ${tr("Dicter")}</button> `:""}${!q.idea?`<button class="chip" onclick="p2LIdea()">💡 ${tr("Idées")}</button> `:""}<button class="btn ghost" onclick="p2LSkip()">${tr("Passer")}</button></span>
+<div id="p2f" aria-live="polite">${idea}${J?`<p class="sub rcm">${J.s>0?tr("Presque !"):tr("Pas encore.")} ${esc(tr("Complète ta réponse, puis vérifie de nouveau."))}</p>${J.c.some(x=>!x.ok)?`<ul class="p2l">${p2Crit(J,q.min)}</ul>`:""}`:""}</div>`};
+function p2LTxt(){const q=R.q,i=document.getElementById("p2t");if(q&&i)q.txt=i.value;return q}
+function p2LChk(){const q=p2LTxt();if(R.done||!q||!q.p2||!String(q.txt).trim())return;q.txt=String(q.txt).trim();
+  const a=p2An(q.txt,{g:q.g,min:q.min}),j=p2Judge(a);q.att++;q.res={a,j};
+  if(j.s>=1||q.att>=2)return p2LFin(a,j);draw();try{fxOk(false)}catch(e){}}
+/* résultat : historique (adaptation), preuves du carnet si acceptée, puis notation comme une question (fin) */
+function p2LFin(a,j){const q=R.q,st=p2St(),d=dayN();let u=null;
+  st.h=(st.h||[]).concat({id:q.T.id,k:q.k,d,s:j.s,n:a.n,need:a.need,pth:1}).slice(-P2CFG.hMax);
+  if(j.s>=1)try{u=p2Use(p2Est(a),{pr:[tr(q.T.q),(q.idea||[]).join(" ")].join(" "),fr:q.T.q+" "+q.g.map(g=>P2G[g]).join(" "),shown:q.shown,ctx:"p:"+q.T.id})}catch(e){u=null}
+  q.u=u;if(q.oral)q.ty="p2O";
+  fin(j.s,(j.s>=1?esc(tr("Ta réponse est acceptée : il n'y a pas une seule bonne formulation.")):"")+(a.n?p2Res(a,j,u,q.min):""),null,"");
+  const t=document.getElementById("p2t");if(t)t.disabled=true;const b=document.getElementById("p2b");if(b)b.remove()}
+function p2LSkip(){const q=p2LTxt();if(R.done||!q||!q.p2)return;stopSp();if(SRC)try{SRC.stop()}catch(e){}p2LFin(p2An("",{g:q.g,min:q.min}),{s:0,c:[],gm:0})}
+function p2LIdea(){const q=p2LTxt();if(R.done||!q||!q.p2)return;const out=p2Ideas(q.g);q.idea=out;out.forEach(k=>q.shown.add(k));try{sitNo(lg(),out.join(" ")).forEach(k=>q.shown.add(k))}catch(e){}draw()}
+async function p2LRec(){if(SRC){try{SRC.stop()}catch(e){}return}const q=p2LTxt();if(R.done||!q||!q.p2)return;const fb=document.getElementById("p2f"),r=new SR();r.lang=LANGS[lg()].s;r.maxAlternatives=1;r.continuous=true;
+  const pre=IOSW?"":await micPre();if(pre){fb.innerHTML=micErr(pre,"draw()","p2LRec()");return}
+  fb.innerHTML=`<p class="sub">${tr("Je t'écoute…")}</p>`;
+  srAttach(r,(al)=>{const t=String(al[0]||"").trim();if(!t||R.q!==q||R.done)return;q.oral=true;q.txt=(q.txt?q.txt+" ":"")+t;draw()},(code,ss)=>{fb.innerHTML=micErr(code,"draw()","p2LRec()",ss)});
+  try{r.start()}catch(e){SRC=null;micSess(0);fb.innerHTML=micErr((e&&e.name)||"error","draw()","p2LRec()")}}
 const TLN={es:"Castellano",va:"Valencià",ca:"Català",gl:"Galego",eu:"Euskara",fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"},
 TLP={es:"Castilian Spanish (Spain, RAE norm)",va:"Valencian (AVL norm, Valencian forms)",ca:"Catalan (IEC norm)",gl:"Galician (RAG/ILG norm)",eu:"Standard Basque (batua, Euskaltzaindia)",fr:"French",en:"English",it:"Italian",de:"German",pt:"European Portuguese"},
 TLC={es:"es",va:"ca",ca:"ca",gl:"gl",eu:"eu",fr:"fr",en:"en",it:"it",de:"de",pt:"pt"},DPL=["es","fr","en","it","de","pt"];

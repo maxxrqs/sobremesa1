@@ -117,7 +117,8 @@ with sync_playwright() as p:
     ck("difficulté ajustée : après des échecs la longueur attendue baisse, après des réussites amples elle monte",r["e"]==[1,0.75,1.25] and r["m"][0]<r["m"][1],r)
     r=ev("""()=>{FRESH_();S.lvl=2;const a=p2Next();for(let i=0;i<6;i++)S.sr['k'+i]=ENT_(3);const b=p2Next();const st=p2St();st.h=[{id:'pp_hier',k:'pp',d:dayN(),s:1,n:9,need:7}];const c=p2Next();
       st.h=[];S.mode='cl';home();const card=!!document.querySelector('.p2h');st.h=[{id:'pp_hier',k:'pp',d:dayN(),s:1,n:9,need:7}];home();const card2=!!document.querySelector('.p2h');return {a,b:b&&b.k,c,card,card2}}""")
-    ck("fréquence : rien tant qu'il n'y a pas 6 notions utilisables ; une suggestion par jour sur l'accueil, retirée une fois faite",r["a"] is None and r["b"] in ("pp","mi","ep") and r["c"] is None and r["card"] and not r["card2"],r)
+    # intégration au parcours (12/12) : plus de suggestion séparée sur l'accueil, les activités sont dans le chemin (tests/integration_parcours.py)
+    ck("fréquence : rien tant qu'il n'y a pas 6 notions utilisables, une par jour ; aucune suggestion séparée sur l'accueil (tout passe par le chemin)",r["a"] is None and r["b"] in ("pp","mi","ep") and r["c"] is None and not r["card"] and not r["card2"],r)
     r=ev("""()=>{FRESH_();S.lvl=1;const all=P2T.filter(t=>t.l[0]<=1&&1<=t.l[1]);S.lvl=5;const c1=P2T.filter(t=>t.l[0]<=5&&5<=t.l[1]);S.lvl=2;
       return {a1:all.map(t=>t.g.filter(g=>['past','cond','society'].includes(g)).length).reduce((a,b)=>a+b,0),c1:c1.length,a1n:all.length}}""")
     ck("progressivité : aucune consigne A1 n'exige le passé, le conditionnel ou un thème abstrait ; consignes disponibles à chaque niveau",r["a1"]==0 and r["a1n"]>=6 and r["c1"]>=6,r)
@@ -127,28 +128,29 @@ with sync_playwright() as p:
       const used=P2E.flatMap(a=>a.s);return {o,dup:used.length!==new Set(used).size,lv:P2E.every(a=>a.s.every(id=>immP('es').find(s=>s.id===id).l===a.L))}}""")
     ck("histoires : épisodes présents dans les 5 langues, sans doublon, au niveau de leur histoire",all(r["o"].values()) and not r["dup"] and r["lv"],r)
     r=ev("""()=>{FRESH_();S.lvl=1;for(let i=0;i<6;i++)S.sr['k'+i]=ENT_(3);const so=window.sitOK;window.sitOK=()=>true;
-      const n0=p2EpNext();p2Go('ep');const play0=!!IM&&IM.s.id==='a1presentar'&&IM.ep&&IM.ep.i===0;IM.ok=5;IM.n=6;imEnd();const btn=document.body.innerHTML.includes('p2Hub()');
+      const E=p2Eps(P2E[0]);const n0=p2EpNext();p2Go('ep');const play0=!!IM&&IM.s.id===E[0].id&&IM.ep&&IM.ep.i===0;IM.ok=5;IM.n=6;imEnd();const btn=document.body.innerHTML.includes('p2Hub()');
       const n1=p2EpNext();const ed=p2St().ed===dayN(),nx=p2Next();
       p2Go('ep');const rap=document.querySelector('.p2 h2').textContent,goals=P2.g.slice();
       document.getElementById('p2t').value='Hola, me llamo Marta. Soy de Francia y vivo aquí. Mi amiga es muy simpática.';p2Chk();const s=P2.res.j.s;p2Cont();
-      const play1=!!IM&&IM.s.id==='a1piso'&&IM.ep&&IM.ep.i===1;IM=null;window.sitOK=so;
-      return {i0:n0.i,prev0:n0.prev,play0,btn,i1:n1.i,prev1:n1.prev&&n1.prev.id,ed,nx,rap,goals,s,play1,h:p2St().h.map(x=>x.k)}}""")
+      const play1=!!IM&&IM.s.id===E[1].id&&IM.ep&&IM.ep.i===1;IM=null;window.sitOK=so;
+      return {i0:n0.i,prev0:n0.prev,play0,btn,i1:n1.i,prev1:n1.prev&&n1.prev.id,e0:E[0].id,ed,nx,rap,goals,s,play1,h:p2St().h.map(x=>x.k)}}""")
     ck("épisode 1 : directement la mise en situation (format adapté au palier), fin → « Continuer l'histoire », épisode suivant débloqué",
-       r["i0"]==0 and r["prev0"] is None and r["play0"] and r["btn"] and r["i1"]==1 and r["prev1"]=="a1presentar",r)
+       r["i0"]==0 and r["prev0"] is None and r["play0"] and r["btn"] and r["i1"]==1 and r["prev1"]==r["e0"],r)
     ck("pas d'autre suggestion le jour d'un épisode joué",r["ed"] and r["nx"] is None,r)
     ck("épisode 2 : rappel libre de l'épisode précédent (personnage récurrent, A1 sans exigence de passé), puis la situation suivante",
        "Lucía" in r["rap"] and r["goals"]==[] and r["s"]==1 and r["play1"] and r["h"]==["ep"],r)
     r=ev("""()=>{const so=window.sitOK;window.sitOK=()=>true;const res={};for(const ago of [0,2]){FRESH_();S.lvl=1;for(let i=0;i<6;i++)S.sr['k'+i]=ENT_(3);
-        const prev=immP('es').find(x=>x.id==='a1presentar'),ks=[];prev.st.forEach(st=>sitNo('es',st.n+' '+(st.m||st.g)).forEach(k=>ks.push(k)));
+        const E=p2Eps(P2E[0]),prev=E[0],ks=[];prev.st.forEach(st=>sitNo('es',st.n+' '+(st.m||st.g)).forEach(k=>ks.push(k)));
         const k=ks.find(x=>!/^[ev]:/.test(x)&&!(p2Fld('es').get(x)||new Set()).has('polite'))||ks[0];S.sr[k]=ENT_(4,3);
-        p2St().ep={h1:{i:1,d:dayN()-ago}};p2Go('ep');const f=sitLab(k);document.getElementById('p2t').value='Hoy estoy bien. '+f.charAt(0).toUpperCase()+f.slice(1)+' es muy bonito y yo vivo aquí con mi familia.';p2Chk();
+        p2St().ep={h1:{i:1,d:dayN()-ago,x:{[prev.id]:dayN()-ago}}};p2Go('ep');const f=sitLab(k);document.getElementById('p2t').value='Hoy estoy bien. '+f.charAt(0).toUpperCase()+f.slice(1)+' es muy bonito y yo vivo aquí con mi familia.';p2Chk();
         res[ago]={k,s:P2.res.j.s,tq:(P2.res.u||{tq:[]}).tq.includes(k)};P2=null;IM=null}window.sitOK=so;return res}""")
     ck("rappel d'épisode : notion de l'épisode précédent réemployée 2 jours après → « à confirmer » ; épisode joué le jour même → rien",r["2"]["s"]==1 and r["2"]["tq"] and not r["0"]["tq"],r)
     r=ev("""()=>{FRESH_();S.lvl=1;p2St().ep={h1:{i:2,d:dayN()-3}};const nx=p2EpNext().sc.id;imStart(nx);IM.ok=4;IM.n=6;imEnd();const a=p2St().ep.h1.i;
-      imStart('a1hora');IM.ok=4;IM.n=6;imEnd();IM=null;return {nx,a,b:p2St().ep.h1.i}}""")
-    ck("intégration : la situation de l'épisode en cours jouée depuis le parcours compte pour l'histoire (pas de doublon) ; une autre situation non",r["a"]==3 and r["b"]==3,r)
+      const E=p2Eps(P2E[0]),o=E.find(s=>!p2EpDn(P2E[0],s.id)&&s.id!==p2EpNext().sc.id);imStart(o.id);IM.ok=4;IM.n=6;imEnd();IM=null;
+      const y=sitLayout('es')[o.id];return {nx,a,b:p2St().ep.h1.i,skip:p2EpNext().sc.id!==o.id,pth:S.pth['es:'+y.L+':s'+o.id]}}""")
+    ck("intégration : toute situation de l'histoire jouée (parcours, Discuter, liste) compte pour son épisode et note son étape du parcours (aucun doublon)",r["a"]==3 and r["b"]==4 and r["skip"] and r["pth"]==7,r)
     r=ev("""()=>{FRESH_();S.lvl=2;const so=window.sitOK;window.sitOK=()=>true;p2St().ep={h2:{i:3,d:dayN()-1}};p2Go('ep');const g=P2.g.slice(),t=P2.T.id;P2=null;window.sitOK=so;return {g,t}}""")
-    ck("histoire A2 : le rappel demande de raconter au passé (contexte propre à l'épisode)",r["g"]==["past"] and r["t"]=="ep:h2:3",r)
+    ck("histoire A2 : le rappel demande de raconter au passé (contexte propre à l'épisode)",r["g"]==["past"] and r["t"].startswith("ep:h2:"),r)
 
     # micro : dictée (reconnaissance vocale simulée) → texte ajouté, production orale ; refus du micro → message, saisie possible ; aucune IA requise
     r=ev("""async()=>{FRESH_();LANG_('es',2);for(let i=0;i<8;i++)S.sr['k'+i]=ENT_(3);const P0=SR.prototype.start,P1=SR.prototype.stop,MP=window.micPre;
