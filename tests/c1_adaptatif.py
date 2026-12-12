@@ -7,13 +7,19 @@
 # 5 langues × A2 et B1. Contrôles : les erreurs reviennent vite et plus que les réussites ; consolidation réservée aux
 # notions réellement ratées ; révisions qui montent d'un cran après une réussite ; aucune question répétée à l'excès dans
 # une étape ; notions maîtrisées peu reposées ; aucun mot au-dessus du niveau ; délais de révision croissants.
-# Usage : python3 tests/rangesrv.py 8772 .  puis  python3 tests/c1_adaptatif.py http://127.0.0.1:8772/ [page]
+# Usage : python3 tests/rangesrv.py 8772 .  puis  python3 tests/c1_adaptatif.py http://127.0.0.1:8772/ [page]   (graines : C1SEEDS=4321,1111,2222 par défaut)
 import sys,json
 from collections import Counter
 from playwright.sync_api import sync_playwright
 BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8772/"
 PAGE=sys.argv[2] if len(sys.argv)>2 else "index.html"
 STEPS=16
+import os
+# 12/12 : chaque parcours (langue × niveau × profil) est simulé avec plusieurs graines et les journaux sont regroupés avant les
+# contrôles par parcours (mêmes seuils qu'avant). Avec une seule graine (16 étapes, ~160 questions), un parcours isolé franchissait
+# parfois un seuil par simple hasard : 937aab2 et 0f09b93 échouaient chacun 1 à 2 contrôles différents selon la graine (voir rapport
+# personnalisation-12-12). C1SEEDS="4321" rejoue l'ancienne mesure à une graine.
+SEEDS=[int(x) for x in os.environ.get("C1SEEDS",os.environ.get("C1SEED","4321,1111,2222")).split(",")]
 R=[]
 def ck(n,c,i=""):R.append(bool(c));print("OK  " if c else "FAIL",n,"" if c else str(i)[:900],flush=True)
 H=r"""
@@ -66,6 +72,18 @@ def ana(r,lvl):
     o["q"]=len(L);o["haut"]=sum(1 for x in L if x["wl"] and x["wl"]>lvl)
     o["valid"]=sum(1 for x in r["sl"] if x[2] and x[1]>=7);o["nst"]=sum(1 for x in r["sl"] if x[2]);o["off"]=len(r["offers"]);o["off_err"]=sum(1 for x in r["offers"] if x[2]==0)
     return o
+def pool(P):
+    """regroupe les mesures de plusieurs graines d'un même parcours (sommes des comptes ; proportions recalculées sur l'ensemble)"""
+    if len(P)==1:return P[0]
+    o={}
+    for k in ("err","ok"):
+        a=sum(x[k][1] for x in P);b=sum((x[k][0] or 0)*x[k][1] for x in P);o[k]=(b/a if a else None,a)
+    for k in ("rv","monte","maitr","q","haut","valid","nst","off","off_err"):o[k]=sum(x[k] for x in P)
+    o["rep"]=max(x["rep"] for x in P);o["errs"]=[e for x in P for e in x["errs"]][:5]
+    iv={}
+    for x in P:
+        for bx,v in x["iv"].items():iv.setdefault(bx,[]).extend(v)
+    o["iv"]=iv;return o
 with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(service_workers="block",locale="fr-FR");pg=c.new_page()
     perr=[];pg.on("pageerror",lambda e:perr.append(str(e)))
@@ -93,10 +111,13 @@ with sync_playwright() as p:
     for l in ["es","ca","va","gl","eu"]:
         for L in [2,3]:
             for pr in ["frequentes","rapide","mixte"]:
-                x=ev("([l,v,p,n])=>SIMP_(l,v,p,n,4321)",[l,L,pr,STEPS]);a=ana(x,L);a["errs"]=x["errs"];a["iv"]=x["iv"];A[(l,L,pr)]=a
+                parts=[]
+                for sd in SEEDS:
+                    x=ev("([l,v,p,n,s])=>SIMP_(l,v,p,n,s)",[l,L,pr,STEPS,sd]);a=ana(x,L);a["errs"]=x["errs"];a["iv"]=x["iv"];parts.append(a)
+                A[(l,L,pr)]=a=pool(parts)
                 print(f"   {l} {'A2' if L==2 else 'B1'} {pr:10s} q={a['q']} erreurs revues={a['err'][0]:.2f} ({a['err'][1]}) réussites revues={a['ok'][0]:.2f} révisions={a['rv']} dont montée={a['monte']} consolidations={a['off']} rép.max={a['rep']} maîtrisées reposées={a['maitr']} étapes validées={a['valid']}/{a['nst']}",flush=True)
     ok=lambda f:all(f(k,v) for k,v in A.items())
-    ck("aucune erreur JavaScript pendant les 30 parcours simulés (5 langues × A2/B1 × 3 profils)",not perr and ok(lambda k,v:not v["errs"]),[perr[:2],{k:v["errs"] for k,v in A.items() if v["errs"]}])
+    ck(f"aucune erreur JavaScript pendant les 30 parcours simulés (5 langues × A2/B1 × 3 profils, {len(SEEDS)} graine(s) chacun)",not perr and ok(lambda k,v:not v["errs"]),[perr[:2],{k:v["errs"] for k,v in A.items() if v["errs"]}])
     E=[v for k,v in A.items() if k[2]!="rapide"];er=sum(v["err"][0]*v["err"][1] for v in E)/sum(v["err"][1] for v in E)
     ck(f"les erreurs influencent la suite : {er:.0%} des notions ratées reviennent dans les 30 questions suivantes (≥ 85 %, ≥ 75 % dans chaque parcours), toujours plus souvent que les notions réussies (profils erreurs fréquentes et mixte)",
        er>=.85 and all(v["err"][0]>=.75 and v["err"][0]>v["ok"][0] for v in E),{k:(round(v["err"][0],2),round(v["ok"][0],2)) for k,v in A.items() if k[2]!="rapide" and (v["err"][0]<.75 or v["err"][0]<=v["ok"][0])})

@@ -5506,6 +5506,14 @@ function pqKn(pd,L,rk){
   const ix=pd.ix,ok=a=>a.filter(x=>x[1]<=rk).map(x=>x[0]);
   return{ph:ok(ix.ph),tx:ok(ix.tx),sc:new Set(ok(ix.sc)),vb:ok(ix.vb),xk:new Set(pd.XR.filter(x=>x[1]<=rk).map(x=>x[0].e)),tk:Object.keys(pd.TR).filter(k=>pd.TR[k]<=rk),kw:ok(ix.wr)}}
 function pqFit(pt,kn){return pt.filter(x=>PQPH.includes(x)?kn.ph.length>=4:PQTX.includes(x)?kn.tx.length>=1:PQSC.includes(x)?kn.sc.size>=1:x==="conj"?kn.vb.length>=2&&kn.tk.length>=1:x==="exM"||x==="exE"||x==="exL"?kn.xk.size>=(kn.xmin?1:4):true)}
+/* contenu d'un atelier (étape k) ou d'un bilan de compétence selon la compétence k : formats, libellé, type de séance */
+function pkApply(st,k,L){const kn=st.kn;
+      const D6={co:{ic:"🎧",lab:gl(SK.co),pt:L>=2?["listen","listenP","dict","listenT","pic","tfL"]:["listen","listenP","dict","pic","tfL"],t:"CO"},ph:{ic:"🗣️",lab:tr("Phrases"),pt:["build","readP","fr2P","cloze","listenP","type","rep","err","dlg","sep"]},ee:{ic:"✍️",lab:gl(SK.ee),pt:["build","type","cloze","fr2P"],t:"EE"},ce:{ic:"📖",lab:gl(SK.ce),pt:["read","readP","dlg","ord","err"],t:"CE"},cj:{ic:"🔄",lab:tr("Conjugaison"),pt:["conj"],t:"Conjugaison"},eo:{ic:"🎤",lab:gl(SK.eo),pt:SR?["speak","rep","speakF","speakC","speakQ"]:["build","type","fr2P","replyQ"],t:"EO"}}[k];
+      let pt=pqFit(D6.pt,kn);
+      if(!pt.filter(x=>!["listen","dict","rep","type","speakF"].includes(x)).length){/* rien d'assez avancé : on travaille la compétence sur les mots déjà vus */
+        pt={co:["listen","dict"],ph:["fr2es","type","rep"],ee:["fr2es","type"],ce:["es2fr","tf"],cj:["es2fr","fr2es","type"],eo:SR?["rep","speakF"]:["type","fr2es"]}[k]}
+      if(k==="cj")st.vs=kn.vb.slice(0,40);
+      Object.assign(st,{ic:D6.ic,lab:st.bil?st.lab:D6.lab,t:k==="cj"&&!pt.includes("conj")?null:D6.t,pt})}
 function pathPlanMain(){
   xens();const L=lv(),l=lg(),ck=l+L+"|"+LP.length+"|"+XP.length;
   if(PLC&&PLC.k===ck&&PLC.d===ALL)return PLC;
@@ -5515,13 +5523,7 @@ function pathPlanMain(){
   pc.flat.forEach(st=>{const kn=pqKn(pd,L,st.rk),kwL=kn.kw.filter(w=>(w[2]||1)<=L),dp=kwL.length>=8?kwL:allW;st.kn=kn;
     if(st.ws&&st.ws.length&&!st.dp){st.dp=dp;st.gp=dp;st.go=dp}
     if(st.tn)st.vs=kn.vb.slice(0,40);
-    if(st.id[0]==="k"||st.bil){const k=st.sk,pp=recent(kn.ph,8);st.pp=pp;st.ws=(kwL.length>=8?kwL:allW).slice(-24);st.dp=dp;
-      const D6={co:{ic:"🎧",lab:gl(SK.co),pt:L>=2?["listen","listenP","dict","listenT","pic","tfL"]:["listen","listenP","dict","pic","tfL"],t:"CO"},ph:{ic:"🗣️",lab:tr("Phrases"),pt:["build","readP","fr2P","cloze","listenP","type","rep","err","dlg","sep"]},ee:{ic:"✍️",lab:gl(SK.ee),pt:["build","type","cloze","fr2P"],t:"EE"},ce:{ic:"📖",lab:gl(SK.ce),pt:["read","readP","dlg","ord","err"],t:"CE"},cj:{ic:"🔄",lab:tr("Conjugaison"),pt:["conj"],t:"Conjugaison"},eo:{ic:"🎤",lab:gl(SK.eo),pt:SR?["speak","rep","speakF","speakC","speakQ"]:["build","type","fr2P","replyQ"],t:"EO"}}[k];
-      let pt=pqFit(D6.pt,kn);
-      if(!pt.filter(x=>!["listen","dict","rep","type","speakF"].includes(x)).length){/* rien d'assez avancé : on travaille la compétence sur les mots déjà vus */
-        pt={co:["listen","dict"],ph:["fr2es","type","rep"],ee:["fr2es","type"],ce:["es2fr","tf"],cj:["es2fr","fr2es","type"],eo:SR?["rep","speakF"]:["type","fr2es"]}[k]}
-      if(k==="cj")st.vs=kn.vb.slice(0,40);
-      Object.assign(st,{ic:D6.ic,lab:st.bil?st.lab:D6.lab,t:k==="cj"&&!pt.includes("conj")?null:D6.t,pt})}
+    if(st.id[0]==="k"||st.bil){if(st.id[0]==="k"){st.sk0=st.sk0||st.sk;const fz=typeof pfGet==="function"?pfGet(st.id):null;st.sk=fz?fz.c:st.sk0;st.sub=fz&&fz.tag||""}const k=st.sk,pp=recent(kn.ph,8);st.pp=pp;st.ws=(kwL.length>=8?kwL:allW).slice(-24);st.dp=dp;pkApply(st,k,L)}
     if(st.id[0]==="m"){const u=st.ui,us=pc.units,sp=[u-1,u-3,u-7].filter(i=>i>=0).flatMap((i,j)=>us[i].uw.slice(0,[6,4,3][j]));
       st.ws=[...new Set([...us[u].uw,...sp,...(u===0?prevW.slice(0,6):[])])];st.dp=dp;st.gp=dp;st.go=dp;st.pp=recent(kn.ph,8);
       const xs=[...us[u].ux,...(u>0?us[u-1].ux.slice(0,2):[])];if(xs.length>=4){st.xs=new Set(xs.map(x=>x.e));st.pt=st.pt.concat("exM")}
@@ -5659,10 +5661,13 @@ function pstart(id){
   const st=pathPlan().map[id];if(!st)return;
   const it0=pathItems().find(x=>x.id===id);if(it0&&it0.lock)return;
   if(st.sit){sitGo(id,st);return}
+  if(id[0]==="k"&&typeof pfFreeze==="function")pfFreeze(id);
   if(adCons(id,st))return;
   LK2=1;FXS=0;xens();SCR="home";INL=1;
   R={mode:"lesson",t:st.t||"Chunk",n:0,ok:0,xp:0,cat:null,pid:id,pt:st.pt||null,ws:st.ws||null,dp:st.dp||null,gp:st.gp||null,go:st.go||null,xs:st.xs||null,qs:st.qs||null,vs:st.vs||null,pp:st.pp||null,kn:st.kn||null,tn:st.tn||null};
   if(st.t==="EO"&&!SR)R.note=1;
+  /* atelier de renforcement d'une compétence faible : formats de reconnaissance et guidés seulement (s'il en reste au moins 2) */
+  if(id[0]==="k"&&R.pt&&typeof pfGet==="function"){const fz=pfGet(id);if(fz&&fz.why==="weak"){const e=R.pt.filter(x=>PFT[x]==null||PFT[x]<2);if(e.length>=2)R.pt=e}}
   R.p2=p2Slot(id,st);
   let pre=[];try{pre=adPre(st)||[]}catch(e){}
   let di=discItems(st);if(pre.length){const pk=new Set(pre.map(x=>x.k)),d2=pre.concat(di.filter(x=>!pk.has(x.k)));d2.pre=1;d2.intro=di.intro;di=d2}
@@ -5675,9 +5680,10 @@ function pstart(id){
 /* « Continuer le parcours » : ouvre directement la prochaine étape à faire (sinon retour à l'accueil) */
 function pathCont(){let it=null;try{it=pathItems().find(x=>!x.done&&!x.lock&&!(x.opt&&x.last!=null))}catch(e){}if(!it){home();return}if(it.test){lvTest();return}pstart(it.id)}
 function pathItems(){
+  {const p0=pathPlan(),d0=S.pth||{},c0=p0.flat.find(x=>!x.test&&!x.opt&&(d0[pthK(x.id)]||0)<6);if(c0&&c0.id[0]==='k'&&typeof pfFreeze==='function')pfFreeze(c0.id)}
   const pl=pathPlan(),pd=S.pth||{},all=!!S.pthAll,out=[];
   pl.units.forEach(u=>u.steps.forEach(x=>{const sx=x.sit?immP(lg()).find(z=>z.id===x.sit):null;let ep=null;if(sx)try{ep=p2EpOf(sx.id)}catch(e){ep=null}
-    const it={id:x.id,ic:ep?"📖":x.ic,lab:sx?scT(sx).t:x.lab,sub:ep?tr("Épisode {0}/{1} · {2} (facultatif)",ep.i+1,ep.n,tr(ep.a.t)):x.sit?tr(x.sub):x.sub,u:u.n,go:x.test?"lvTest()":`pstart('${x.id}')`,test:!!x.test,opt:!!x.opt};it.best=x.test?0:pd[pthK(it.id)]||0;it.done=!x.test&&it.best>=6;const la=(S.pa||{})[pthK(it.id)];it.last=x.test||la==null?null:la;out.push(it)}));
+    const it={id:x.id,ic:ep?"📖":x.ic,lab:sx?scT(sx).t:x.lab,sub:ep?tr("Épisode {0}/{1} · {2} (facultatif)",ep.i+1,ep.n,tr(ep.a.t)):(x.sit||x.id[0]==="k"&&x.sub)?tr(x.sub):x.sub,u:u.n,go:x.test?"lvTest()":`pstart('${x.id}')`,test:!!x.test,opt:!!x.opt};it.best=x.test?0:pd[pthK(it.id)]||0;it.done=!x.test&&it.best>=6;const la=(S.pa||{})[pthK(it.id)];it.last=x.test||la==null?null:la;out.push(it)}));
   let open=true;out.forEach(x=>{x.lock=!x.done&&!open&&!all;if(!x.done&&!x.opt)open=false});
   return out;
 }
@@ -6430,9 +6436,13 @@ function pickType(){
   a=[...new Set(a.flatMap(x=>EOT.includes(x)?(SR?[x]:EOFB[x]):[x]))];if(!a.length)a=["build","type"];
   /* étape 100 % orale : on intercale de l'écoute et de l'écrit pour ne jamais enchaîner les exercices oraux */
   const allEO=a.length&&a.every(x=>MODL[x]==="eo");if(allEO&&R&&R.mode==="lesson"&&!R.sk){const ex=["listen","dict","type","fr2es"].filter(x=>!R.kn||pqFit([x],R.kn).length);a=[...a,...(ex.length?ex:["dict","type"])]}
+  let PF=null;try{if(typeof pfProf==="function"&&R&&R.mode==="lesson")PF=pfProf()}catch(e){PF=null}
   const lt=R&&R.hist&&R.hist.length?R.hist[R.hist.length-1].t:null,l2=R&&R.hist&&R.hist.length>1?R.hist[R.hist.length-2].t:null,cnt=k=>((R&&R.hist)||[]).filter(h=>h.t===k).length,mix=new Set(a.map(x=>MODL[x])).size>1;
   const alt=a.some(x=>x!==lt),lm=MODL[lt],altM=lm&&a.some(x=>x!==lt&&MODL[x]!==lm),neo=((R&&R.hist)||[]).filter(h=>MODL[h.t]==="eo").length,w=a.map(x=>{if(alt&&x===lt)return 0;/* deux exercices oraux jamais d'affilée, trois au plus par série ; même compétence deux fois de suite rarement */if(altM&&MODL[x]===lm&&lm==="eo")return 0;if(MODL[x]==="eo"&&neo>=(allEO?5:3)&&a.some(y=>MODL[y]!=="eo"))return 0;let m=Math.max(.05,(2-sk(TYK[x]))*(x===l2?.35:1));if(altM&&MODL[x]===lm)m*=.5;if(R&&R.ws&&R.ws.length){const av=R.ws.reduce((t,w)=>t+((S.sc||{})[w[0]]||0),0)/R.ws.length;if(STG2.includes(x))m*=av>=4?2.2:av<=1?.6:1;else if(STG0.includes(x)&&x!=="listen")m*=av<=1?1.6:av>=4?.6:1}if(alt&&cnt(x)>=4)m*=.03;if(mix&&MODL[x])m*=modF(MODL[x]);
     if(ITT.includes(x))m*=itCnt(x)||itCnt()>=2?.02:ITCFG.w;else if(NX[x])m*=cnt(x)?.04:x==="ctxC"?.12:MODL[x]==="ce"?.18:.6;else if(x==="odd")m*=cnt("odd")?.02:.2;else if(x==="es2fr")m*=cnt("es2fr")>=2?.05:.55;else if(x==="listen")m*=cnt("listen")>=2?.05:.6;else if(x==="tf")m*=cnt("tf")>=2?.1:.7;try{if(typeof adpF==="function"&&MODL[x])m*=Math.sqrt(adpF(MODL[x]))}catch(e){}return m});
+  /* difficulté selon la compétence (12/12) : répartition revue À L'INTÉRIEUR de chaque compétence, sans changer la part de la compétence
+     (sinon les formats faciles d'une compétence faible la feraient revenir plus souvent : plus d'échecs, étapes moins validées) */
+  if(PF){const z={},y={};a.forEach((x,i)=>{const k=MODL[x];if(!k||!w[i])return;const v=w[i]*pfDW(x,PF);z[k]=(z[k]||0)+w[i];y[k]=(y[k]||0)+v;w[i]=v});a.forEach((x,i)=>{const k=MODL[x];if(k&&y[k])w[i]*=z[k]/y[k]})}
   let r=Math.random()*wsum(w);for(let i=0;i<a.length;i++){r-=w[i];if(r<=0)return a[i]}return a[0];
 }
 var INL=0;function start(t,cat,pid){LK2=1;FXS=0;xens();SCR="home";INL=1;R={mode:"lesson",t,n:0,ok:0,xp:0,cat:cat||null,pid:pid||null};if(!pid&&SKP[t])R.sk=t;next()}
@@ -10021,7 +10031,7 @@ const P2PCFG={day:2,at:9,pause:2,gap:8};
    peut aussi accueillir la tâche finale */
 function p2Tick(open){const ps=p2St();ps.na=open?0:(ps.na||0)+1}
 /* champs de sens travaillés dans l'unité (ses mots et expressions) */
-function p2UFld(st){const FM=p2Fld(lg()),c={};let u=null;try{if(st.id!=="BM")u=pathPlanMain().units[st.ui]}catch(e){u=null}
+function p2UFld(st){const FM=p2Fld(lg()),c={};let u=null;try{const us=pathPlanMain().units;if(st.id!=="BM")u=st.ui!=null?us[st.ui]:us.find(z=>!z.cons&&z.steps.some(x=>x.id===st.id))||null}catch(e){u=null}/* 12/12 : révision de mi-unité (r, sans ui) = son unité */
   if(u){(u.uw||[]).forEach(w=>(FM.get(w[0])||[]).forEach(f=>c[f]=(c[f]||0)+1));(u.ux||[]).forEach(x=>(FM.get("e:"+x.e)||[]).forEach(f=>c[f]=(c[f]||0)+1))}
   return c}
 /* consigne de la tâche finale : « Parle de toi » et missions en concurrence, sans alternance fixe */
@@ -10030,11 +10040,11 @@ function p2PickU(st){const l=lv(),h=p2Hist(),rec=h.slice(-8).map(x=>x.id),F=p2Fi
   const C=P2T.filter(T=>T.l[0]<=l&&l<=T.l[1]);if(!C.length)return null;
   const sc=T=>{let s=Math.random()*.5;if(rec.includes(T.id))s-=6+rec.length-rec.lastIndexOf(T.id);
     let f=0;T.g.forEach(g=>{if(U[g])f+=2*U[g]/um;if(F.fr[g])f+=1.5;if(F.us[g])f+=.4;else if(P2F[g])f-=.3});if(T.g.length)s+=f/Math.sqrt(T.g.length)-(T.g.some(g=>U[g]||F.fr[g])?0:1);else s+=.6;
-    if(T.k==="mi"){if(bm)s+=2;if(ez<1)s-=1}if(T.k===lk)s-=.6;if(T.l[1]===l)s+=.2;return s};
+    if(T.k==="mi"){if(bm)s+=2;if(ez<1)s-=1;if(typeof pfMi==="function")s+=pfMi()}if(T.k===lk)s-=.6;if(T.l[1]===l)s+=.2;return s};
   return C.map(T=>[T,sc(T)]).sort((a,b)=>b[1]-a[1])[0][0]}
 /* tâche finale de l'étape (fixée au début de l'étape), ou rien */
 function p2Slot(id,st){try{if(!st)return null;const bil=(st.id[0]==="m"&&st.ui!=null)||st.id==="BM",rv=st.rev&&(st.id[0]==="r"||st.id==="BR1"||st.id==="BR2");
-  if(!bil&&!(rv&&(p2St().na||0)>=P2PCFG.gap))return null;const r=(S.rat||{})[lg()];if(r&&r.lvl===lv())return null;
+  if(!bil&&!(rv&&(p2St().na||0)>=(typeof pfGap==="function"?pfGap():P2PCFG.gap)))return null;const r=(S.rat||{})[lg()];if(r&&r.lvl===lv())return null;
   if(((S.pth||{})[pthK(id)]||0)>=6||p2Ready()<P2CFG.uMin)return null;
   const ps=p2St(),d=dayN(),ih=(ps.h||[]).filter(x=>x.pth);if(ih.filter(x=>x.d===d).length>=P2PCFG.day)return null;
   const lp=ih.slice(-P2PCFG.pause);if(lp.length===P2PCFG.pause&&lp.every(x=>x.s===0)){const z=lp[lp.length-1].d+":"+lp[lp.length-1].id;if(ps.pz!==z){ps.pz=z;return null}}
@@ -11161,7 +11171,8 @@ function adpF(k){
   if(r.length>=8&&z.c>=.5){const l8=r.slice(-8),m=l8.reduce((a,b)=>a+b,0)/8;if(l8.filter(v=>v<.5).length>=5&&m<z.s-.3)f=Math.max(f,1.4)} /* acquis qui décroche (au moins 5 échecs sur les 8 dernières réponses) : fragile */
   return f;
 }
-const adpEO=()=>typeof SR==="undefined"||!!SR;
+/* micro disponible : SR existe et n'est pas vide (avant le 12/12, SR non défini dans le navigateur, donc sans reconnaissance vocale, comptait comme disponible) */
+const adpEO=()=>{try{return !!SR}catch(e){return true}};
 /* parts visées par compétence (pratique minimale de 12 % pour chacune des 4) */
 function adpT(){
   const ks=ADP.SKS.filter(k=>k!=="eo"||adpEO()),f={};ks.forEach(k=>f[k]=adpF(k));
@@ -11194,6 +11205,69 @@ function adpHtml(){
 }
 function adpPick(a){try{const w=a.map(t=>{const k=adpSk(t);return k?adpF(k):1});let r=Math.random()*w.reduce((x,y)=>x+y,0);for(let i=0;i<a.length;i++){r-=w[i];if(r<=0)return a[i]}}catch(e){}return pick(a)}
 /*ADP-END*/
+/* ---- Personnalisation dynamique du chemin de l'accueil (12/12) ----
+   Réutilise le profil ADP (4 compétences, preuves amorties sur 30 jours, 12 dernières réponses), le carnet C/U/T (notions
+   récentes fragiles, adLoad) et les notes de grammaire (adpWeakNot). Aucune étape ajoutée ni retirée : les étapes de contenu
+   (mots, expressions, grammaire, temps) et les bilans restent identiques pour tous ; ce qui change selon l'apprenant :
+   - la compétence de l'atelier de chaque unité (étape k, autrefois rotation fixe co → ph → ee → ce → cj → eo) ;
+   - la difficulté des formats dans chaque compétence (reconnaissance / guidé / production libre) ;
+   - la fréquence des tâches finales hors bilans, et la part des missions.
+   États d'une compétence : « unk » (pas assez de preuves : on l'évalue en priorité dès que d'autres le sont, difficulté standard), « weak » (évaluée et faible :
+   renforcée, formats plus guidés), « strong » (évaluée et solide : entretenue, formats plus exigeants), « mid ».
+   Garde-fous : jamais deux ateliers de suite sur la même compétence, au plus 2 sur 3 ; une compétence évaluée revient au plus tard
+   après 4 ateliers sans elle (5 tant qu'elle n'est pas évaluée, comme la rotation fixe) ; à intérêt égal, la moins récente d'abord (entretien des points forts) ; choix figé quand l'atelier devient l'étape en cours (chemin stable). */
+const PFCFG={wMin:6,low:.45,weak:.68,gapRel:.1,strong:.82,rec:6,recUp:.8,maint:5,gap:{weak:5,mid:8,strong:8},
+  sc:{weak:2.5,unk:1.8,strong:-1.5,mid:0,na:-4,rot:1,last:-2.5,in3:-1,maint:3.5,stale:.35,gram:2,lex:.6},
+  dw:{weak:[1.5,1,.6],strong:[.85,1,1.2]}};
+/* palier de difficulté des formats dans leur compétence : 0 reconnaissance, 1 guidé, 2 production libre */
+const PFT={pic:0,tfL:0,listen:0,listenP:1,dict:2,listenT:2,exL:1,es2fr:0,tf:0,pair:0,odd:0,gen:0,ctxC:0,exM:0,excV:0,itr:0,itf:0,cloze:1,err:1,dlg:1,ord:1,sep:1,readP:1,exc:1,read:2,
+  build:0,conj:0,fr2es:1,ctxP:1,excT:1,type:2,fr2P:2,replyQ:2,conjT:2,exE:2,irp:2,irpE:2,itrE:2,itfE:2,rep:0,speak:0,speakF:1,speakC:1,speakQ:2};
+function pfProf(){const out={},st=adpSt(),Z={};
+  for(const k of ADP.SKS){if(k==="eo"&&!adpEO())continue;const z=adpStr(k),E=st.e[k]||{};let dd=0;for(const L in E)dd=Math.max(dd,E[L].dd||0);Z[k]={z,dd}}
+  const ev=Object.keys(Z).filter(k=>Z[k].z.w>=PFCFG.wMin&&Z[k].dd>=2),mu=ev.length>=2?ev.reduce((a,k)=>a+Z[k].z.s,0)/ev.length:null;
+  for(const k of ADP.SKS){if(!Z[k]){out[k]={s:"na"};continue}
+    const z=Z[k].z,r=(st.r[k]||[]).slice(-PFCFG.rec),rm=r.length?r.reduce((a,b)=>a+b,0)/r.length:null,rel=mu==null?0:z.s-mu;let s="mid";
+    if(!ev.includes(k))s="unk";/* pas assez de preuves (poids amorti ou jours de pratique) : ni faible ni forte */
+    /* faible = nettement en dessous de ses autres compétences, ou très bas dans l'absolu ; un niveau bas mais homogène n'est pas une faiblesse
+       de compétence (la difficulté générale est déjà réglée par adpDiff et la consolidation) */
+    else if(z.s<PFCFG.low||z.s<PFCFG.weak&&rel<=-PFCFG.gapRel)s=r.length>=PFCFG.rec&&rm>=PFCFG.recUp?"mid":"weak";/* progrès récent net : sort du renforcement */
+    else if(z.s>=PFCFG.strong&&z.c>=.5||z.s>=PFCFG.strong-.07&&rel>=PFCFG.gapRel)s=r.length>=4&&rm<.6?"mid":"strong";/* décrochage récent : plus considérée comme acquise */
+    out[k]={s,v:Math.round(z.s*100)/100,w:Math.round(z.w*10)/10,dd:Z[k].dd,rm:rm==null?null:Math.round(rm*100)/100}}
+  let g=[];try{g=adpWeakNot()}catch(e){}out.gram=g.length;
+  let lx=0;try{lx=adLoad().fl.filter(c=>c.t==="w").length}catch(e){}out.lex=lx;
+  return out}
+/* atelier figé (choix et motif) */
+function pfGet(id){try{const l=lg(),z=S.ad&&S.ad.L&&S.ad.L[l];return z&&z.pk&&z.pk[pthK(id)]||null}catch(e){return null}}
+const PFK=["co","ph","ee","ce","cj","eo"];
+/* choix de la compétence de l'atelier de l'unité ui */
+function pfChoose(ui,P){P=P||pfProf();const anyEv=ADP.SKS.some(k=>P[k]&&P[k].s!=="unk"&&P[k].s!=="na"),h=(adpSt().ph||[]),C=PFCFG.sc,last=h[h.length-1],h3=h.slice(-3),rot=PFK[ui%6];
+  const sc=PFK.map((c,i)=>{let v=c===rot?C.rot:0,why="";
+    if(P[c]){const s=P[c].s;v+=s==="unk"&&!anyEv?0:C[s]||0;why=s}
+    if(c==="cj"&&P.gram){v+=C.gram+Math.min(2,P.gram-1)*.5;why="gram"}
+    if(c==="ph"){const n=["ce","ee"].filter(k=>P[k]&&P[k].s==="weak").length;v+=n*C.lex+(P.lex>=4?C.lex:0)}
+    if(c===last)v+=C.last;v+=C.in3*h3.filter(x=>x===c).length;
+    const sk=!!P[c],mw=sk?(P[c].s==="unk"?PFCFG.maint:PFCFG.maint-1):2*PFCFG.maint,ab=h.length-1-h.lastIndexOf(c);v+=C.stale*Math.min(ab,8);/* la moins récemment travaillée d'abord, à intérêt égal */if(h.length>=mw&&ab>=mw&&!(sk&&P[c].s==="na")){v+=C.maint+3*(Math.min(ab,h.length)-mw);if(!why||why==="strong")why="maint"}
+    return{c,v,why,d:(i-ui%6+6)%6}});
+  sc.sort((a,b)=>b.v-a.v||a.d-b.d);const b=sc[0];
+  const tag=b.why==="weak"||b.why==="gram"?"Renforcement":b.why==="unk"?"Évaluation":b.why==="strong"||b.why==="maint"?"Entretien":"";
+  return{c:b.c,tag,why:b.why}}
+/* fige l'atelier quand il devient l'étape en cours (ou au lancement) ; met à jour l'étape du plan en mémoire */
+function pfFreeze(id){try{if(!id||id[0]!=="k")return;const r=(S.rat||{})[lg()];if(r&&r.lvl===lv())return;const fz0=pfGet(id);
+    const pl=pathPlanMain(),st=pl.map[id];if(!st||((S.pth||{})[pthK(id)]||0)>=6)return;
+    /* atelier personnalisé raté (renforcement, évaluation ou entretien) : la reprise revient à la compétence prévue par défaut (le renforcement continue dans les étapes
+       ordinaires, adpF) ; la personnalisation ne doit jamais retenir plus longtemps sur le chemin */
+    if(fz0){const pa=(S.pa||{})[pthK(id)];if(!fz0.rl&&pa!=null&&pa<7&&st.sk0&&st.sk0!==fz0.c){const z=adpSt();z.pk[pthK(id)]={c:st.sk0,tag:"",why:"relax",rl:1,d:dayN()};st.sk=st.sk0;st.sub="";pkApply(st,st.sk0,pl.L);save()}return}
+    const ui=+id.slice(1),ch=pfChoose(ui),z=adpSt();z.pk=z.pk||{};z.pk[pthK(id)]={c:ch.c,tag:ch.tag,why:ch.why,d:dayN()};z.ph=(z.ph||[]).concat(ch.c).slice(-12);
+    st.sk=ch.c;st.sub=ch.tag;pkApply(st,ch.c,pl.L);save()}catch(e){}}
+/* facteur de difficulté d'un format selon l'état de sa compétence (P = profil du moment) */
+function pfDW(x,P){try{const k=MODL[x],t=PFT[x];if(!k||t==null||!P||!P[k])return 1;const a=PFCFG.dw[P[k].s];return a?a[t]:1}catch(e){return 1}}
+/* écart (en étapes sans activité ouverte) avant une tâche finale hors bilan, selon l'expression écrite et orale : 5 si l'une est faible
+   ou pas encore évaluée (plus de production), sinon 8 comme avant (jamais moins souvent : activité ouverte au moins toutes les 15 étapes) */
+function pfGap(){try{const P=pfProf(),ks=["ee","eo"].map(k=>P[k].s).filter(s=>s!=="na");
+  if(ks.some(s=>s==="weak"||s==="unk"))return PFCFG.gap.weak;if(ks.length&&ks.every(s=>s==="strong"))return PFCFG.gap.strong;return PFCFG.gap.mid}catch(e){return P2PCFG.gap}}
+/* missions (plus exigeantes) favorisées si la production est solide, « Parle de toi » d'abord si elle est faible */
+function pfMi(){try{const P=pfProf(),ks=["ee","eo"].map(k=>P[k].s);return ks.includes("weak")?-.4:ks.every(s=>s==="strong"||s==="na")?.4:0}catch(e){return 0}}
+
 </script>
 <script id="sm-fluid-js">
 /* Fluidité : n'anime l'écran que s'il change vraiment ; la barre de progression glisse depuis sa valeur précédente */
