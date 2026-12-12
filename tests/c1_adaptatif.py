@@ -79,7 +79,9 @@ def pool(P):
     for k in ("err","ok"):
         a=sum(x[k][1] for x in P);b=sum((x[k][0] or 0)*x[k][1] for x in P);o[k]=(b/a if a else None,a)
     for k in ("rv","monte","maitr","q","haut","valid","nst","off","off_err"):o[k]=sum(x[k] for x in P)
-    o["rep"]=max(x["rep"] for x in P);o["errs"]=[e for x in P for e in x["errs"]][:5]
+    # répétition = maximum par étape (statistique de queue) : regrouper 3 graines en prenant le maximum rendrait le contrôle plus sévère
+    # qu'avant (3 tirages) ; on garde l'exigence d'une graine en prenant la médiane des maxima (seuil 4 inchangé)
+    rp=sorted(x["rep"] for x in P);o["rep"]=rp[len(rp)//2];o["rep_all"]=rp;o["errs"]=[e for x in P for e in x["errs"]][:5]
     iv={}
     for x in P:
         for bx,v in x["iv"].items():iv.setdefault(bx,[]).extend(v)

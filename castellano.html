@@ -5156,12 +5156,14 @@ const tLad=l=>{const a=TLAD[l];return a?a[Math.min(lv(),5)-1]||null:null};
 function mkConj(){
   const l=lg();
   for(let tries=0;tries<40;tries++){
-    const rv_=RLs(),keys0=rv_&&rv_.vs&&rv_.vs.length?rv_.vs.filter(k=>VD[l][k]):rv_&&rv_.kn?rv_.kn.vb.filter(k=>VD[l][k]):Object.keys(VD[l]);if(!keys0.length)return null;const keys1=keys0.filter(k=>vLvl(l,k)<=lv()),keys=keys1.length?keys1:keys0,s=pick(keys.length?keys:Object.keys(VD[l])),d=VD[l][s];
+    const rv_=RLs(),keys0=rv_&&rv_.vs&&rv_.vs.length?rv_.vs.filter(k=>VD[l][k]):rv_&&rv_.kn?rv_.kn.vb.filter(k=>VD[l][k]):Object.keys(VD[l]);if(!keys0.length)return null;const keys1=keys0.filter(k=>vLvl(l,k)<=lv()),kg=R&&R.pfw&&!(R.n>=4&&R.ok>=R.n-1)?keys1.filter(k=>vLvl(l,k)<lv()):[],keys=kg.length>=4?kg:keys1.length?keys1:keys0,s=pick(keys.length?keys:Object.keys(VD[l])),d=VD[l][s];
     const ok=rv_&&rv_.tn?rv_.tn:rv_&&rv_.kn?rv_.kn.tk:tLad(l),tl=vlist(l,d).filter(t=>!t.imv||(ok&&ok.includes("imv")));
     const ts=ok?tl.filter(t=>ok.includes(t.imv?"imv":t.k)):tl;if(!ts.length)continue;
     const t=pick(ts),r=vrows(l,d,t),idx=r.F.map((x,i)=>x&&x!=="—"?i:-1).filter(i=>i>=0);if(idx.length<3)continue;
     const i=pick(idx),good=r.F[i],pool=[...idx.filter(j=>j!==i).map(j=>r.F[j]),...ts.filter(u=>u!==t).map(u=>{const rr=vrows(l,d,u);return rr.F[i]}).filter(Boolean)];
-    const o=uniq4(good,pool);if(!o||o.length<3)continue;
+    let o=uniq4(good,pool);if(!o||o.length<3)continue;
+    /* renforcement guidé : 3 propositions au lieu de 4, verbes des niveaux déjà vus (ci-dessus) ; ADP corrige le hasard selon le nombre de propositions */
+    if(R&&R.pfw&&o.length>3&&!(R.n>=4&&R.ok>=R.n-1))o=shuf([good,...o.filter(x=>x!==good).slice(0,2)]);
     const row=REF.find(z=>z.t[LK.indexOf(l)]===s);
     return{ty:"conj",key:"v:"+s,say:s,g:good,o,verb:s,fr:row?gl(row.fr):d.fr?gl(d.fr):"",tn:gl(t.fr),tu:t.u?gl(t.u):"",pn:r.P[i],sol:`${r.P[i]} → ${good}`};
   }
@@ -5666,8 +5668,9 @@ function pstart(id){
   LK2=1;FXS=0;xens();SCR="home";INL=1;
   R={mode:"lesson",t:st.t||"Chunk",n:0,ok:0,xp:0,cat:null,pid:id,pt:st.pt||null,ws:st.ws||null,dp:st.dp||null,gp:st.gp||null,go:st.go||null,xs:st.xs||null,qs:st.qs||null,vs:st.vs||null,pp:st.pp||null,kn:st.kn||null,tn:st.tn||null};
   if(st.t==="EO"&&!SR)R.note=1;
-  /* atelier de renforcement d'une compétence faible : formats de reconnaissance et guidés seulement (s'il en reste au moins 2) */
-  if(id[0]==="k"&&R.pt&&typeof pfGet==="function"){const fz=pfGet(id);if(fz&&fz.why==="weak"){const e=R.pt.filter(x=>PFT[x]==null||PFT[x]<2);if(e.length>=2)R.pt=e}}
+  /* atelier de renforcement (compétence faible ou lacunes de grammaire) : exercices guidés d'abord (R.pfw, voir pickType et mkConj),
+     autonomie dès que l'étape est presque sans faute ; le seuil de 7/10 ne change pas */
+  if(id[0]==="k"&&typeof pfGet==="function"){const fz=pfGet(id);if(fz&&(fz.why==="weak"||fz.why==="gram"))R.pfw=1}
   R.p2=p2Slot(id,st);
   let pre=[];try{pre=adPre(st)||[]}catch(e){}
   let di=discItems(st);if(pre.length){const pk=new Set(pre.map(x=>x.k)),d2=pre.concat(di.filter(x=>!pk.has(x.k)));d2.pre=1;d2.intro=di.intro;di=d2}
@@ -6427,6 +6430,8 @@ function pickType(){
   if(R&&R.sk)a=SKP[R.sk].filter(x=>x!=="listenT"||l>=2);
   /* grammaire et conjugaison : plusieurs formats pour ne pas enchaîner dix fois le même */
   if(R&&R.mode==="lesson")a=[...new Set(a.flatMap(x=>x==="exc"?["exc","excV","excT"]:x==="conj"?["conj","conjT"]:[x]))];
+  /* atelier de renforcement : formats guidés ou de reconnaissance, puis production libre quand l'apprenant a presque tout réussi (≥ 4 questions, au plus 1 erreur) */
+  if(R&&R.pfw&&!(R.n>=4&&R.ok>=R.n-1)&&typeof PFT!=="undefined"){const e=a.filter(x=>PFT[x]==null||PFT[x]<2);if(e.length)a=e}
   /* exercices intégrés (chantier 3, lot B) : avec les exercices de phrases ou de dialogue, hors découverte et hors entraînement d'une compétence */
   if(R&&R.mode==="lesson"&&!R.sk&&!itNw()){if(a.some(x=>ITPH.includes(x)))a=[...a,"itr","itf"];if(a.some(x=>ITSC.includes(x)))a=[...a,"irp"];a=[...new Set(a)]}
   if(l>=2&&(t==="CO"||t==="Mélange"||t==="Listes")&&!a.includes("listenT")&&(t!=="Listes"||l>=3))a=[...a,"listenT"];

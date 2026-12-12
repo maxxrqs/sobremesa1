@@ -11,6 +11,11 @@ from playwright.sync_api import sync_playwright
 BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8772/"
 PAGE=sys.argv[2] if len(sys.argv)>2 else "index.html"
 OLD=sys.argv[3] if len(sys.argv)>3 else None
+import os,random
+# 12/12 (personnalisation) : l'écart entre activités ouvertes est mesuré sur plusieurs graines par parcours (INTSEEDS) ; seuil inchangé (15),
+# appliqué à la médiane des graines pour les parcours qui valident au moins la moitié de leurs étapes (toutes graines regroupées) ;
+# avec l'ancienne page, test de permutation unilatéral sur les écarts : une hausse significative (p < 0,05) est une régression.
+SEEDS=[int(x) for x in os.environ.get("INTSEEDS","1234,2001,3003").split(",")]
 LANGS=["es","ca","va","gl","eu"]
 R=[]
 def ck(n,c,i=""):R.append(bool(c));print("OK  " if c else "FAIL",n,"" if c else str(i)[:900],flush=True)
@@ -141,6 +146,32 @@ with sync_playwright() as p:
                 x=ev("([l,v,p,n,t])=>SIMI_(l,v,p,n,1234,t,3)",[l,L,pr,n,TXT[l]]);x["lvl"]=L;a=ana(x);A[(l,L,pr)]=a
                 print(f"   {l} {['A1','A2','B1','B2','C1'][L-1]} {pr:10s} étapes={a['steps']:3d} tâches={a['tasks']:2d} {dict(a['kinds'])} épisodes={a['eps']} (rappel {a['rc_ep']}) 1re activité ouverte={a['first']} écart max={a['gmax']} min={a['gmin']} tâches/jour≤{a['perday']} rappel actif={a['rc']} révisions={a['rv']}/{a['q']} validées={a['valid']}/{a['nst']}",flush=True)
     ok=lambda f:all(f(k,v) for k,v in A.items())
+    def gaps_of(page_ev):
+        out={}
+        for k in A:
+            l,L,pr=k;n=150 if L==1 else 60;rs=[]
+            for sd in SEEDS:
+                if sd==1234 and page_ev is ev:a=A[k]
+                else:
+                    x=page_ev("([l,v,p,n,s,t])=>SIMI_(l,v,p,n,s,t,3)",[l,L,pr,n,sd,TXT[l]]);x["lvl"]=L;a=ana(x)
+                rs.append((a["gmax"],a["valid"],a["nst"],a["coh"],a["tasks"]))
+            out[k]=rs
+        return out
+    GN=gaps_of(ev)
+    def elig(rs):return sum(r[2] for r in rs) and sum(r[1] for r in rs)>=.5*sum(r[2] for r in rs)
+    def med(rs):
+        g=sorted(r[0] for r in rs if r[0] is not None);return g[len(g)//2] if g else None
+    MN={k:med(rs) for k,rs in GN.items() if elig(rs)}
+    if OLD:
+        po=c.new_page();po.goto(BASE+OLD);po.wait_for_timeout(2500);po.evaluate("()=>{try{FX.play=()=>{};FX.confetti=()=>{};speak=()=>{};aud=()=>{};axPre=()=>{};S.ob=0}catch(e){}}");po.evaluate(H)
+        GO=gaps_of(lambda js,*a:po.evaluate(js,*a));po.close()
+        xn=[r[0] for rs in GN.values() for r in rs if r[0] is not None];xo=[r[0] for rs in GO.values() for r in rs if r[0] is not None]
+        d0=sum(xn)/len(xn)-sum(xo)/len(xo);pool=xn+xo;rng=random.Random(7);hit=0;NP=5000
+        for _ in range(NP):
+            rng.shuffle(pool);a_,b_=pool[:len(xn)],pool[len(xn):]
+            if sum(a_)/len(a_)-sum(b_)/len(b_)>=d0:hit+=1
+        pv=(hit+1)/(NP+1);MO={k:med(rs) for k,rs in GO.items() if elig(rs)}
+        ck(f"pas de régression de l'écart entre activités ouvertes : moyenne {sum(xn)/len(xn):.1f} (nouvelle) contre {sum(xo)/len(xo):.1f} (ancienne), {len(xn)}/{len(xo)} parcours × graines, permutation unilatérale p = {pv:.2f} (régression si p < 0,05) ; parcours éligibles au-dessus de 15 (médiane) : {sum(1 for v in MN.values() if v and v>15)} contre {sum(1 for v in MO.values() if v and v>15)}",pv>=.05)
     ck("aucune erreur JavaScript pendant les parcours simulés",not perr and ok(lambda k,v:not v["errs"]),[perr[:2],{k:v["errs"] for k,v in A.items() if v["errs"]}])
     ck("pas d'allongement : chaque étape garde 10 questions notées (la tâche finale remplace la 10e)",ok(lambda k,v:all(n==10 for n in v["qn"])),{k:Counter(v["qn"]) for k,v in A.items() if any(n!=10 for n in v["qn"])})
     ck(f"tâche finale dans les bilans d'unité / du niveau (et en révision après 8 étapes sans activité ouverte : {sum(v['inr'] for v in A.values())} fois), en dernière position, adaptée au niveau",ok(lambda k,v:v["inm"] and v["at"] and v["lvok"]))
@@ -149,14 +180,19 @@ with sync_playwright() as p:
     fr=sum(v["mtask"] for v in T2)/max(1,sum(v["mstep"] for v in T2))
     ck(f"ni trop fréquentes ni trop rares : tâche finale dans {fr:.0%} des bilans d'unité joués (A2–C1, cible 60–100 %)",.6<=fr<=1,{k:(v["mtask"],v["mstep"]) for k,v in A.items()})
     gm=[v["gmax"] for k,v in A.items() if v["gmax"] is not None]
-    G=[v for v in A.values() if v["nst"] and v["valid"]>=.5*v["nst"]]
-    ck(f"activité ouverte (tâche ou épisode) au moins toutes les 15 étapes une fois prêt, pour les apprenants qui valident au moins la moitié de leurs étapes (écart max : {max([v['gmax'] or 0 for v in G])} ; tous profils : {max(gm)})",all(v["gmax"] is None or v["gmax"]<=15 for v in G),{k:v["gmax"] for k,v in A.items()})
+    ck(f"activité ouverte (tâche ou épisode) au moins toutes les 15 étapes une fois prêt, pour les apprenants qui valident au moins la moitié de leurs étapes ({len(SEEDS)} graines par parcours, médiane ; plus grande médiane : {max([v or 0 for v in MN.values()] or [0])} ; graine 1234 seule, tous profils : {max(gm)})",all(v is None or v<=15 for v in MN.values()),{k:[r[0] for r in GN[k]] for k,v in MN.items() if v and v>15})
     dens=sum(v["tasks"]+v["eps"] for v in T2)/sum(v["dist"] for v in T2);dr=sum(v["tasks"]+v["eps"] for v in T2)/sum(v["steps"] for v in T2)
     ck(f"équilibre acquisition / intégration : activité ouverte pour {dens:.0%} des étapes distinctes parcourues (A2–C1, cible 8–25 %) ; {dr:.0%} des étapes jouées, reprises comprises",.08<=dens<=.25)
     K=Counter();[K.update(v["kinds"]) for v in A.values()]
     ck(f"enchaînement non rigide : « Parle de toi » et missions toutes deux présentes, ni l'une ni l'autre > 75 % ({dict(K)})",min(K.values())>0 and max(K.values())<=.75*sum(K.values()))
-    co=sum(v["coh"] for v in A.values())/max(1,sum(v["tasks"] for v in A.values()))
-    ck(f"cohérence : {co:.0%} des tâches visent un champ de l'unité, une notion fragile ou un objectif grammatical (≥ 90 %)",co>=.9)
+    cn=(sum(r[3] for rs in GN.values() for r in rs),sum(r[4] for rs in GN.values() for r in rs));co=cn[0]/max(1,cn[1])
+    co1=sum(v["coh"] for v in A.values())/max(1,sum(v["tasks"] for v in A.values()))
+    msg=""
+    if OLD:
+        cO=(sum(r[3] for rs in GO.values() for r in rs),sum(r[4] for rs in GO.values() for r in rs));p1,p0=co,cO[0]/max(1,cO[1])
+        pp=(cn[0]+cO[0])/max(1,cn[1]+cO[1]);se=(pp*(1-pp)*(1/max(1,cn[1])+1/max(1,cO[1])))**.5;z=(p1-p0)/se if se else 0
+        import math;pz=.5*(1+math.erf(z/2**.5));msg=f" ; ancienne version {p0:.0%} ({cO[0]}/{cO[1]}), baisse significative si p < 0,05 : p = {pz:.2f}"
+    ck(f"cohérence : {co:.0%} des tâches ({cn[0]}/{cn[1]}, {len(SEEDS)} graines ; graine 1234 seule : {co1:.0%}) visent un champ de l'unité, une notion fragile ou un objectif grammatical (≥ 90 %){msg}",co>=.9 and (not OLD or pz>=.05))
     a1=[v for k,v in A.items() if k[1]==1]
     ck("A1 débutant : aucune tâche avant d'avoir des acquis à mobiliser, puis tâches et épisodes apparaissent dans le parcours",all(v["first"] is None or v["first"]>=10 for v in a1) and sum(v["tasks"] for v in a1)>0,{k:(v["first"],v["tasks"],v["eps"]) for k,v in A.items() if k[1]==1})
     E=[v for v in A.values() if v["eps"]]

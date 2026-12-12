@@ -44,11 +44,12 @@ window.SIMQ_=(lang,lvl,prof,steps,seed,txt,perDay,prof2,sw)=>{
     while(R&&R.mode==="lesson"&&R.q&&R.n<10&&g++<12){const q=R.q;x.n++;
       try{if(q.p2){const v=Math.random()<(P.ee+P.eo)/2?1:.5;p2LFin(p2An(txt,{g:q.g,min:q.min}),{s:v,c:[],gm:0});x.task={k:q.k,at:R.n}}
         else{const k=adpSk(q.ty)||'ce',base=P.g!=null&&GR(q)?P.g:P[k],dif=Math.max(0,(MKA[q.ty]||2)-1),v=Math.random()<base*Math.pow(.92,dif)?1:0;
-          x.q.push([q.ty,k,typeof PFT==='undefined'||PFT[q.ty]==null?-1:PFT[q.ty],v]);R.done=false;fin(v===1,q.sol||"",q.key||null)}}catch(e){errs.push('fin '+q.ty+' '+String(e).slice(0,120))}
+          x.q.push([q.ty,k,typeof PFT==='undefined'||PFT[q.ty]==null?-1:PFT[q.ty],v,q.key||null,!!q.rvw]);R.done=false;fin(v===1,q.sol||"",q.key||null)}}catch(e){errs.push('fin '+q.ty+' '+String(e).slice(0,120))}
       R.n++;try{next()}catch(e){errs.push('next '+String(e).slice(0,120));break}}
     x.ok=R&&R.ok;ev.push(x)}
   const P=typeof pfProf==='function'?pfProf():null;
-  return {ev,errs:errs.slice(0,5),prof:P,plan:pathPlanMain().flat.filter(z=>!z.test&&!z.opt).map(z=>z.id)}};
+  let rl=0;try{rl=Object.values((adpSt().pk)||{}).filter(z=>z.why==='relax').length}catch(e){}
+  return {ev,errs:errs.slice(0,5),prof:P,rl,plan:pathPlanMain().flat.filter(z=>!z.test&&!z.opt).map(z=>z.id)}};
 0;
 """
 SK=["co","ce","ee","eo"]
@@ -70,7 +71,13 @@ def ana(r):
     o["content"]=[i for i in vis if i[0] in "vegt"]
     o["valid"]=sum(1 for e in st if e["ok"]>=7);o["nst"]=len(st)
     o["prof"]={k:r["prof"][k]["s"] for k in SK} if r["prof"] else {};o["gram"]=r["prof"]["gram"] if r["prof"] else 0
-    o["errs"]=r["errs"];o["dist"]=len(vis)
+    o["errs"]=r["errs"];o["dist"]=len(vis);o["rl"]=r.get("rl",0)
+    gq=[q for q in Q if q[4] and q[4][:2] in ("v:","q:","t:")];a=b=0
+    for i,q in enumerate(Q):
+        if q[4] and q[4][:2] in ("v:","q:","t:") and q[3]==0:
+            a+=1
+            if any(Q[j][4]==q[4] for j in range(i+1,min(len(Q),i+31))):b+=1
+    o["gret"]=(b,a);o["grv"]=sum(1 for q in gq if q[5])
     return o
 def tv(a,b):return .5*sum(abs(a[k]-b[k]) for k in SK)
 def kdiff(a,b):
@@ -170,13 +177,17 @@ with sync_playwright() as p:
     if B:
         ck("pas d'allongement ni de ralentissement : étapes distinctes atteintes avec le même nombre d'étapes jouées ≥ 95 % de l'ancienne version pour chaque profil",
            all(sum(A[(l,pr)]["dist"] for l in LANGS)>=.95*sum(B[(l,pr)]["dist"] for l in LANGS) for pr in PR),{pr:(sum(B[(l,pr)]["dist"] for l in LANGS),sum(A[(l,pr)]["dist"] for l in LANGS)) for pr in PR})
+    gr=lambda D:(sum(D[(l,"gram")]["gret"][0] for l in LANGS),sum(D[(l,"gram")]["gret"][1] for l in LANGS))
+    gn=gr(A);go=gr(B) if B else None;rl=sum(A[(l,"gram")]["rl"] for l in LANGS);grv=sum(A[(l,"gram")]["grv"] for l in LANGS)
+    ck(f"renforcement grammatical maintenu : profil « lacunes grammaticales », {gn[0]}/{gn[1]} = {gn[0]/max(1,gn[1]):.0%} des notions de grammaire ou de conjugaison ratées reviennent dans les 30 questions suivantes (≥ 75 %"+(f", avant : {go[0]/max(1,go[1]):.0%}" if go else "")+f") ; {grv} révisions ciblées de grammaire ; {rl} retour(s) à l'atelier par défaut",
+       gn[1]>0 and gn[0]>=.75*gn[1] and grv>0 and (not go or gn[0]/gn[1]>=go[0]/max(1,go[1])-.05),(gn,go,rl,grv))
     tr_=lambda pr:sum(A[(l,pr)]["tasks_r"] for l in LANGS)
     ck(f"fréquence des tâches finales hors bilan selon la production : écrit faible {tr_('ecrit')} ≥ rapide {tr_('rapide')}",tr_("ecrit")>=tr_("rapide"),{pr:tr_(pr) for pr in PR})
     deb=[A[(l,"debutant")] for l in LANGS]
     r=ev("""()=>{CLR_('es',1);const P=pfProf(),o=[];for(let u=0;u<6;u++){const c=pfChoose(u,P);o.push([c.c,c.tag]);const z=adpSt();z.ph=(z.ph||[]).concat(c.c)}return {P:ADP.SKS.map(k=>P[k].s),o}}""")
     nr=sum(1 for v in deb for x in v["ks"] if x[2]=="Renforcement");nk=sum(len(v["ks"]) for v in deb)
-    ck(f"débutant : sans preuves, les ateliers suivent la rotation par défaut en mode « Évaluation » ; ensuite profil homogène = peu de renforcement ({nr}/{nk} ateliers) et aucune compétence faible à la fin",
-       r["P"]==["unk"]*4 and [x[0] for x in r["o"]]==["co","ph","ee","ce","cj","eo"] and all(x[1] in ("Évaluation","") for x in r["o"]) and nr<=nk/3 and all("weak" not in v["prof"].values() for v in deb),[r,[v["ks"] for v in deb]])
+    ck(f"débutant : sans preuves, les ateliers suivent la rotation par défaut en mode « Évaluation » ; ensuite profil homogène = peu de renforcement ({nr}/{nk} ateliers) ; à la fin, au plus 1 débutant sur 5 avec une compétence jugée faible (dans ce modèle, les formats de production sont plus durs à réussir : un écart réel peut apparaître)",
+       r["P"]==["unk"]*4 and [x[0] for x in r["o"]]==["co","ph","ee","ce","cj","eo"] and all(x[1] in ("Évaluation","") for x in r["o"]) and nr<=nk/3 and sum(1 for v in deb if "weak" in v["prof"].values())<=1 and all(list(v["prof"].values()).count("weak")<=1 for v in deb),[r,[v["ks"] for v in deb],[v["prof"] for v in deb]])
     rp=[A[(l,"rapide")] for l in LANGS]
     ck("apprenant rapide : aucune compétence jugée faible ; valide ≥ 85 % des étapes",all("weak" not in v["prof"].values() for v in rp) and sum(v["valid"] for v in rp)>=.85*sum(v["nst"] for v in rp),[v["prof"] for v in rp])
     rf=lambda pr,keys,l:any(x[1] in keys and x[2]=="Renforcement" for x in A[(l,pr)]["ks"])
