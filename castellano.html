@@ -11959,8 +11959,17 @@ const rpOK=()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notificatio
 const rpIOSWeb=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
 const rpDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const rpU8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
-function rpPrefs(){try{const n=FX.A[S.mas||"gecko"].n;const m=[tr("{0} t'attend pour ta série du jour 🔥",n),tr("Tu n'as pas encore pratiqué aujourd'hui. 5 minutes avec {0} ?",n),tr("Une petite série avant la fin de la journée ? {0} compte sur toi",n),tr("{0} s'ennuie sans toi… on fait une série ? 🥺",n)];
-  return caches.open("sobprefs").then(c=>c.put("rp.json",new Response(JSON.stringify({title:"Sobremesa",msgs:m}),{headers:{"content-type":"application/json"}}))).catch(()=>{})}catch(e){return Promise.resolve()}}
+/* Messages préparés pour le service worker : « auj » si la notification tombe le jour même (XP restants), « lend » pour un jour suivant.
+   Chaque liste mêle des formules du compagnon et une formule utile (révisions dues, objectif) : le service worker en tire une au hasard. */
+function rpPrefs(){try{const n=FX.A[S.mas||"gecko"].n,g=goal(),x=dxp(),N=dayN(),sr=S.sr||{};let d0=0,d1=0;
+  try{d0=mkDue().length}catch(e){}for(const k in sr){const e=sr[k];if(e&&e.d<=N+1)d1++}
+  const fun=[tr("{0} t'attend pour ta série du jour 🔥",n),tr("Tu n'as pas encore pratiqué aujourd'hui. 5 minutes avec {0} ?",n),tr("Une petite série avant la fin de la journée ? {0} compte sur toi",n),tr("{0} s'ennuie sans toi… on fait une série ? 🥺",n)];
+  const mk=(left,due,started)=>{const m=started?[tr("Plus que {0} XP pour atteindre ton objectif du jour 🎯",left),tr("Tu as bien commencé ! Encore {0} XP et ton objectif du jour est atteint.",left)]:fun.concat([tr("Ta leçon du jour t'attend : objectif {0} XP 🎯",left)]);
+    if(due>0)m.push(tr("Révisions à faire aujourd'hui : {0}. Quelques minutes avec {1} suffisent 🧠",due,n));return m};
+  const P={title:"Sobremesa",day:rpDay(),auj:mk(Math.max(0,g-x),d0,x>0),lend:mk(g,d1,false)};P.msgs=P.lend;
+  return caches.open("sobprefs").then(c=>c.put("rp.json",new Response(JSON.stringify(P),{headers:{"content-type":"application/json"}}))).catch(()=>{})}catch(e){return Promise.resolve()}}
+/* jour « fait » pour le relais = objectif du jour atteint (pas de rappel ce jour-là) */
+const rpDone=()=>{try{return S.last===dayK()&&dxp()>=goal()}catch(e){return false}};
 async function rpPost(p,b){return fetch(window.SOB_PUSH.replace(/\/$/,"")+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b),keepalive:true})}
 async function rpSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
 async function rpOn(){const st=document.getElementById("rpst");const say=t=>{if(st)st.textContent=t};
@@ -11970,21 +11979,24 @@ async function rpOn(){const st=document.getElementById("rpst");const say=t=>{if(
    let sub=await reg.pushManager.getSubscription();
    if(!sub){const k=await (await fetch(window.SOB_PUSH.replace(/\/$/,"")+"/key")).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:rpU8(k.key)})}
    const h=+(document.getElementById("rph")||{}).value||19;
-   const r=await rpPost("/sub",{sub:sub.toJSON(),h,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:S.last===dayK()?rpDay():""});if(!r.ok)throw 0;
-   S.rp={h};save();await rpPrefs();tools()}catch(e){say(tr("Impossible d'activer le rappel pour l'instant. Vérifie ta connexion et réessaie."))}}
-async function rpOff(){try{const s=await rpSub();if(s){rpPost("/unsub",{sub:s.toJSON()}).catch(()=>{});await s.unsubscribe()}}catch(e){}delete S.rp;save();tools()}
-async function rpHour(v){try{S.rp={h:+v};save();const s=await rpSub();if(s)await rpPost("/sub",{sub:s.toJSON(),h:+v,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:S.last===dayK()?rpDay():""})}catch(e){}}
-async function rpSeen(){try{if(!S.rp||!window.SOB_PUSH||!rpOK())return;const s=await rpSub();if(s)rpPost("/seen",{sub:s.toJSON(),d:rpDay()}).catch(()=>{});rpPrefs()}catch(e){}}
+   const r=await rpPost("/sub",{sub:sub.toJSON(),h,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""});if(!r.ok)throw 0;
+   S.rp={h};save();await rpPrefs();rpRe()}catch(e){say(tr("Impossible d'activer le rappel pour l'instant. Vérifie ta connexion et réessaie."))}}
+async function rpOff(){try{const s=await rpSub();if(s){rpPost("/unsub",{sub:s.toJSON()}).catch(()=>{});await s.unsubscribe()}}catch(e){}delete S.rp;save();rpRe()}
+function rpRe(){const b=document.getElementById("rpbox");if(b)b.innerHTML=rpUI()}
+async function rpHour(v){try{S.rp={h:+v};save();const s=await rpSub();if(s)await rpPost("/sub",{sub:s.toJSON(),h:+v,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""})}catch(e){}}
+async function rpSeen(){try{if(!S.rp||!window.SOB_PUSH||!rpOK())return;rpPrefs();if(!rpDone())return;const s=await rpSub();if(s)rpPost("/seen",{sub:s.toJSON(),d:rpDay()}).catch(()=>{})}catch(e){}}
+async function rpTest(){const st=document.getElementById("rpst");try{await rpPrefs();const s=await rpSub();const r=s&&await rpPost("/test",{sub:s.toJSON()});if(st)st.textContent=r&&r.ok?tr("Essai envoyé : la notification arrive dans quelques secondes."):tr("Impossible d'envoyer l'essai pour l'instant. Vérifie ta connexion et réessaie.")}catch(e){if(st)st.textContent=tr("Impossible d'envoyer l'essai pour l'instant. Vérifie ta connexion et réessaie.")}}
 function rpUI(){if(!window.SOB_PUSH)return "";
-  const hs=Array.from({length:15},(_,i)=>i+8).map(h=>`<option value="${h}"${(S.rp?S.rp.h:19)===h?" selected":""}>${h} h</option>`).join("");
+  const hs=Array.from({length:18},(_,i)=>i+6).map(h=>`<option value="${h}"${(S.rp?S.rp.h:19)===h?" selected":""}>${h} h</option>`).join("");
   let body;
   if(rpIOSWeb())body=`<p>${tr("Sur iPhone, ajoute d'abord Sobremesa à l'écran d'accueil (Partager › Sur l'écran d'accueil), puis ouvre-la depuis son icône pour activer le rappel.")}</p>`;
   else if(!rpOK())body=`<p>${tr("Les rappels ne sont pas disponibles sur cet appareil.")}</p>`;
-  else if(S.rp)body=`<p>${tr("Activé : si tu n'as pas pratiqué, ton compagnon t'envoie un petit message vers")} <select id="rph" aria-label="${tr("Heure du rappel")}" onchange="rpHour(this.value)">${hs}</select></p><button class="chip" onclick="rpOff()">${tr("Désactiver le rappel")}</button>`;
-  else body=`<p>${tr("Si tu n'as pas pratiqué de la journée, ton compagnon t'envoie un petit message vers")} <select id="rph" aria-label="${tr("Heure du rappel")}">${hs}</select></p><button class="chip" onclick="rpOn()">${tr("Activer le rappel")}</button>`;
+  else if(S.rp)body=`<p>${tr("Activé : si ton objectif du jour n'est pas atteint, ton compagnon t'envoie un petit message vers")} <select id="rph" aria-label="${tr("Heure du rappel")}" onchange="rpHour(this.value)">${hs}</select></p><button class="chip" onclick="rpTest()">${tr("Envoyer un essai")}</button> <button class="chip" onclick="rpOff()">${tr("Désactiver le rappel")}</button>`;
+  else body=`<p>${tr("Si ton objectif du jour n'est pas atteint, ton compagnon t'envoie un petit message vers")} <select id="rph" aria-label="${tr("Heure du rappel")}">${hs}</select></p><button class="chip" onclick="rpOn()">${tr("Activer le rappel")}</button>`;
   return `<h3>${tr("Rappel quotidien")}</h3><div class="mb">${body}<p class="skl" id="rpst" role="status"></p></div>`}
 (function(){const e0=window.end;if(typeof e0==="function")window.end=function(){const r=e0.apply(this,arguments);rpSeen();return r};
-  const sm=window.setMas;if(typeof sm==="function")window.setMas=function(){const r=sm.apply(this,arguments);if(S.rp)rpPrefs();return r}})();
+  const sm=window.setMas;if(typeof sm==="function")window.setMas=function(){const r=sm.apply(this,arguments);if(S.rp)rpPrefs();return r};
+  addEventListener("load",()=>setTimeout(()=>{try{if(S.rp&&window.SOB_PUSH&&rpOK())rpPrefs()}catch(e){}},3000))})();
 </script>
 <style id="n8-mobile">/*N8-BEGIN — affichage mobile des exercices (audit n°8). Écrans bas : on resserre l'habillage (marges, mascotte, espacements) sans masquer de contenu
  ni descendre sous 15 px de texte ni sous 44 px de cible tactile ; textes longs lisibles (17 px) avec défilement vertical propre à l'encadré si besoin.*/
@@ -12760,7 +12772,8 @@ window.goalSet=function(v,el){S.goal=v;S.gv=2;save();document.querySelectorAll("
 const p0=window.prog;if(typeof p0==="function")window.prog=function(){const r=p0.apply(this,arguments);try{
   const t=document.querySelector("#app .stiles");if(t&&!document.querySelector("#app .obgs")){const g=goal(),d=document.createElement("div");
     d.innerHTML=`<h3>${tr("Objectif du jour")}</h3><div class="obgs" role="group" aria-label="${tr("Objectif du jour")}">${OBG.map(x=>`<button class="chip${x[3]===g?" on":""}" data-g="${x[3]}" aria-pressed="${x[3]===g?"true":"false"}" onclick="goalSet(${x[3]},this)"><span aria-hidden="true">${x[0]}</span><b>${tr(x[1])}</b><small>${x[3]} XP</small></button>`).join("")}</div>`;
-    t.after(...d.childNodes)}}catch(e){}return r};
+    t.after(...d.childNodes)}
+  const o=document.querySelector("#app .obgs");if(o&&typeof rpUI==="function"&&!document.getElementById("rpbox")){const h=rpUI();if(h){const d=document.createElement("div");d.id="rpbox";d.innerHTML=h;o.after(d)}}}catch(e){}return r};
 })();
 </script>
 </body>
