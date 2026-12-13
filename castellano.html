@@ -205,6 +205,7 @@ details.more>.grid,details.more>.mb{margin-top:12px}
 .stiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}.stile{background:var(--g1);border-radius:14px;padding:10px 4px;text-align:center;min-width:0}.stile b{display:block;font-size:18px}.stile span{font-size:12px;color:var(--mut)}
 .wkr{display:flex;align-items:center;gap:10px;margin:6px 0}.wkr span{flex:0 0 42%;font-size:15px}.wkr .bar{flex:1;margin:0}
 .qst{background:var(--g1);border-radius:14px;padding:12px 14px;margin:0 0 10px}.qst div:first-child{display:flex;justify-content:space-between;gap:8px}.qst small{color:var(--mut)}.qst.done{opacity:.7}
+.scn h3{display:flex;align-items:center;gap:8px;font-size:18px;margin:16px 0 2px}.scn h3:first-child{margin-top:2px}.scn>.sub{margin:0 0 6px}.scn .cvg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}.scn .scm{border-style:dashed}.scn .scl{margin:10px 0 0}.scn hr{border:0;border-top:1px solid var(--line);margin:18px 0 0}
 .shop{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 14px}.shi{background:var(--g1);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}.shi b{font-size:15px}.shi>.chip,.shi>.lk{margin-top:auto}.shi>.chip{min-width:118px;justify-content:center;text-align:center}.shi>.lk{min-height:34px;display:flex;align-items:center}.shi .lk{color:var(--mut);font-size:13px}
 .wpv{display:block;width:100%;height:64px;border-radius:10px;border:2px solid var(--line);background-color:var(--bg)}
 .q details{margin:10px 0}.q summary{cursor:pointer;font-weight:700;padding:6px 0}
@@ -9587,7 +9588,10 @@ function immP(l){
 function setMode(m){S.mode=m;save();home()}
 function seg(){const m=S.mode==="cv"?"cv":"im";return `<div class="seg" role="tablist"><button role="tab" aria-selected="${m==="im"}" class="${m==="im"?"on":""}" onclick="setMode('im')">🎭 ${tr("Scènes")}</button><button role="tab" aria-selected="${m==="cv"}" class="${m==="cv"?"on":""}" onclick="setMode('cv')">💬 Discussion libre</button></div>`}
 /* 13/12 : Histoire, Mission et « Parle de toi » vivent dans le chemin (épisodes 📖, tâche finale des bilans) ; Discuter garde situations et discussion IA */
-function immList(){return sitCard()+cvCard()}
+/* 13/12 (Max) : une seule carte « Scènes », deux rubriques, 5 boutons par rubrique puis « Voir plus » (rien de retiré) */
+function scnChips(a){const n=5;return `<div class="cvg">${a.map((h,i)=>i<n?h:h.replace("<button ","<button hidden ")).join("")}${a.length>n?`<button class="chip scm" onclick="scnMore(this)">${tr("Voir plus ({0})",a.length-n)}</button>`:""}</div>`}
+function scnMore(b){const p=b.parentNode,h=[...p.querySelectorAll("button[hidden]")];h.forEach(e=>e.hidden=false);b.remove();if(h[0])h[0].focus()}
+function immList(){const a=sitCard(),c=cvCard();return `<div class="cvc scn">${a}${a&&c?"<hr>":""}${c}</div>`}
 /* ===== Conversation libre avec la mascotte ===== */
 const CVS=[
  {id:"cafe",e:"☕",t:"Au café",p:"You are a friendly waiter/waitress in a busy café in Valencia. The learner is a customer."},
@@ -9608,7 +9612,8 @@ const SC_MAP={cafe:0,banco:1,medico:2,piso:3};
 function cvCard(){
   const m=FX.A[S.mas||"gecko"].n,L=CVS.filter(x=>x.id!=="libre");
   const ex=[];
-  return `<div class="cvc"><div class="cvh">${mas("bravo",64)}<div><b>${tr("Situations de la vie courante")}</b><div class="sub">${tr("Choisis une situation, puis un mode : guidé (4 échanges, tu choisis parmi 3 réponses, facile pour débuter) ou libre ({0} joue le rôle et te répond vraiment, avec corrections).",m)}</div></div></div><div class="cvg">${L.concat(ex).map(x=>`<button class="chip" onclick="sceneGo('${x.id}')">${x.e} ${tr(x.t)}</button>`).join("")}</div></div>`}
+  /* le détail des modes (guidé : 4 échanges, 3 réponses ; libre : corrections) est sur l'écran suivant (sceneGo) */
+  return `<h3>🏙️ ${tr("Vie courante")}</h3><p class="sub">${tr("Guidé ou libre avec {0} : tu choisis à l'écran suivant.",m)}</p>${scnChips(L.concat(ex).map(x=>`<button class="chip" onclick="sceneGo('${x.id}')">${x.e} ${tr(x.t)}</button>`))}`}
 function sceneGo(id){
   const gi=SC_MAP[id],cv=CVS.find(x=>x.id===id);if(!cv)return;
   const m=FX.A[S.mas||"gecko"].n;
@@ -9922,7 +9927,7 @@ function sitPlace(pc,L,l){if(pc.sitk===l+L)return;pc.sitk=l+L;let lay={};try{lay
 function sitGo(id,st){IM=null;try{const n=p2EpNext();if(n&&!n.done&&n.sc.id===st.sit&&n.prev&&p2Ready()>=P2CFG.uMin)return p2Go("ep",null,id)}catch(e){}imStart(st.sit,id)}
 function sitCard(){const L=lg(),ss=immP(L).filter(s=>s.l<=lv());if(!ss.length)return "";const R0=sitR0();let K=new Set();try{K=adKnown()}catch(e){}
   const op=ss.filter(s=>sitOK(s,R0,K)),nb=ss.length-op.length,best=S.imm||{};
-  return `<div class="cvc"><div class="cvh">${mas("content",64)}<div><b>${tr("Mises en situation")}</b><div class="sub">${tr("Des conversations courtes avec les mots que tu as déjà appris. Réponds en choisissant, en écrivant ou à l'oral selon ce que tu maîtrises.")}</div></div></div><div class="cvg">${op.map(s=>{const b=best[L+":"+s.id];return `<button class="chip" onclick="imStart('${s.id}')">🎭 ${esc(scT(s).t)}${b!=null?` · ${b} %`:""}</button>`}).join("")}</div>${nb?`<p class="sub">🔒 ${tr("{0} autres situations se débloquent en avançant dans le parcours.",nb)}</p>`:""}</div>`}
+  return `<h3>🎭 ${tr("Mises en situation")}</h3><p class="sub">${tr("Avec les mots que tu connais : tu choisis, écris ou parles.")}</p>${op.length?scnChips(op.map(s=>{const b=best[L+":"+s.id];return `<button class="chip" onclick="imStart('${s.id}')">🎭 ${esc(scT(s).t)}${b!=null?` · ${b} %`:""}</button>`})):""}${nb?`<p class="sub scl">🔒 ${tr("{0} autres à débloquer dans le parcours",nb)}</p>`:""}`}
 /* ===== Parcours guidé (13/12, demande de Max) =====
    Cycle explicite : annonce des notions (écran de découverte) → rappel des notions de l'étape précédente au début de l'étape suivante
    → toutes les 2 étapes de nouveautés (6 à 8 notions), une « Mise en situation » obligatoire avec un personnage :
