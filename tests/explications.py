@@ -99,7 +99,7 @@ with sync_playwright() as p:
       const e=S.sr[key],h1=(document.querySelector('#fb details.why')||{}).outerHTML||'',op=!!document.querySelector('#fb details.why[open]');
       LESSON_();R.q=Object.assign({},R.q);R.done=false;draw();fin(0,R.q.sol,key);const h2=!!document.querySelector('#fb details.why');
       return {x:e.x===dayN(),h1:h1.includes('noms féminins en -o'),op,h2}}""")
-    ck("priorité 2 : erreur sur une notion fragile → règle rattachée, repliée sous « Pourquoi ? »",r["h1"] and not r["op"],r)
+    ck("priorité 2 : erreur sur une notion fragile → règle rattachée, déjà ouverte sous « Pourquoi ? » (erreurs ciblées, 13/12)",r["h1"] and r["op"],r)
     ck("champ x : jour de l'explication noté dans l'entrée existante ; pas de seconde explication le même jour",r["x"] and not r["h2"],r)
     r=ev("""()=>{SET_('es',2);FRESH_();LESSON_();const x=EQ.find(z=>z.k.startsWith('Complète : Tengo ___ foto'));const key='q:'+x.k;ENT_(key,4);
       R.q={ty:'exc',key,g:x.a,o:[x.a,...x.w],h:x.q,sol:x.a};R.done=false;draw();fin(1,R.q.sol,key);const a=!!document.querySelector('#fb details.why');
@@ -145,16 +145,17 @@ with sync_playwright() as p:
             fr=pg.evaluate("""()=>{const out=[];for(const l of LK){SET_(l,2);const x=EQ.find(z=>z.l<=2&&qrRule(z));out.push([l,qrRule(x).t,qrRule(x).ts])}return out}""")
             ck(f"interface {ui} : titres de règle traduits (pas le texte source français)",all(t!=ts for _,t,ts in fr),fr)
         pg.context.close()
-    # ---------- 9. mobile 360 × 640 : correction et « Continuer » visibles, explication repliée puis ouverte ----------
+    # ---------- 9. mobile 360 × 640 : correction et « Continuer » visibles, explication ouverte d'emblée après l'erreur (13/12), repliable ----------
     pg=page("fr",360,640)
     r=pg.evaluate("""()=>{SET_('es',2);FRESH_();LESSON_();const x=EQ.find(z=>z.k.startsWith('Complète : Tengo ___ foto'));const key='q:'+x.k;
       R.q={ty:'exc',key,g:x.a,o:[x.a,...x.w],h:x.q,sol:x.a+'. '+x.x};R.done=false;draw();fin(0,R.q.sol,key);return 1}""")
     pg.wait_for_timeout(900)
     a=pg.evaluate("()=>{const b=document.querySelector('#fb .btn').getBoundingClientRect(),s=document.querySelector('#fb details.why summary').getBoundingClientRect();return {b:b.bottom,s:s.bottom,h:innerHeight,w:document.documentElement.scrollWidth}}")
     ck("360 × 640 : « Pourquoi ? » et « Continuer » visibles sans débordement horizontal",a["b"]<=a["h"] and a["s"]<=a["h"] and a["w"]<=360,a)
-    pg.click("#fb details.why summary");pg.wait_for_timeout(900)
     a=pg.evaluate("()=>{const b=document.querySelector('#fb .btn').getBoundingClientRect(),w=document.querySelector('#fb .whyb').getBoundingClientRect();return {open:!!document.querySelector('#fb details.why[open]'),b:b.bottom,wb:w.height,h:innerHeight,xpo:R.xpo}}")
     ck("360 × 640 : explication ouverte (hauteur bornée), « Continuer » toujours atteignable, avance automatique suspendue",a["open"] and a["wb"]<=0.36*640 and a["b"]<=a["h"]+1 and a["xpo"]==1,a)
+    pg.click("#fb details.why summary");pg.wait_for_timeout(500)
+    ck("360 × 640 : l'explication se replie d'un toucher",not pg.evaluate("()=>!!document.querySelector('#fb details.why[open]')"))
     # ---------- 10. profils existants : champ x conservé, anciennes entrées intactes, sauvegarde et rechargement ----------
     PRO=json.dumps({"v":2,"xp":40,"streak":0,"last":"","sc":{"hola":2,"viejo":2},"lvl":2,"lang":"es","PL":{},"bd":{},"nt":[],"t":1793000000000,"ob":1,"masSeen":1,
                     "sr":{"viejo":{"b":2,"d":1},"hola":{"b":1,"d":20000,"p":1,"m":1,"c":[1,0,0,0],"n":2,"k":0,"s":19990,"x":19995}}})

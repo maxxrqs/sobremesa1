@@ -78,6 +78,10 @@ const reqs = pg => { const a = []; pg.on("request", r => { if (r.url().startsWit
       out.conv.push(cvPrompt());
     }
     for (const s of CVS) { CV = { s, msgs: [], guided: false }; S.lang = "es"; UI = "fr"; out.conv.push(cvPrompt()); }
+    /* objectifs de la discussion (13/12) : vraies notions du vocabulaire de chaque langue, 1 à 4 */
+    for (const l of L) for (let k = 1; k <= 4; k++) { S.lang = l; S.lvl = 2; UI = UIL[k % 5]; try { build(); xens(); } catch (e) {}
+      const G = ALL.map(w => cvGForm(w[0])).filter(cvGOk).slice(5 * k, 5 * k + k).map(f => ({ k: f, f, st: "" }));
+      CV = { s: CVS[k], msgs: k % 2 ? [] : [{ w: "npc", t: "Hola" }, { w: "me", t: "Bon dia" }], guided: false, goals: G }; out.conv.push(cvPrompt()); if (k === 4) out.conv.push(cvPrompt(1)); }
     /* ancienne invite (repli CVLEG de l'appli) : toujours acceptée */
     for (const l of L) { S.lang = l; UI = "en"; try { build(); xens(); } catch (e) {} CV = { s: CVS[0], msgs: [{ w: "npc", t: "Hola" }, { w: "me", t: "Hola, yo quiero un cafe" }], guided: true }; out.conv.push(cvPrompt(1)); }
     CV = null;
