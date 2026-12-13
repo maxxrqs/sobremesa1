@@ -6458,6 +6458,8 @@ function pickType(){
   const t=R.t,l=lv();let a=t==="CE"?["read"]:t==="CO"?(l<2?["listen","listen","listenP","dict"]:["listen","listenP","dict"]):t==="EE"?["build","type","cloze"]:t==="EO"?["speak","rep","speakF","speakC","speakQ"]:t==="Conjugaison"?["conj"]:t==="Exceptions"?["exc"]:t==="Expressions"?["exM","exE","exL"]:t==="Listes"||t==="Révision"?["es2fr","fr2es","listen","type","cloze","tf","dict","rep","speakF","pair","pic","gen","ctxC","ctxP"]:t==="Frases"?["build","listenP","type","dict","cloze","rep","speakC","err","dlg","sep"]:t==="Mélange"?["es2fr","fr2es","listen","build","type","dict","cloze","rep","speakF","pair","pic","gen","ctxC","ctxP","err","dlg","ord","tfL","sep",...(l>=2?["listenP","read","speakC"]:[]),...(l>=3?["read","build","speakQ"]:[]),"conj","exM",...(l>=2?["exc","exE"]:[])]:["es2fr","fr2es","listen","cloze","rep","speakF",...(l>=2?["type"]:[])];
   if(R&&R.pt&&R.pt.length)a=R.pt.slice();
   if(R&&R.sk)a=SKP[R.sk].filter(x=>x!=="listenT"||l>=2);
+  /* format « écoute puis touche l'image » retiré (13/12, demande de Max) : les emojis ne représentaient pas fidèlement les mots ; les autres formats d'écoute le remplacent */
+  a=a.filter(x=>x!=="pic");
   /* grammaire et conjugaison : plusieurs formats pour ne pas enchaîner dix fois le même */
   if(R&&R.mode==="lesson")a=[...new Set(a.flatMap(x=>x==="exc"?["exc","excV","excT"]:x==="conj"?["conj","conjT"]:[x]))];
   /* atelier de renforcement : formats guidés ou de reconnaissance, puis production libre quand l'apprenant a presque tout réussi (≥ 4 questions, au plus 1 erreur) */
