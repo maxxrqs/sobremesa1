@@ -2606,8 +2606,7 @@ function prog(t){LK2=0;
     ${cutHtml()}
     ${typeof adpHtml==="function"?adpHtml():""}
     ${weakHtml()}
-    ${badgesHtml()}
-    <button class="wkf sgln" onclick="setg()"><span class="wki" aria-hidden="true">⚙️</span><span class="wkm"><b>${tr("Paramètres")}</b><small>${tr("Objectif du jour, rappel, langue, son, compte")}</small></span><i class="wkar" aria-hidden="true">›</i></button>`;
+    ${badgesHtml()}`;
   }else if(PT==="q"){
     const q=qd();
     const all=QU.every(x=>q.cl[x.id]);
@@ -5318,10 +5317,11 @@ function bkBtn(){let f="";
   if(typeof CV!=="undefined"&&CV)f="cvQuit()";
   else if(LK2)f="home()";
   else if(["lists","conj","exc","expr","trad","verb"].includes(SCR))f="tools()";
-  else if(SCR==="weak"||SCR==="setg")f="prog('p')";
+  else if(SCR==="weak")f="prog('p')";
+  else if(SCR==="setg")f="home()";
   else if(/^setg:/.test(SCR))f="setg()";
   return f?`<button class="bk" onclick="${f}" aria-label="Retour">${BKI}</button>`:""}
-function head(){document.documentElement.dataset.mas=S.mas||"gecko";document.documentElement.dataset.scr=(CV?"chat":SCR);return `<header><div class="hl">${bkBtn()}<button class="mpick${S.masSeen?"":" pulse"}" onclick="mpick()" aria-label="${tr("Choisir mon compagnon")}">${mas("content",28)}<i class="mcar">▾</i></button><h1 onclick="setMode('cl')"><span>Sobremesa</span></h1></div><div class="stats"><select class="sel" onchange="setLang(this.value)" aria-label="Langue">${LK.map(k=>`<option value="${k}"${k===lg()?" selected":""}>${LANGS[k].n}</option>`).join("")}</select><span class="avw"><button class="chip ico" onclick="setg()" aria-label="${tr("Paramètres")}">${S.av||"🙂"}</button></span></div></header>`}
+function head(){document.documentElement.dataset.mas=S.mas||"gecko";document.documentElement.dataset.scr=(CV?"chat":SCR);return `<header><div class="hl">${bkBtn()}<button class="mpick${S.masSeen?"":" pulse"}" onclick="mpick()" aria-label="${tr("Choisir mon compagnon")}">${mas("content",28)}<i class="mcar">▾</i></button><h1 onclick="setMode('cl')"><span>Sobremesa</span></h1></div><div class="stats"><select class="sel" onchange="setLang(this.value)" aria-label="Langue">${LK.map(k=>`<option value="${k}"${k===lg()?" selected":""}>${LANGS[k].n}</option>`).join("")}</select><span class="avw"><button class="chip ico" onclick="menu()" aria-label="Menu">${S.av||"🙂"}</button></span></div></header>`}
 function home(){
   if(S.mode==="sc")S.mode="im";LK2=0;INL=0;stopSp();SCR="home";axWarm();
   const talkM=S.mode==="im"||S.mode==="cv"||S.mode==="sc";
@@ -13000,7 +13000,6 @@ html body .obt div{animation:obin var(--mm) var(--mo) backwards;animation-delay:
 .sgp .sgx{color:var(--mut);font-size:14px;line-height:1.45;margin:0 0 12px}
 .sgp details{margin:0 0 4px}
 .sgp .sga+h3{margin-top:22px}
-.sgln{margin-top:14px}
 </style>
 <script>
 /* ===== Paramètres (13/12) : écran à sous-catégories, ouvert par l'avatar (en-tête) ou depuis le Profil ; remplace le menu déroulant =====
@@ -13021,15 +13020,19 @@ function body(k){const g=goal();
   if(k==="obj")return `<h3>${tr("Objectif du jour")}</h3><div class="obgs" role="group" aria-label="${tr("Objectif du jour")}">${OBG.map(x=>`<button class="chip${x[3]===g?" on":""}" data-g="${x[3]}" aria-pressed="${x[3]===g?"true":"false"}" onclick="goalSet(${x[3]},this)"><span aria-hidden="true">${x[0]}</span><b>${tr(x[1])}</b><small>${x[3]} XP</small></button>`).join("")}</div>`+(typeof rpUI==="function"&&window.SOB_PUSH?`<div id="rpbox">${rpUI()}</div>`:"");
   if(k==="lng")return `<div class="sgr"><span>${tr("Langue de l'interface")}</span>${uisel()}</div><p class="sgx">${tr("La langue que tu apprends se choisit en haut de l'écran. Ta progression est gardée pour chacune.")}</p><div class="sga"><button class="btn ghost" onclick="langInfo()">${tr("Comprendre les langues")}</button></div>`;
   if(k==="cmp")return `<h3>${tr("Compagnon")}</h3><div class="sgc" role="group" aria-label="${tr("Compagnon")}">${MAS.map(([x,n])=>`<button class="chip${(S.mas||"gecko")===x?" on":""}" aria-pressed="${(S.mas||"gecko")===x}" onclick="sgSet('mas','${x}')">${n}</button>`).join("")}</div><h3>${tr("Son")}</h3><div class="sgc"><button class="chip${S.mute?"":" on"}" aria-pressed="${!S.mute}" onclick="sgSet('mute',false)">${tr("Activé")}</button><button class="chip${S.mute?" on":""}" aria-pressed="${!!S.mute}" onclick="sgSet('mute',true)">${tr("Coupé")}</button></div>`;
-  if(k==="cpt")return `<p class="sgx">${syncT()}</p><div class="sga">${U?`<button class="btn ghost" onclick="cpScr()">${tr("Copies de sécurité")}</button>`:""}<button class="btn ghost" onclick="logout()">${tr("Se déconnecter")}</button></div>`;
+  if(k==="cpt")return `<p class="sgx">${syncT()}</p>${U?`<div class="sga"><button class="btn ghost" onclick="cpScr()">${tr("Copies de sécurité")}</button></div>`:""}`;
   if(k==="aid")return `<div class="sga"><button class="btn ghost" onclick="obTour(1)">${tr("Revoir le tour")}</button></div><h3>${tr("Comment ça marche")}</h3><p class="sgx">${tr("Chaque bonne réponse dans une série vaut 10 XP, et une série parfaite (10/10) ajoute 5 XP, comptés à la fin de la série. Les XP font monter ton niveau de joueur, qui débloque des récompenses. La série 🔥 compte les jours d'affilée où tu termines au moins une série : si tu en manques un, elle repart à 1. Ton niveau de langue (A1, A2, B1) est à part : il dépend des mots que tu maîtrises, pas des XP.")}</p><p class="sgx">${tr("Les pièces 🪙 s'obtiennent avec les XP, les quêtes, l'objectif du jour et les montées de niveau. Elles s'échangent dans la boutique.")}</p>`;
   return ""}
 window.setg=function(k){const m=document.getElementById("mn");if(m)m.remove();
   if(k&&!SG.some(x=>x[0]===k))k="";LK2=0;INL=0;try{stopSp()}catch(e){}SCR=k?"setg:"+k:"setg";
   const t=k?SG.find(x=>x[0]===k):null;
   const b=k?`<h2 class="ptitle">${tr(t[2])}</h2>${body(k)}`:`<h2 class="ptitle">${tr("Paramètres")}</h2><div class="sgu"><i aria-hidden="true">${S.av||"🙂"}</i><span><b>${esc(U||"")}</b><small>${syncT()}</small></span></div>${SG.map(row).join("")}`;
-  $.innerHTML=head()+bnav("prof")+`<div class="q sgp">${b}</div>`;scrollTo(0,0)};
+  $.innerHTML=head()+bnav("")+`<div class="q sgp">${b}</div>`;scrollTo(0,0)};
 window.sgSet=function(k,v){S[k]=v;save();document.documentElement.dataset.mas=S.mas||"gecko";try{FX.play("tap")}catch(e){}setg("cmp")};
-window.menu=function(){setg()};/* ancien menu déroulant : ouvre désormais les paramètres */
+/* menu de l'avatar (en haut à droite) : allégé, les réglages sont dans Paramètres */
+window.menu=function(){const o=document.getElementById("mn");if(o){o.remove();return}
+  const d=document.createElement("div");d.id="mn";d.className="mn";
+  d.innerHTML=`<b>${esc(U||"")}</b><p class="skl">${syncT()}</p><button class="chip" onclick="setg()">${tr("Paramètres")}</button> <button class="chip" onclick="logout()">${tr("Se déconnecter")}</button>`;
+  document.querySelector("header").appendChild(d)};
 })();
 </script>
