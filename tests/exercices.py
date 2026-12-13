@@ -14,6 +14,8 @@ window.SpeechRecognition=FSR;window.webkitSpeechRecognition=FSR;"""
 NOSR="delete window.SpeechRecognition;delete window.webkitSpeechRecognition;"
 DIST="""(a)=>{const out={};for(const lang of a.langs){for(let L=1;L<=5;L++){S.lang=lang;S.lvl=L;S.pth={};S.rat={};S.rq={};S.md={};build();PLC=null;const T={};let n=0,er=0;
  for(const st of pathPlanMain().flat){if(st.test)continue;
+  /* parcours guidé (13/12) : les mises en situation suivent un script (zsQs), pas un tirage ; notions de l'étape supposées découvertes */
+  if(st.zs&&typeof zsQs==='function'){S.ds=S.ds||{};(st.ws||[]).forEach(w=>S.ds[adDK(w[0])]=1);if(st.xs)st.xs.forEach(e=>S.ds[adDK('e:'+e)]=1);try{zsQs(zsItems(st),zsChar(st.id)).forEach(q=>{T[q.ty]=(T[q.ty]||0)+1;n++})}catch(e){er++}continue}
   R={mode:'lesson',t:st.t||'Chunk',n:0,ok:0,xp:0,cat:null,pid:st.id,pt:st.pt||null,ws:st.ws||null,dp:st.dp||null,gp:st.gp||null,go:st.go||null,xs:st.xs||null,qs:st.qs||null,vs:st.vs||null,pp:st.pp||null,kn:st.kn||null,tn:st.tn||null};
   for(let i=0;i<10;i++){R.n=i;try{const q=mkQ(pickType(),0);T[q.ty]=(T[q.ty]||0)+1;n++;const m=MODL[q.ty];if(m){S.md[lang]=S.md[lang]||[];S.md[lang].push(m);if(S.md[lang].length>80)S.md[lang].shift()}}catch(e){er++}}}
  out[lang+L]={n,T,er}}}return out}"""
@@ -22,7 +24,7 @@ def shares(res,sr):
     for v in res.values():
         err+=v["er"]
         for a,c in v["T"].items():tot[a]=tot.get(a,0)+c
-    N=sum(tot.values());MOD={"co":["listen","listenP","listenT","exL","dict","pic","tfL"],"eo":["speak","rep","speakF","speakC","speakQ"],"ce":["read","readP","es2fr","tf","odd","cloze","exM","exc","excV","pair","err","dlg","ord","gen","sep","ctxC"],"ee":["build","type","fr2P","fr2es","conj","exE","replyQ","excT","conjT","ctxP"]}
+    N=sum(tot.values());MOD={"co":["listen","listenP","listenT","exL","dict","pic","tfL","zl","zdL"],"eo":["speak","rep","speakF","speakC","speakQ"],"ce":["read","readP","es2fr","tf","odd","cloze","exM","exc","excV","pair","err","dlg","ord","gen","sep","ctxC","zdC","zdP","zt"],"ee":["build","type","fr2P","fr2es","conj","exE","replyQ","excT","conjT","ctxP","zdT","ztT"]}
     return {m:100*sum(tot.get(t,0) for t in ts)/N for m,ts in MOD.items()},{a:100*c/N for a,c in tot.items()},err,N
 with sync_playwright() as p:
     b=p.chromium.launch()

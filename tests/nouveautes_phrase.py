@@ -9,16 +9,18 @@ BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8772/"
 PAGE=sys.argv[2] if len(sys.argv)>2 else "index.html"
 OLD=sys.argv[3] if len(sys.argv)>3 else None
 src=open(os.path.join(os.path.dirname(__file__),"integration_parcours.py")).read();i=src.index('H=r"""')+6;H=src[i:src.index('"""',i)]
-PR={"ctxP","build","itrE","itfE","irpE","irp","replyQ","p2W","speakC","speakQ"}
+PR={"ctxP","zdT","ztT","build","itrE","itfE","irpE","irp","replyQ","p2W","speakC","speakQ"}
 R=[]
 def ck(n,c,i=""):R.append(bool(c));print("OK  " if c else "FAIL",n,"" if c else str(i)[:600],flush=True)
 J=r"""(a)=>{const [lang,seed,steps]=a;SEED_(seed);S.dsd={};CLR_(lang,1);const out=[],er=[];
  for(let s=0;s<steps;s++){let it=pathItems().find(x=>!x.done&&!x.lock&&!x.test&&!(x.opt&&x.last!=null));if(!it)break;const st=pathPlan().map[it.id];
   const rec={id:it.id,disc:[],qs:[]};
   if(st.sit){IM=null;P2=null;try{pstart(it.id);if(P2&&P2.k==="ep"&&!IM)p2Skip();if(IM){IM.n=8;IM.ok=6;imEnd()}}catch(e){er.push(String(e))}out.push(rec);continue}
-  DISC=null;R={mode:"x"};try{pstart(it.id);if(DISC){rec.disc=DISC.items.map(x=>x.k).filter(k=>!/^[tr]:/.test(k));rec.da=DISC.items.length;discGo()}if(document.querySelector('.cns')){rec.app=!!(S.cns[adKey()]||{}).ap;consStart(it.id)}}catch(e){er.push(String(e))}
+  DISC=null;R={mode:"x"};const ds0=new Set(Object.keys(S.ds||{}));try{pstart(it.id);if(DISC){rec.disc=DISC.items.map(x=>x.k).filter(k=>!/^[tr]:/.test(k));rec.da=DISC.items.length;discGo()}if(document.querySelector('.cns')){rec.app=!!(S.cns[adKey()]||{}).ap;consStart(it.id)}}catch(e){er.push(String(e))}
   let g=0;while(R&&R.mode==="lesson"&&R.q&&R.n<10&&g++<12){const q=R.q;rec.qs.push({ty:q.ty||(q.p2?"p2W":"?"),key:q.key||null});
     try{if(q.p2)p2LSkip();else{R.done=false;fin(Math.random()<(.6+.35*HSH_(q.key||"x"))*Math.pow(.9,Math.max(0,(MKA[q.ty]||2)-1)),q.sol||"",q.key||null)}R.n++;next()}catch(e){er.push(String(e));break}}
+  /* parcours guidé : la découverte peut venir après les questions de rappel (en cours d'étape) */
+  if(!rec.disc.length){const nk=Object.keys(S.ds||{}).filter(k=>!ds0.has(k)&&!/^[tr]:/.test(k)&&!k.includes("|"));const wk=new Set((st.ws||[]).map(w=>w[0]));rec.disc=nk.filter(k=>wk.has(k));if(rec.disc.length)rec.da=rec.disc.length}
   rec.ok=R&&R.ok;out.push(rec)}
  return {out,er:er.slice(0,3)}}"""
 def run(pg,lang,seeds=(11,22,33),n=14):

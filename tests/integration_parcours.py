@@ -25,6 +25,10 @@ TXT={"es":"Todos los días trabajo en la oficina y como en casa con mi familia. 
 H=r"""
 window.SEED_=s=>{let a=s>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 window.OFF_=0;if(!window._dn){window._dn=Date.now;Date.now=()=>window._dn()+window.OFF_}
+/* parcours guidé (13/12) : les apprenants simulés touchent aussitôt « C'est parti » / « On révise » des cartes de guidage (sauf GDMAN_ : test des cartes elles-mêmes) */
+if(typeof gdCard==='function'&&!window._gdc){window._gdc=gdCard;gdCard=function(){window._gdc.apply(this,arguments);if(!window.GDMAN_)gdGo()}}
+/* découverte des nouveautés affichée en cours d'étape (après les questions de rappel) : touchée aussitôt elle aussi */
+if(typeof gdCard==='function'&&!window._dsc){window._dsc=discShow;discShow=function(){window._dsc.apply(this,arguments);if(!window.GDMAN_&&R&&R.mode==='lesson'&&R.n>0)discGo()}}
 window.HSH_=k=>{let h=2166136261;for(const c of String(k)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967296};
 window.CLR_=(lang,lvl)=>{OFF_=0;S.lang=lang;S.lvl=lvl;S.sr={};S.sc={};S.mi={};S.cns={};S.pth={};S.pthAll=0;S.ds={};S.sk={};S.md={};S.rq={};S.fl={};S.fm={};S.pa={};S.ad=null;S.p2={};S.imm={};S.rat={};
   try{MKDC.clear()}catch(e){};PLC=null;build();XDIRTY=1;xens();ADP.now=()=>Date.now();
