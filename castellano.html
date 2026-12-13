@@ -1916,7 +1916,7 @@ function lsnGo(){const k=((S.lsn||{}).k||[]).slice();if(S.lsn)S.lsn.off=1;save()
 function lsnLater(){if(S.lsn)S.lsn.off=1;save();home()}
 function mkRec(key,q,s){
   try{if(R&&R.mode==="lesson")lsnAdd(key)}catch(e){}
-  S.sr=S.sr||{};const t=dayN(),nw=!S.sr[key],dif=mkDif(key),a=MKA[q&&q.ty]||2;
+  S.sr=S.sr||{};const t=dayN(),nw=!S.sr[key],dif=mkDif(key),a=Math.max(MKA[q&&q.ty]||2,q&&q.rcM?2:0);/* sens retrouvé de mémoire = compréhension */
   const e=nw?{b:0,d:0,p:0,m:1,c:[0,0,0,0],n:0,k:0}:mkMig(Object.assign({},S.sr[key]),key);
   e.c=(e.c||[0,0,0,0]).slice();if(dif===3)e.j=(e.j||[0,0,0,0]).slice();
   const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0;if(ok&&q&&typeof APCFG!=="undefined"&&APCFG.ty.includes(q.ty))e.ph=(e.ph||0)+1;e.n=(e.n||0)+1;
@@ -6625,7 +6625,8 @@ function qOut(f){const e=document.querySelector('.q');if(!e||ADVB){f();return}AD
 function adv(){if(ADVB)return;if(R.mode==="test"){qOut(()=>{T.i++;tnext()})}else{qOut(()=>{R.n++;next()})}}
 function draw(){
   const q=R.q,t=R.mode==="test",sp=`<button class="spk" data-a="q" onclick="aud('q',R.q.sa||[R.q.say])" aria-label="Écouter ou arrêter">🔊</button>`;let b="";
-  if(NXD[q.ty])b=NXD[q.ty](q,sp);
+  if(q.rc)b=rcHtml(q,sp);
+  else if(NXD[q.ty])b=NXD[q.ty](q,sp);
   else if(q.ty==="build")b=`<h2>Traduis : <span class="w">${q.fr}</span></h2><div class="line" id="bl" translate="no">${q.cur.map(i=>`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${q.toks[i]}</button>`).join("")}</div><div class="chips" id="bc" translate="no">${q.toks.map((x,i)=>`<span class="sl" data-i="${i}">${q.cur.includes(i)?"":`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${x}</button>`}</span>`).join("")}</div><button class="btn" id="chk" onclick="chk()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
   else if(q.ty==="rep")b=`<h2>${tr("Écoute et répète :")} ${q.hide?`<button class="chip" onclick="repShow()">${tr("Voir le texte")}</button>`:`<span class="w">${q.es}</span>`}${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
   else if(q.ty==="speakF")b=`<h2>${tr("Dis en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
@@ -6635,7 +6636,6 @@ function draw(){
   else if(q.ty==="speak")b=`<h2>Dis à voix haute : <span class="w">${q.es}</span>${sp}</h2><p class="sub">${q.fr}</p><button class="btn" onclick="rec()">🎤 Parler</button> <button class="btn ghost" onclick="noSpeak()">Passer</button>`;
   else if(q.ty==="excT"||q.ty==="conjT")b=`<h2>${q.ty==="excT"?tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`:XH(Object.assign({},q,{ty:"conj"}),sp)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkX()"><button class="btn" id="chk" onclick="chkX()">Vérifier</button>`;
   else if(q.ty==="type"||q.ty==="dict")b=`<h2>${q.ty==="dict"?"Écoute, puis écris ce que tu entends"+sp:q.pr?String(q.pr).replace(/</g,"&lt;"):tr("Écris en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
-  else if(q.rc)b=rcHtml(q,sp);
   else{
     let h=q.ty==="tf"?tr("Vrai ou faux : {0} veut dire « {1} »",`<span class="w" translate="no">${q.txt}</span>`,q.m)+sp:q.ty==="odd"?tr("Quel mot n'appartient pas au même groupe ?"):q.ty==="fr2P"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.fr}</span>`,tr(LFR[lg()])):q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="listen"?`Écoute, puis choisis le mot${sp}`:q.ty==="listenP"?`Écoute la phrase, puis choisis sa traduction${sp}`:q.ty==="listenT"?`Écoute le texte, puis réponds à la question${sp}<p class="sub" style="margin:8px 0 0">${q.p}</p>`:q.ty==="cloze"?`${tr("Complète la phrase :")} <span class="w" translate="no">${q.txt}</span><p class="sub" style="margin:6px 0 0">${q.fr}</p>`:`<div class="txt" translate="no">${q.txt}</div>${q.p}`;
     const xh=XH(q,sp);if(xh)h=xh;if(q.rev)h=`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`+h;if(q.rcN)h+=`<p class="sub rcm">${tr("Pas tout à fait. Choisis parmi les propositions.")}</p>`;
@@ -6691,27 +6691,45 @@ function rm(k){tk(R.q.cur[k])}
    jamais pour une notion nouvelle ni un palier estimé. « Voir les propositions » ne bloque jamais : sans essai, la réponse choisie compte
    exactement comme aujourd'hui ; après un essai faux, une bonne réponse choisie compte pleinement pour l'étape (seuil 7/10 inchangé)
    et à moitié pour le carnet (« presque » : aucun palier perdu). Retrouvée de mémoire, elle compte comme une production écrite seule. */
-const RCCFG={p:2,pA1:3,pDif3:3,ty:{fr2es:"type",conj:"conjT",exc:"excT"}};
-function rcOk(q){if(!q||!R||R.mode!=="lesson"||!q.key||q.void||!RCCFG.ty[q.ty]||!Array.isArray(q.o)||q.o.length<2)return false;
-  if(q.ty==="exc"&&!(/_{3}/.test(q.h||"")&&String(q.g).length<=24))return false;
-  let e=null;try{e=mkGet(q.key)}catch(x){e=null}if(!e||e.g)return false;
-  let d=2;try{d=mkDif(q.key)}catch(x){}const need=Math.max(RCCFG.p,lv()<=1?RCCFG.pA1:0,d===3?RCCFG.pDif3:0);
-  return (e.p||0)>=need}
-function rcPrep(q){if(q&&rcOk(q)){q.rc=1;q.rcA=0}return q}
+/* 13/12 : plus souvent, de façon graduée. Formats de sens ajoutés (es2fr, ctxC → écrire le sens dans sa langue, notation tolérante).
+   Fréquence selon le palier (rcRate) : palier exigé → toujours (règle d'origine, rcOk) ; production : palier 1 → 35 %, palier 2 au-dessous
+   du palier exigé (A1, notion difficile) → 60 % ; sens : palier 1 → 50 %, palier ≥ 2 → toujours. Palier 1 seulement après 2 rencontres.
+   Si les deux derniers rappels de la séance ont échoué (ou été passés), les taux partiels sont divisés par deux (jamais sous la règle d'origine).
+   Un rappel de sens réussi compte comme une compréhension (palier 2), au-dessus d'un choix (palier 1). Recours et seuil 7/10 : inchangés. */
+const RCCFG={p:2,pA1:3,pDif3:3,ty:{fr2es:"type",conj:"conjT",exc:"excT",es2fr:"sens",ctxC:"sens"},r:{p1:.35,mid:.6,s1:.5},bk:.5,n1:2};
+const rcSensTy=q=>!!q&&RCCFG.ty[q.ty]==="sens";
+function rcRate(q){if(!q||!R||R.mode!=="lesson"||!q.key||q.void||!RCCFG.ty[q.ty]||!Array.isArray(q.o)||q.o.length<2)return 0;
+  if(q.ty==="exc"&&!(/_{3}/.test(q.h||"")&&String(q.g).length<=24))return 0;
+  if(rcSensTy(q)&&!(q.w&&q.w[0]===q.key))return 0;
+  let e=null;try{e=mkGet(q.key)}catch(x){e=null}if(!e||e.g)return 0;const p=e.p||0;if(p<1)return 0;
+  let r;if(rcSensTy(q))r=p>=2?1:RCCFG.r.s1;
+  else{let d=2;try{d=mkDif(q.key)}catch(x){}const need=Math.max(RCCFG.p,lv()<=1?RCCFG.pA1:0,d===3?RCCFG.pDif3:0);r=p>=need?1:p>=2?RCCFG.r.mid:RCCFG.r.p1}
+  if(r<1&&p<2&&(e.n||0)<RCCFG.n1)return 0;
+  if(r<1&&(R.rcf||0)>=2)r*=RCCFG.bk;return r}
+function rcOk(q){return rcRate(q)>=1}
+function rcPrep(q){const r=rcRate(q);if(r>=1||(r>0&&Math.random()<r)){q.rc=1;q.rcA=0}return q}
+/* sens écrit de mémoire : une des traductions affichées (française ou de l'interface), sans article ni accent ; petite faute tolérée */
+function rcSens(v,q){const f=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[.!?¡¿«»"]/g," ").replace(/\s+/g," ").trim(),
+    art=/^(le|la|les|l'|un|une|des|du|de la|the|a|an|to|der|die|das|ein|eine|il|lo|gli|i|uno|una|o|os|as|um|uma|se|s')\s*/,
+    c=x=>{let y=f(x);for(let k=0;k<2;k++)y=y.replace(art,"");return y.trim()},a=c(v);if(!a)return false;
+  const G=[q.g,(q.w||[])[1]].filter(Boolean),C=new Set();G.forEach(g=>{[g,gl(g)].forEach(t=>{const t2=String(t||"");C.add(c(t2));t2.split(/[,;\/]|\s+(?:ou|or|oder|o)\s+/).forEach(z=>{const y=c(z);if(y)C.add(y)})})});
+  for(const t of C){if(!t)continue;if(t===a)return true;const m=Math.max(t.length,a.length),tol=m>=9?2:m>=5?1:0;if(tol&&mkLev(t,a)<=tol)return true}return false}
 /* même notion, version à écrire (champs des formats existants) */
 function rcTyped(q){if(q.ty==="fr2es"){const ac=synAcc(q.w);return{ty:"type",fr:q.w[1],es:q.w[0],acc:ac.length>1?ac:undefined,say:q.w[0],key:q.key,sol:q.sol,rcd:1}}
   if(q.ty==="conj")return Object.assign({},q,{ty:"conjT",o:null,acc:String(q.g).split("|").map(x=>x.trim()).filter(Boolean),rc:0,rcd:1});
   return{ty:"excT",key:q.key,g:q.g,acc:[q.g],h:q.h,sol:q.sol,rcd:1}}
 function rcHtml(q,sp){
-  const h=q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="conj"?XH(q,sp):tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`;
+  const h=q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="ctxC"?tr("Dans cette phrase, que veut dire le mot en gras ?")+sp+`<div class="txt" translate="no">${esc(q.p[0])}<b class="w">${esc(q.p[1])}</b>${esc(q.p[2])}</div>`:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="conj"?XH(q,sp):tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`;
   return `<h2>${q.rev?`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`:""}${h}</h2><p class="sub rcm">✍️ ${tr("Écris-le de mémoire.")}</p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')rcChk()"><button class="btn" id="chk" onclick="rcChk()">Vérifier</button> <button class="btn ghost" id="rch" onclick="rcHelp(0)">💡 ${tr("Voir les propositions")}</button>`}
 function rcChk(){const q=R.q,i=document.getElementById("ti");if(R.done||!q||!q.rc||!i||!i.value.trim())return;
-  const v=i.value.trim(),tq=rcTyped(q);let s=0,r=null;
+  const v=i.value.trim();
+  if(rcSensTy(q)){if(rcSens(v,q)){R.rcf=0;i.disabled=true;q.rc=0;q.rcd=1;q.rcM=1;R.ua=v;fin(1,q.sol,q.key,"");return}R.rcf=(R.rcf||0)+1;q.rcA=1;q.rcV=v;rcHelp(1);return}
+  const tq=rcTyped(q);let s=0,r=null;
   if(tq.ty==="type"){try{r=EV.grade(v,tq);s=r.s}catch(x){s=0}}
   else{const n=x=>String(x).toLowerCase().replace(/[.,;:!?¡¿«»"()]/g,"").replace(/\s+/g," ").trim();s=(tq.acc||[tq.g]).map(n).includes(n(v))?1:0}
-  if(s>=1){i.disabled=true;R.q=tq;R.evr=r;R.ua=v;fin(1,tq.sol,tq.key,"");if(tq.ty==="type")try{speak(tq.es)}catch(x){}return}
-  q.rcA=1;q.rcV=v;rcHelp(1)}
-function rcHelp(att){const q=R.q;if(R.done||!q||!q.rc)return;q.rc=0;q.rcN=att?1:0;draw();kbFocus(".q .opt")}
+  if(s>=1){R.rcf=0;i.disabled=true;R.q=tq;R.evr=r;R.ua=v;fin(1,tq.sol,tq.key,"");if(tq.ty==="type")try{speak(tq.es)}catch(x){}return}
+  R.rcf=(R.rcf||0)+1;q.rcA=1;q.rcV=v;rcHelp(1)}
+function rcHelp(att){const q=R.q;if(R.done||!q||!q.rc)return;if(!att)R.rcf=(R.rcf||0)+1;q.rc=0;q.rcN=att?1:0;draw();kbFocus(".q .opt")}
 function ans(i){
   if(R.done)return;const q=R.q,good=i>=0&&q.o[i]===q.g;if(i<0)R.idk=1;
   if(q.rcA&&good)q.ks=.5;/* rappel actif : bonne réponse choisie après un essai de mémoire faux */

@@ -82,8 +82,10 @@ with sync_playwright() as p:
         if not s:ck(f"rappel {ty} : question disponible",False,"aucune");continue
         r=ev("""(g)=>{document.getElementById('ti').value=String(g).split('|')[0];rcChk();return {ty:R.q.ty,ok:R.ok}}""",s["g"])
         ck(f"rappel {ty} : forme retrouvée de mémoire → {tt}, étape +1",s["rc"]==1 and r["ty"]==tt and r["ok"]==1,[s,r])
+    ev("()=>{window.MR_=Math.random;Math.random=()=>0.999}")  # 13/12 : palier 1 = rappel partiel (taux < 1), ici tirage défavorable
     s=setup("fr2es",1)
-    ck("palier 1 : propositions directement (rien ne change)",s and not s["rc"] and s["opts"]>=2,s)
+    ev("()=>{Math.random=window.MR_}")
+    ck("palier 1 : propositions quand le tirage du rappel partiel ne tombe pas",s and not s["rc"] and s["opts"]>=2,s)
 
     # ---------- révisions mélangées ----------
     r=ev("""()=>{FRESH_();const W=ALL.filter(w=>(w[2]||1)<=2).slice(0,3).map(w=>w[0]),X=XP.filter(x=>x.l<=2).slice(0,2).map(x=>'e:'+x.e);
