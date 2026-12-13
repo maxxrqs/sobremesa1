@@ -226,10 +226,11 @@ with sync_playwright() as p:
     pn=c.new_page();pn.add_init_script("delete window.SpeechRecognition;delete window.webkitSpeechRecognition;window.webkitSpeechRecognition=undefined;window.SpeechRecognition=undefined;")
     pn.goto(BASE+PAGE);pn.wait_for_timeout(2500);pn.evaluate(H)
     r2=pn.evaluate("""()=>{CLR_('es',2);const q=ty=>({ty,key:null,lv:2});for(let d=0;d<3;d++){OFF_=d*864e5;for(let i=0;i<5;i++){adpRec(q('type'),0);adpRec(q('read'),1)}}const P=pfProf();
-        const cs=[0,1,2,3,4,5,6,7,8,9,10,11].map(u=>{const c=pfChoose(u,P);const z=adpSt();z.ph=(z.ph||[]).concat(c.c);return c.c});return {sr:!!SR,eo:P.eo.s,cs}}""");pn.close()
-    r={"o":r,"eo":r2["eo"],"ch":r2["cs"],"sr":r2["sr"]}
-    ck("5 langues × A1–C1 : chaque atelier peut se figer et garde des formats valides ; sans micro, la parole est « non disponible » et n'est jamais choisie",
-       all(v["bad"]==0 and v["fz"]==v["n"] and v["n"]>=5 for v in r["o"].values()) and not r["sr"] and r["eo"]=="na" and "eo" not in r["ch"],{"sr":r["sr"],"eo":r["eo"],"ch":r["ch"],"bad":{k:v for k,v in r["o"].items() if v["bad"] or v["fz"]!=v["n"]}})
+        const cs=[0,1,2,3,4,5,6,7,8,9,10,11].map(u=>{const c=pfChoose(u,P);const z=adpSt();z.ph=(z.ph||[]).concat(c.c);return c.c});CLR_('es',2);const pl=pathPlanMain(),ks=pl.flat.filter(x=>x.id[0]==='k');let ept=null;for(const k of ks){pfFreeze(k.id);const st=pl.map[k.id];if(st.sk==='eo'){ept={pt:st.pt,t:st.t,tag:st.sub||''};break}S.pth[pthK(k.id)]=8}return {sr:!!SR,eo:P.eo.s,cs,ept}}""");pn.close()
+    r={"o":r,"eo":r2["eo"],"ch":r2["cs"],"sr":r2["sr"],"ept":r2["ept"]}
+    ck("5 langues × A1–C1 : chaque atelier peut se figer et garde des formats valides ; sans micro, la parole est « non disponible » mais l'atelier oral reste dans la rotation (décision de Max, 13/12), en exercices écrits, sans étiquette de renforcement",
+       all(v["bad"]==0 and v["fz"]==v["n"] and v["n"]>=5 for v in r["o"].values()) and not r["sr"] and r["eo"]=="na" and 1<=r["ch"].count("eo")<=3
+       and r["ept"] and r["ept"]["t"]=="EO" and not r["ept"]["tag"] and not [x for x in r["ept"]["pt"] if x in ("speak","rep","speakF","speakC","speakQ")],{"sr":r["sr"],"eo":r["eo"],"ch":r["ch"],"ept":r["ept"],"bad":{k:v for k,v in r["o"].items() if v["bad"] or v["fz"]!=v["n"]}})
     if OUT:json.dump({"/".join(k):v for k,v in A.items()},open(OUT,"w"),ensure_ascii=False,indent=0)
     b.close()
 print(f"{sum(R)}/{len(R)} contrôles OK");sys.exit(0 if all(R) else 1)

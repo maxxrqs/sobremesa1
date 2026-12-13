@@ -11225,8 +11225,9 @@ function adpPick(a){try{const w=a.map(t=>{const k=adpSk(t);return k?adpF(k):1});
    renforcée, formats plus guidés), « strong » (évaluée et solide : entretenue, formats plus exigeants), « mid ».
    Garde-fous : jamais deux ateliers de suite sur la même compétence, au plus 2 sur 3 ; une compétence évaluée revient au plus tard
    après 4 ateliers sans elle (5 tant qu'elle n'est pas évaluée, comme la rotation fixe) ; à intérêt égal, la moins récente d'abord (entretien des points forts) ; choix figé quand l'atelier devient l'étape en cours (chemin stable). */
+/* na : expression orale sans reconnaissance vocale. L'atelier oral reste dans la rotation (entretien compris), en exercices écrits (pkApply) avec le message R.note, comme avant la personnalisation ; jamais de renforcement ni d'évaluation. */
 const PFCFG={wMin:6,low:.45,weak:.68,gapRel:.1,strong:.82,rec:6,recUp:.8,maint:5,gap:{weak:5,mid:8,strong:8},
-  sc:{weak:2.5,unk:1.8,strong:-1.5,mid:0,na:-4,rot:1,last:-2.5,in3:-1,maint:3.5,stale:.35,gram:2,lex:.6},
+  sc:{weak:2.5,unk:1.8,strong:-1.5,mid:0,na:0,rot:1,last:-2.5,in3:-1,maint:3.5,stale:.35,gram:2,lex:.6},
   dw:{weak:[1.5,1,.6],strong:[.85,1,1.2]}};
 /* palier de difficulté des formats dans leur compétence : 0 reconnaissance, 1 guidé, 2 production libre */
 const PFT={pic:0,tfL:0,listen:0,listenP:1,dict:2,listenT:2,exL:1,es2fr:0,tf:0,pair:0,odd:0,gen:0,ctxC:0,exM:0,excV:0,itr:0,itf:0,cloze:1,err:1,dlg:1,ord:1,sep:1,readP:1,exc:1,read:2,
@@ -11255,7 +11256,7 @@ function pfChoose(ui,P){P=P||pfProf();const anyEv=ADP.SKS.some(k=>P[k]&&P[k].s!=
     if(c==="cj"&&P.gram){v+=C.gram+Math.min(2,P.gram-1)*.5;why="gram"}
     if(c==="ph"){const n=["ce","ee"].filter(k=>P[k]&&P[k].s==="weak").length;v+=n*C.lex+(P.lex>=4?C.lex:0)}
     if(c===last)v+=C.last;v+=C.in3*h3.filter(x=>x===c).length;
-    const sk=!!P[c],mw=sk?(P[c].s==="unk"?PFCFG.maint:PFCFG.maint-1):2*PFCFG.maint,ab=h.length-1-h.lastIndexOf(c);v+=C.stale*Math.min(ab,8);/* la moins récemment travaillée d'abord, à intérêt égal */if(h.length>=mw&&ab>=mw&&!(sk&&P[c].s==="na")){v+=C.maint+3*(Math.min(ab,h.length)-mw);if(!why||why==="strong")why="maint"}
+    const sk=!!P[c],mw=sk?(P[c].s==="unk"||P[c].s==="na"?PFCFG.maint:PFCFG.maint-1):2*PFCFG.maint,ab=h.length-1-h.lastIndexOf(c);v+=C.stale*Math.min(ab,8);/* la moins récemment travaillée d'abord, à intérêt égal */if(h.length>=mw&&ab>=mw){v+=C.maint+3*(Math.min(ab,h.length)-mw);if(!why||why==="strong")why="maint"}
     return{c,v,why,d:(i-ui%6+6)%6}});
   sc.sort((a,b)=>b.v-a.v||a.d-b.d);const b=sc[0];
   const tag=b.why==="weak"||b.why==="gram"?"Renforcement":b.why==="unk"?"Évaluation":b.why==="strong"||b.why==="maint"?"Entretien":"";
