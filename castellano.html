@@ -9283,6 +9283,41 @@ const EV={
     else if(best.s===1&&best.n==="t")best.m=tr("Bien vu ! Petite faute de frappe, ça s'écrit « {0} ».",best.cand||EV.show(q.es));
     return best;
   },
+  /* réponse libre plus longue (scènes écrites) : l'attendu M (modèle ou variante) doit se retrouver entier et dans l'ordre dans la réponse, chaque mot juste
+     (accent oublié et petite faute de frappe tolérés comme dans cmp), avec au plus 3 mots intercalés à chaque endroit ; le reste est un ajout.
+     Un ajout est refusé s'il nie (négation absente de l'attendu), s'il dit « oui » quand l'attendu dit « non », s'il reprend une autre forme d'un mot clé
+     (nuevo… nueva, nuevos), ou s'il contient plus d'un mot inconnu de la langue ; ajouts limités à max(4, 2 × longueur de l'attendu).
+     EV.sub(v,a) : a est contenu tel quel dans v (accents ignorés, sans faute de frappe), sert à repérer une mauvaise réponse proposée. */
+  THX:["gracias","gracies","grazas","eskerrik","asko","favor","mesedez"],/* remerciements : un ajout toujours naturel, jamais un mot piège */
+  AFF:{es:["si"],ca:["si"],va:["si"],gl:["si"],eu:["bai"]},
+  NGW:{es:["nada","nadie","ninguno","ninguna","ningun"],ca:["res","ningu","cap"],va:["res","ningu","cap"],gl:["nada","ninguen","ningun","ningunha"],eu:["ezer","inor","inon"]},
+  /* négation ajoutée : un mot de négation absent de tous les attendus ; seul un « no » en tête est admis quand l'attendu commence déjà par une négation (« No, nada más » pour « Nada más ») */
+  negX(v,M){const L=lg(),NG=negL(L),tv=EV.raw(v).split(" ").filter(Boolean).map(EV.fold),mt=new Set(M.flatMap(m=>EV.raw(m).split(" ").map(EV.fold))),neg=M.some(m=>[...NG,...(EV.NGW[L]||[])].includes(EV.fold(EV.raw(m).split(" ")[0]||"")));
+    return tv.some((w,i)=>NG.includes(w)&&!mt.has(w)&&!(i===0&&neg))},
+  sub(v,a){const tv=EV.raw(v).split(" ").filter(Boolean),t=EV.raw(a).split(" ").filter(Boolean);return t.length>0&&tv.length>=t.length&&!!EV.incA(tv,t,{ex:1})},
+  incA(tv,t,c){const n=tv.length,m=t.length,G=3,B=c.ex?0:(c.a1?2:1)+(m>=6?1:0);let f=new Array(n).fill(null);
+    for(let j=0;j<m;j++){const g=new Array(n).fill(null);
+      for(let i=j;i<n;i++){const r=c.ex?{k:EV.fold(tv[i])===EV.fold(t[j])?"=":"x"}:EV.pair(tv[i],t[j],{...c,one:m===1});let w;if(r.k==="=")w=0;else if(r.k==="a"&&!c.strict)w=0;else if(r.k==="t"&&!c.strict)w=r.d;else continue;
+        let pv=null;if(j===0)pv={ty:0,gp:0,ix:[]};else for(let k=Math.max(0,i-G-1);k<i;k++){const x=f[k];if(x&&(!pv||x.ty+(i-k-1)*.01<pv.ty+pv.gp*.01))pv={ty:x.ty,gp:x.gp+(i-k-1),ix:x.ix}}
+        if(pv&&pv.ty+w<=B)g[i]={ty:pv.ty+w,gp:pv.gp,ix:pv.ix.concat(i)}}
+      f=g}
+    let b=null;f.forEach(x=>{if(x&&(!b||x.ty+x.gp*.01<b.ty+b.gp*.01))b=x});return b},
+  inc(v,M,o){o=o||{};const L=lg(),tv=EV.raw(v).split(" ").filter(Boolean),ft=tv.map(EV.fold),NG=negL(L),V=EV.voc();if(!tv.length)return{s:0};
+    const na=(String(v).toLowerCase().match(/[áéíóúüñàèòçïíı]/g)||[]).length,c={L,a1:(o.lv||lv())===1,lenient:na===0};
+    let best=null;
+    M.filter(Boolean).forEach(a=>{const ta=EV.raw(a).split(" ").filter(Boolean),cs=[ta],P=EV.PRs(L);
+      if(P.includes(ta[0])&&ta.length>1)cs.push(ta.slice(1));if(L==="es")EV.alts(ta).forEach(x=>cs.push(x));
+      cs.forEach(t=>{if(tv.length<=t.length||tv.length>Math.max(4,2*t.length)+t.length)return;const r=EV.incA(tv,t,c);if(r&&(!best||r.ty<best.ty))best={...r,t,a}})});
+    if(!best)return{s:0,k:"absent"};
+    const fa=new Set(best.t.map(EV.fold)),ixs=new Set(best.ix),ex=ft.filter((w,i)=>!ixs.has(i)&&!fa.has(w));
+    if(EV.negX(v,[best.a]))return{s:0,k:"neg"};
+    if(best.t.some(w=>NG.includes(EV.fold(w)))&&ex.some(w=>(EV.AFF[L]||[]).includes(w)))return{s:0,k:"oui"};
+    const key=(o.kw&&o.kw.length?o.kw.map(nzI).join(" ").split(" "):best.t.map(EV.fold)).filter(w=>w.length>=3),
+      gn=(w,e)=>{const a=w.replace(/s$/,""),b=e.replace(/s$/,"");return a.length>=3&&a.slice(0,-1)===b.slice(0,-1)&&/[oa]/.test(a.slice(-1))&&/[oa]/.test(b.slice(-1))};
+    if(L!=="eu"&&ex.some(w=>w.length>=3&&key.some(e=>w!==e&&(gn(w,e)||w===e+"s"||w===e+"es"||/^[ngc]$/.test(EV.pair(w,e,c).k)))))return{s:0,k:"forme"};
+    const ctx=new Set((o.ctx||[]).flatMap(x=>EV.raw(x).split(" ").map(EV.fold)));
+    if(ex.filter(w=>w.length>=3&&!V.A.has(w)&&!ctx.has(w)).length>1)return{s:0,k:"inconnu"};
+    return{s:1,cand:EV.show(best.a),n:best.ty?"t":""}},
   show:a=>String(a==null?"":a).replace(/\s+/g," ").trim()
 };
 /*EV-END*/
@@ -9680,9 +9715,22 @@ function imDone(good,k,mine,fbt){
 function imR(i){const st=IM.cur;if(IM.done)return;const o=IM.opts[i],g=o===st.g;imDone(g,imKey(st),o,g?"":tr("Réponse attendue : {0}",esc(st.g)))}
 function imW(){
   const st=IM.cur,e=document.getElementById("ti");if(IM.done||!e||!e.value.trim())return;const v=e.value.trim();
-  let g;if(st.k==="W"){const q=nzI(v);g=[st.m,...st.va].some(x=>nzI(x)===q);if(!g){let gs=0;try{gs=EV.grade(v,{es:st.m,acc:[st.m,...st.va]}).s}catch(er){}g=gs>=1||(gs>=.5&&st.kw.length>0&&st.kw.every(k=>q.split(" ").includes(nzI(k))))}}else g=imO([v],st).s>=.8;
+  const g=sitWOk(v,st);
   imDone(g,imKey(st),v,tr("Modèle : {0}",esc(st.m)));
 }
+/* note d'une réponse écrite dans une scène : mauvaise proposition refusée, attendu exact, puis correction habituelle (EV.grade, demi-point sauvé par les mots clés), puis réponse plus longue qui contient l'attendu (EV.inc) */
+function sitWOk(v,st){const M=[st.m,...(st.va||[])].filter(Boolean),q=nzI(v),kw=st.kw||[];
+  /* mauvaises réponses proposées (étapes T) : refusées telles quelles (accents compris), contenues dans la réponse sans l'attendu qui les englobe,
+     ou par leur seul mot piège (le mot qui les distingue des attendus : viejo, eres, prorrogará) ; négation ajoutée refusée, à l'écrit comme pour une étape orale écrite */
+  const o=(st.o||[]).filter(Boolean),rv=EV.raw(v),mt=new Set(M.flatMap(m=>EV.raw(m).split(" "))),trap=new Set();
+  if(o.some(y=>EV.raw(y)===rv)&&!M.some(m=>EV.raw(m)===rv))return false;
+  if(o.some(y=>EV.sub(v,y)&&!M.some(m=>EV.sub(m,y)&&EV.sub(v,m))))return false;
+  o.forEach(y=>{const d=[...new Set(EV.raw(y).split(" ").filter(w=>w&&!mt.has(w)))];if(d.length===1&&d[0].length>=3&&!EV.THX.includes(EV.fold(d[0])))trap.add(d[0])});
+  if(rv.split(" ").some(w=>trap.has(w))||EV.negX(v,M))return false;
+  if(st.k==="W"){if(M.some(x=>nzI(x)===q))return true;let gs=0;try{gs=EV.grade(v,{es:st.m,acc:M}).s}catch(er){}
+    if(gs>=1||(gs>=.5&&kw.length>0&&kw.every(k=>q.split(" ").includes(nzI(k)))))return true}
+  else if(imO([v],st).s>=.8)return true;
+  try{return EV.inc(v,M,{kw,ctx:[st.n,...M]}).s>=1}catch(er){return false}}
 function imO(alts,st,m){let g=null;[st.m,...(st.va||[])].forEach(c=>{if(!c)return;const x=eoGrade(alts,c,lv(),m);if(!g||x.s>g.s)g=x});return g||{s:0,full:false,u:""}}
 function imSkip(){const st=IM.cur;if(IM.done)return;imDone(false,imKey(st),"…",tr("Modèle : {0}",esc(st.m||st.g)))}
 async function imRec(){
