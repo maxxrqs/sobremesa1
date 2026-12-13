@@ -167,9 +167,9 @@ with sync_playwright() as p:
     ctx,pg,err=appli(seed=P(300,sc={"hola":2,"actuel":1}))
     pg.evaluate("""(a)=>{localStorage.setItem('cast:moi1:brut:conflit:1793000000001:aaaa',a[0]);localStorage.setItem('cast:moi1:brut:tardif:1793000000002:0bbbb',a[1]);localStorage.setItem('cast:moi1:brut:corrompu:1793000000003','{illisible')}""",
                 [P(250,sc={"hola":2,"perdu":1},t=1793000000001),P(120,t=1793000000002)])
-    pg.evaluate("()=>menu()");pg.wait_for_timeout(200);pg.get_by_text("Copies de sécurité").first.click();pg.wait_for_timeout(800)
+    pg.evaluate("()=>setg('cpt')");pg.wait_for_timeout(200);pg.get_by_text("Copies de sécurité").first.click();pg.wait_for_timeout(800)
     t=pg.evaluate("()=>(document.getElementById('cop')||{}).innerText||''");dis=pg.evaluate("()=>[...document.querySelectorAll('#cop button')].filter(b=>b.textContent==='Supprimer').map(b=>b.disabled)")
-    ck("écran « Copies de sécurité » depuis le menu (profil valide) : copies listées avec type, XP et mots (250 et 120 XP), la copie identique au profil et la copie illisible exclues ; suppression désactivée avant téléchargement",
+    ck("écran « Copies de sécurité » depuis Paramètres › Compte et données (profil valide) : copies listées avec type, XP et mots (250 et 120 XP), la copie identique au profil et la copie illisible exclues ; suppression désactivée avant téléchargement",
        "Autre fenêtre (conflit)" in t and "250 XP" in t and "120 XP" in t and "Écriture tardive" in t and "300 XP" not in t and dis==[True,True] and not err,{"t":t[:400],"dis":dis})
     pg.locator("#cop .cpi").filter(has_text="250 XP").get_by_text("Restaurer").click();pg.wait_for_timeout(1500)
     st=pg.evaluate(ETAT);x=pg.evaluate("()=>({xp:S.xp,perdu:!!S.sc.perdu})")

@@ -21,6 +21,7 @@ SHOW=r"""async (a)=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));const snap=as
   for(const L of a.levels){S.lvl=L;build();PLC=null;
    for(const [n,f] of [['home',()=>home()],['lists',()=>lists()],['conj',()=>conj()],['exc',()=>exc()],['expr',()=>expr()],['scn',()=>scn()],['trad',()=>trad()],['tools',()=>tools()],['prog-p',()=>prog('p')],['prog-q',()=>prog('q')],['prog-s',()=>prog('s')],['entry',()=>entry()]])await tryf(lang+L+':'+n,f);
    await tryf(lang+L+':menu',()=>{document.getElementById('mn')&&document.getElementById('mn').remove();menu()});try{document.getElementById('mn').remove()}catch(e){}
+   for(const k of ['','obj','lng','cmp','cpt','aid'])await tryf(lang+L+':setg-'+k,()=>setg(k));
    // exercices : tous les types, rendus puis corrigés (mauvaise réponse)
    const tys=a.types;
    for(const ty of tys){for(let k=0;k<a.reps;k++){try{R={mode:'lesson',t:'Chunk',n:0,ok:0,xp:0,cat:null};INL=1;R.q=mkQ(ty,0);draw();await snap(lang+L+':ex:'+ty);

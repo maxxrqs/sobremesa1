@@ -19,14 +19,14 @@ with sync_playwright() as p:
        "window.rpSub=async()=>({toJSON:()=>({endpoint:'https://fcm.googleapis.com/x'})});"
        "window.rpPost=async(p,b)=>{POSTS.push(p);return{ok:true}}}")
     # ---------- Profil ----------
-    r=ev("()=>{delete S.rp;prog();const b=document.getElementById('rpbox'),o=document.querySelector('#app .obgs');"
+    r=ev("()=>{delete S.rp;setg('obj');const b=document.getElementById('rpbox'),o=document.querySelector('#app .obgs');"
          "return{box:!!b,after:!!(o&&o.nextElementSibling===b),opts:b?[...b.querySelectorAll('#rph option')].map(x=>+x.value):[],txt:b?b.textContent:''}}")
-    ck("Profil : réglage du rappel juste sous l'objectif du jour",r["box"] and r["after"],r)
+    ck("Paramètres › Objectif et rappel : réglage du rappel juste sous l'objectif du jour",r["box"] and r["after"],r)
     ck("heures proposées de 6 h à 23 h, 19 h par défaut",r["opts"]==list(range(6,24)) and ev("()=>+document.getElementById('rph').value")==19,r["opts"])
     ck("bouton « Activer le rappel »","Activer le rappel" in r["txt"],r["txt"])
     r=ev("()=>{S.rp={h:8};rpRe();return{h:+document.getElementById('rph').value,t:document.getElementById('rpbox').textContent}}")
     ck("activé : heure choisie affichée, « Envoyer un essai » et « Désactiver »",r["h"]==8 and "Envoyer un essai" in r["t"] and "Désactiver" in r["t"],r)
-    ck("sans relais configuré : rien dans le Profil",ev("()=>{const s=SOB_PUSH;SOB_PUSH='';document.getElementById('app').innerHTML='';prog();const x=!document.getElementById('rpbox');SOB_PUSH=s;return x}"))
+    ck("sans relais configuré : pas de réglage du rappel",ev("()=>{const s=SOB_PUSH;SOB_PUSH='';document.getElementById('app').innerHTML='';setg('obj');const x=!document.getElementById('rpbox');SOB_PUSH=s;return x}"))
     # ---------- jour fait = objectif atteint ----------
     r=ev("""async()=>{S.rp={h:19};S.goal=100;S.gv=2;S.last=dayK();S.dx={d:dayK(),x:40};POSTS.length=0;await rpSeen();await new Promise(r=>setTimeout(r,50));const a=POSTS.slice(),d1=rpDone();
       S.dx.x=120;POSTS.length=0;await rpSeen();await new Promise(r=>setTimeout(r,50));return{a,d1,b:POSTS.slice(),d2:rpDone()}}""")
