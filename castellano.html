@@ -11985,15 +11985,20 @@ function rpPrefs(){try{const n=FX.A[S.mas||"gecko"].n,g=goal(),x=dxp(),N=dayN(),
 const rpDone=()=>{try{return S.last===dayK()&&dxp()>=goal()}catch(e){return false}};
 async function rpPost(p,b){return fetch(window.SOB_PUSH.replace(/\/$/,"")+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b),keepalive:true})}
 async function rpSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
-async function rpOn(){const st=document.getElementById("rpst");const say=t=>{if(st)st.textContent=t};
+async function rpOn(){const st=document.getElementById("rpst");const say=t=>{if(st)st.textContent=t};let step="perm";
   try{if(Notification.permission==="denied"){say(tr("Les notifications sont bloquées pour Sobremesa : autorise-les dans les réglages du téléphone, puis réessaie."));return}
    const p=await Notification.requestPermission();if(p!=="granted"){say(tr("Sans autorisation, je ne peux pas t'envoyer de rappel."));return}
-   say(tr("Activation…"));const reg=await navigator.serviceWorker.ready;
-   let sub=await reg.pushManager.getSubscription();
-   if(!sub){const k=await (await fetch(window.SOB_PUSH.replace(/\/$/,"")+"/key")).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:rpU8(k.key)})}
-   const h=+(document.getElementById("rph")||{}).value||19;
-   const r=await rpPost("/sub",{sub:sub.toJSON(),h,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""});if(!r.ok)throw 0;
-   S.rp={h};save();await rpPrefs();rpRe()}catch(e){say(tr("Impossible d'activer le rappel pour l'instant. Vérifie ta connexion et réessaie."))}}
+   say(tr("Activation…"));step="sw";const reg=await navigator.serviceWorker.ready;
+   step="key";const base=window.SOB_PUSH.replace(/\/$/,""),k=await (await fetch(base+"/key",{cache:"no-store"})).json(),key=rpU8(k.key);
+   /* abonnement : un ancien abonnement (autre clé) est remplacé ; un échec du service push est retenté une fois */
+   step="sub";let sub=await reg.pushManager.getSubscription();
+   if(sub){const o=sub.options&&sub.options.applicationServerKey;if(o&&rpB64(o)!==k.key){await sub.unsubscribe();sub=null}}
+   if(!sub){try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
+     catch(e1){await new Promise(r=>setTimeout(r,1500));const o=await reg.pushManager.getSubscription();if(o)await o.unsubscribe().catch(()=>{});sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}}
+   step="post";const h=+(document.getElementById("rph")||{}).value||19;
+   const r=await rpPost("/sub",{sub:sub.toJSON(),h,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""});if(!r.ok)throw new Error("HTTP "+r.status);
+   S.rp={h};save();await rpPrefs();rpRe()}catch(e){say(tr("Impossible d'activer le rappel pour l'instant. Vérifie ta connexion et réessaie.")+" ["+step+" : "+((e&&(e.name+" "+(e.message||"")))||e).trim().slice(0,120)+"]")}}
+const rpB64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 async function rpOff(){try{const s=await rpSub();if(s){rpPost("/unsub",{sub:s.toJSON()}).catch(()=>{});await s.unsubscribe()}}catch(e){}delete S.rp;save();rpRe()}
 function rpRe(){const b=document.getElementById("rpbox");if(b)b.innerHTML=rpUI()}
 async function rpHour(v){try{S.rp={h:+v};save();const s=await rpSub();if(s)await rpPost("/sub",{sub:s.toJSON(),h:+v,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""})}catch(e){}}
