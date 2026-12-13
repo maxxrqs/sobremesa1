@@ -173,9 +173,9 @@ with sync_playwright() as p:
     pg.route("**/*.mp3?*",slow)
     t=sample("es",1,seed=21)[0]
     pg.evaluate("t=>{const b=document.createElement('button');b.id='tb';b.className='spk';b.dataset.a='tst';b.textContent='🔊';b.onclick=()=>aud('tst',[t]);document.body.appendChild(b)}",t)
-    pg.evaluate("document.getElementById('tb').click()");pg.wait_for_timeout(700);mid=pg.evaluate("document.getElementById('tb').textContent")
+    pg.evaluate("document.getElementById('tb').click()");pg.wait_for_timeout(700);mid=pg.evaluate("(()=>{const b=document.getElementById('tb');return b.querySelector('.smSp')&&!b.textContent?'rond':b.textContent})()")
     pg.wait_for_timeout(2200);end=pg.evaluate("document.getElementById('tb').textContent")
-    ck("chargement lent : le bouton indique « … » pendant l'attente, puis passe à « ■ » (lecture)",mid=="…" and end!="…",[mid,end]);c.close()
+    ck("chargement lent : le bouton montre le rond de chargement pendant l'attente, puis passe à « ■ » (lecture)",mid=="rond" and end=="■",[mid,end]);c.close()
     c,pg,er=newpg(b);pg.evaluate("S.lang='es';S.pthAll=1;build();PLC=null;const st=pathPlanMain().flat.find(x=>!x.test);pstart(st.id)");pg.wait_for_timeout(1200)
     n=pg.evaluate("window.__req.filter(x=>x[0].includes('.mp3')).length+AX.raw.size");
     ck("la question affichée est préchargée avant tout appui (clip déjà demandé/en mémoire)",n>=1,n);c.close()
