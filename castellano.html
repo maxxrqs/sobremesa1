@@ -2023,6 +2023,38 @@ const APCFG={c:[4],p:[6,9],max:8,rec:14,a1:3,ty:["ctxP","zdT","ztT","build","itr
 function apPend(){const t=dayN(),d=S.dsd||{},sr=S.sr||{},ix=mkIdx(),o=[],pf=lg()+"|";
   for(const k in d){if(!k.startsWith(pf)||t-d[k]>APCFG.rec)continue;const w=k.slice(pf.length),e=sr[w];if(!ix.W.has(w)||e&&(e.ph||e.tq))continue;o.push(ix.W.get(w))}
   return o}
+/* 13/12 soir : le plafond compte aussi les expressions (clé e:, preuve = écrite dans une phrase, comme les mots) et les points de grammaire
+   (règles r:langue:catégorie:titre et temps t:langue:temps, découverts depuis cette version ; preuve S.aph[langue|clé] = exercice écrit réussi :
+   phrase à trou de la catégorie (excT), conjugaison écrite du temps (conjT), exercice intégré écrit sur un verbe de ce temps) */
+function apPendX(){const t=dayN(),d=S.dsd||{},sr=S.sr||{},ix=mkIdx(),o=[],pf=lg()+"|e:";
+  for(const k in d){if(!k.startsWith(pf)||t-d[k]>APCFG.rec)continue;const x=ix.X.get(k.slice(pf.length)),e=x&&sr["e:"+x.e];if(!x||x.l>lv()||e&&(e.ph||e.tq))continue;o.push(x)}
+  return o}
+function apGCat(l,r){const cs=[...new Set((typeof EX!=="undefined"?EX:[]).map(x=>x.c))].sort((a,b)=>b.length-a.length);return cs.find(c=>r.startsWith(c+":"))||null}
+/* catégorie où une phrase à trou à écrire existe (sinon, comme pour l'orthographe, la preuve est une question réussie de la catégorie) */
+const apWr=c=>EQ.some(x=>x.c===c&&x.l<=lv()&&x.w&&x.w.length&&/_{3}/.test(x.q)&&String(x.a).length<=24);
+function apPendG(){const t=dayN(),d=S.dsd||{},a=S.aph||{},l=lg(),o=[],pf=l+"|",pr=pf+"r:"+l+":",pt=pf+"t:"+l+":";
+  for(const k in d){if(t-d[k]>APCFG.rec||a[k])continue;
+    if(k.startsWith(pt)){o.push({k,tk:k.slice(pt.length)});continue}
+    if(!k.startsWith(pr))continue;const c=apGCat(l,k.slice(pr.length));if(!c)continue;
+    /* une règle sans exercice écrit possible (ni phrase à trou ni conjugaison) ne bloque pas les nouveautés */
+    const eq=EQ.some(x=>x.c===c&&x.l<=lv()),vb=/Verbe|Infinitif|Temps|Modes|Aspect|Alternances/.test(c);if(!eq&&!vb)continue;o.push({k,c,eq})}
+  return o}
+function apAll(){let w=[],x=[],g=[];try{w=apPend()}catch(e){}try{x=apPendX()}catch(e){}try{g=apPendG()}catch(e){}return{w,x,g,n:w.length+x.length+g.length}}
+/* preuve d'un point de grammaire : la question réussie porte q.apg (clés à valider) ou vise une catégorie / un temps découverts */
+function apMark(q){if(!q)return;const l=lg(),d=S.dsd||{},a=S.aph=S.aph||{},pf=l+"|",m=k=>{if(d[k]!=null)a[k]=1};
+  (q.apg||[]).forEach(m);
+  if(/^exc/.test(q.ty)&&/^q:/.test(q.key||"")){const x=EQ.find(z=>z.k===q.key.slice(2));if(x&&(q.ty==="excT"||!apWr(x.c))){const p=pf+"r:"+l+":"+x.c+":";for(const k in d)if(k.startsWith(p))m(k)}}
+  if((q.ty==="conjT"||q.ty==="itrE"||q.ty==="itfE")&&q.tk)m(pf+"t:"+l+":"+q.tk);
+  if(R&&R.pid&&(q.ty==="conjT"||q.ty==="excT")){const st=(pathPlan().map||{})[R.pid];if(st&&st.ru)st.ru.forEach(r=>m(pf+"r:"+l+":"+r.c+":"+r.t))}}
+/* expression dans sa phrase d'exemple : sens en contexte (ctxC) ou expression à écrire dans la phrase (ctxP) ; sans exemple, l'expression à écrire d'après son sens */
+function apXQ(x,ty){const i=x.x?x.x.indexOf(x.e):-1,s=i>=0?x.x.slice(0,i)+"["+x.e+"]"+x.x.slice(i+x.e.length):null,m=gl(x.m);
+  if(ty==="ctxC"){if(!s)return null;const ds=nxUq(shuf(XP.filter(z=>z!==x&&gl(z.m)!==m&&z.l<=Math.max(x.l,lv()))),z=>gl(z.m)).slice(0,3);if(ds.length<3)return null;
+    return{ty:"ctxC",key:"e:"+x.e,p:ctxParts(s),say:x.x,es:x.x,g:m,o:shuf([m,...ds.map(z=>gl(z.m))]),sol:`${x.e} = ${m} · ${x.x} = ${gl(x.xf)}`}}
+  return{ty:"ctxP",key:"e:"+x.e,p:s?ctxParts(s):["",x.e,""],es:x.e,say:s?x.x:x.e,xf:s?gl(x.xf):m,hint:m,sol:s?`${x.x} = ${gl(x.xf)}`:`${x.e} = ${m}`}}
+/* point de grammaire en attente → exercice écrit (séance de mise en pratique) */
+function apGQ(g){const k0={qs:R.qs,tn:R.tn,kn:R.kn,cat:R.cat,vs:R.vs};let q=null;
+  try{R.kn=null;R.vs=null;if(g.tk){R.tn=[g.tk];q=mkConjT()}else if(g.eq){R.qs=null;R.cat=g.c;q=mkExcV("excT")||mkExcV("excV")||mkExc()}else q=mkConjT()}catch(e){q=null}finally{Object.assign(R,k0)}
+  if(q)q.apg=[g.k];return q}
 const adNeed=ld=>ld.frag>=ADCFG.fragN||(ld.frag>=ADCFG.fragMin&&ld.frag/Math.max(1,ld.rec)>=ADCFG.fragPart);
 /* nombre de questions de révision d'une étape du parcours (fixé au début de l'étape) */
 function adSlots(ld,nw,boost){let k=ld.due<=0?0:ld.due+ld.od<ADCFG.due3?2:ld.due+ld.od<ADCFG.due4?3:4;
@@ -2080,14 +2112,14 @@ function adFix(st){if(!R||!st||st.nw||st.tn)return;
   if(R.kn&&R.kn.xk&&!st.ru)R.kn.xk=new Set([...R.kn.xk].filter(e=>adIn("e:"+e)))}
 /* consolidation proposée avant une étape de nouveautés : au plus une fois par étape */
 function adCons(id,st){try{if(!st||!st.nw||((S.pth||{})[pthK(id)]||0)>=6)return false;S.cns=S.cns||{};const ck=adKey();if(S.cns[ck]&&S.cns[ck].k===pthK(id))return false;
-  const ld=adLoad();let ap=[];try{ap=apPend()}catch(e){}const fr=adNeed(ld);if(!fr&&ap.length<APCFG.max)return false;S.cns[ck]={k:pthK(id),d:dayN(),s:0};if(!fr)S.cns[ck].ap=1;save();consOffer(id,ld,fr?null:ap);return true}catch(e){return false}}
+  const ld=adLoad(),ap=apAll(),fr=adNeed(ld);if(!fr&&ap.n<APCFG.max)return false;S.cns[ck]={k:pthK(id),d:dayN(),s:0};if(!fr)S.cns[ck].ap=1;save();consOffer(id,ld,fr?null:ap);return true}catch(e){return false}}
 function consOffer(id,ld,ap){stopSp();SCR="home";INL=1;
-  $.innerHTML=head()+(ap?`<div class="q dsc cns"><p class="skl">✍️ ${tr("Mise en pratique")}</p><h2>${tr("On pratique d'abord")}</h2><p class="sub">${tr("{0} mots découverts récemment n'ont pas encore été utilisés dans une phrase. Une courte mise en pratique avant d'en découvrir de nouveaux t'aidera à les maîtriser.",ap.length)}</p><button class="btn" onclick="consStart('${id}')">${tr("Mettre en pratique (recommandé)")}</button>`:`<div class="q dsc cns"><p class="skl">🧩 ${tr("Consolidation")}</p><h2>${tr("On consolide d'abord")}</h2><p class="sub">${tr("{0} notions récentes sont encore fragiles. Une courte révision avant d'en découvrir de nouvelles t'aidera à les retenir.",ld.frag)}</p><button class="btn" onclick="consStart('${id}')">${tr("Consolider (recommandé)")}</button>`)+`<br><button class="btn ghost" onclick="consSkip('${id}')">${tr("Continuer quand même")}</button></div>`;try{auSync()}catch(e){}}
+  $.innerHTML=head()+(ap?`<div class="q dsc cns"><p class="skl">✍️ ${tr("Mise en pratique")}</p><h2>${tr("On pratique d'abord")}</h2><p class="sub">${ap.x.length||ap.g.length?tr("{0} notions découvertes récemment (mots, expressions, grammaire) n'ont pas encore été mises en pratique par écrit. Une courte mise en pratique avant d'en découvrir de nouvelles t'aidera à les maîtriser.",ap.n):tr("{0} mots découverts récemment n'ont pas encore été utilisés dans une phrase. Une courte mise en pratique avant d'en découvrir de nouveaux t'aidera à les maîtriser.",ap.n)}</p><button class="btn" onclick="consStart('${id}')">${tr("Mettre en pratique (recommandé)")}</button>`:`<div class="q dsc cns"><p class="skl">🧩 ${tr("Consolidation")}</p><h2>${tr("On consolide d'abord")}</h2><p class="sub">${tr("{0} notions récentes sont encore fragiles. Une courte révision avant d'en découvrir de nouvelles t'aidera à les retenir.",ld.frag)}</p><button class="btn" onclick="consStart('${id}')">${tr("Consolider (recommandé)")}</button>`)+`<br><button class="btn ghost" onclick="consSkip('${id}')">${tr("Continuer quand même")}</button></div>`;try{auSync()}catch(e){}}
 function consSkip(id){const c=(S.cns||{})[adKey()];if(c)c.s=1;save();pstart(id)}
 function consStart(id){const st=pathPlan().map[id],ld=adLoad(),cn=(S.cns||{})[adKey()];
-  if(cn&&cn.ap){let ap=[];try{ap=apPend()}catch(e){}if(ap.length){LK2=1;FXS=0;xens();SCR="home";INL=1;const pool=ALL.filter(w=>(w[2]||1)<=lv()&&adIn(w[0])&&!ap.includes(w));
+  if(cn&&cn.ap){const A=apAll(),ap=A.w;if(A.n){LK2=1;FXS=0;xens();SCR="home";INL=1;const pool=ALL.filter(w=>(w[2]||1)<=lv()&&adIn(w[0])&&!ap.includes(w));
     const ws=ap.slice(0,8).concat(pool.slice(0,Math.max(0,4-ap.length))),dp=(st&&st.dp)||ALL.filter(w=>(w[2]||1)<=lv());
-    R={mode:"lesson",t:"Consolidation",n:0,ok:0,xp:0,cat:null,pid:null,back:id,cons:[],app:1,kn:(st&&st.kn)||null,pt:["ctxC","ctxP","ctxP","fr2es","type"],ws,dp,miss:[]};next();return}}
+    R={mode:"lesson",t:"Consolidation",n:0,ok:0,xp:0,cat:null,pid:null,back:id,cons:[],app:1,apw:ap.length,apx:A.x.slice(0,6),apg:A.g.slice(0,4),kn:(st&&st.kn)||null,pt:["ctxC","ctxP","ctxP","fr2es","type"],ws,dp,miss:[]};next();return}}
   LK2=1;FXS=0;xens();SCR="home";INL=1;const fw=ld.fl.filter(c=>c.t==="w").map(c=>c.w),dp=(st&&st.dp)||ALL.filter(w=>(w[2]||1)<=lv());
   const ws=fw.length>=4?fw.slice(0,8):fw.concat(ALL.filter(w=>(w[2]||1)<=lv()&&!fw.includes(w)&&adIn(w[0])).sort((a,b)=>(S.sc[a[0]]||0)-(S.sc[b[0]]||0))).slice(0,8);
   R={mode:"lesson",t:"Consolidation",n:0,ok:0,xp:0,cat:null,pid:null,back:id,cons:ld.fl.map(c=>c.key),kn:(st&&st.kn)||null,pt:["es2fr","fr2es","listen","tf","type"],ws,dp,miss:[]};next()}
@@ -5190,7 +5222,7 @@ function mkConj(){
     /* renforcement guidé : 3 propositions au lieu de 4, verbes des niveaux déjà vus (ci-dessus) ; ADP corrige le hasard selon le nombre de propositions */
     if(R&&R.pfw&&o.length>3&&!(R.n>=4&&R.ok>=R.n-1))o=shuf([good,...o.filter(x=>x!==good).slice(0,2)]);
     const row=REF.find(z=>z.t[LK.indexOf(l)]===s);
-    return{ty:"conj",key:"v:"+s,say:s,g:good,o,verb:s,fr:row?gl(row.fr):d.fr?gl(d.fr):"",tn:gl(t.fr),tu:t.u?gl(t.u):"",pn:r.P[i],sol:`${r.P[i]} → ${good}`};
+    return{ty:"conj",key:"v:"+s,tk:t.imv?"imv":t.k,say:s,g:good,o,verb:s,fr:row?gl(row.fr):d.fr?gl(d.fr):"",tn:gl(t.fr),tu:t.u?gl(t.u):"",pn:r.P[i],sol:`${r.P[i]} → ${good}`};
   }
   return null;
 }
@@ -6059,7 +6091,7 @@ function itTrou(fc){const L=lg(),cs=fc?[fc]:itCands();if(!cs.length)return null;
       for(const z of ap){if(pa.length>=nb-1)break;if(pa.some(y=>y.key===z.key||y.i===z.i||(y.kind==="v"&&z.kind==="v")))continue;if(z.i===cz.i)continue;pa.push(z)}
       if(!pa.length)continue;const bl=[cz,...pa].sort((a,b)=>a.i-b.i);if(new Set(bl.map(z=>EV.raw(z.g))).size<bl.length)continue;
       const q={ty:typed?"itrE":"itr",key:c,ws:an.ws,bl:bl.map(z=>({i:z.i,pre:z.pre,g:z.g,acc:z.acc,key:z.key,kind:z.kind,c:z.key===c,inf:z.kind==="v"?z.vk:null})),
-        es:f[0],fr:f[1],say:f[0],sol:`${f[0]} = ${f[1]}`,...(cz.kind==="v"?itVx(cz):{})};
+        es:f[0],fr:f[1],say:f[0],sol:`${f[0]} = ${f[1]}`,...(cz.kind==="v"?itVx(cz):{}),...(cz.kind==="v"&&cz.e&&cz.e[0]&&cz.e[0].tk?{tk:cz.e[0].tk}:{})};
       if(!typed){const ans=bl.map(z=>z.i===0?z.g.charAt(0).toLocaleLowerCase()+z.g.slice(1):z.g),ex=[];
         for(let k=0;k<(pc<=1?1:2);k++){const d=itDist(bl[k%bl.length],ans.concat(ex));if(d)ex.push(d)}
         if(!ex.length)continue;q.bank=shuf(ans.concat(ex));q.fill=bl.map(()=>null)}
@@ -6465,7 +6497,7 @@ function discShow(items,go,intro){
   const dx=e=>e?`<p class="dx" translate="no">${esc(e[0])}${e[1]?`<span translate="yes">${esc(e[1])}</span>`:""}</p>`:"";
   $.innerHTML=head()+`<div class="q dsc"><p class="skl">✨ ${items[0]&&items[0].ti?tr("{0} à comprendre",items.length):tr("{0} à découvrir",items.length)}</p><h2>${tr("Découvre avant de t'entraîner")}</h2><p class="sub">${intro||(tn?tr("Écoute chaque élément, lis son sens et son exemple. Ensuite, on s'entraîne."):gdPick("ann",gdList(items.map(x=>x.ti||x.es))))}</p><div class="dl">${items.map((x,i)=>`<div class="dc" style="--i:${i}">${x.es?`<button class="spk dsp" data-a="d${i}" onclick="aud('d${i}',[DISC.items[${i}].es])" aria-label="Écouter">🔊</button>`:""}<div class="dt">${x.ti?`<b class="dw">${esc(x.ti)}</b><span class="dm">${esc(x.fr)}</span>${dx(x.ex)}${dx(x.ex2)}`:`<b class="dw" translate="no">${esc(x.es)}</b><span class="dm">${esc(x.fr)}${x.lit?` <small>(${tr("mot à mot : {0}",esc(x.lit))})</small>`:""}</span>${dx(x.ex)}`}</div></div>`).join("")}</div><button class="btn dgo" onclick="discGo()">${tr("C'est parti")}</button></div>`;auSync();
 }
-function discGo(){stopSp();const d=DISC;if(!d)return;S.ds=S.ds||{};S.dsd=S.dsd||{};d.items.forEach(x=>{S.ds[x.k]=1;if(!/^[tr]:/.test(x.k)){S.ds[adDK(x.k)]=1;if(S.dsd[adDK(x.k)]==null)S.dsd[adDK(x.k)]=dayN()}});save();DISC=null;d.go()}
+function discGo(){stopSp();const d=DISC;if(!d)return;S.ds=S.ds||{};S.dsd=S.dsd||{};d.items.forEach(x=>{S.ds[x.k]=1;if(!/^[tr]:/.test(x.k)){S.ds[adDK(x.k)]=1;if(S.dsd[adDK(x.k)]==null)S.dsd[adDK(x.k)]=dayN()}else{/* règle, ou temps (une seule date pour tout le tableau) */const b=/^t:/.test(x.k)?x.k.split(":").slice(0,3).join(":"):x.k;if(S.dsd[adDK(b)]==null)S.dsd[adDK(b)]=dayN()}});save();DISC=null;d.go()}
 /*EO-END*/
 function pickType(){
   const t=R.t,l=lv();let a=t==="CE"?["read"]:t==="CO"?(l<2?["listen","listen","listenP","dict"]:["listen","listenP","dict"]):t==="EE"?["build","type","cloze"]:t==="EO"?["speak","rep","speakF","speakC","speakQ"]:t==="Conjugaison"?["conj"]:t==="Exceptions"?["exc"]:t==="Expressions"?["exM","exE","exL"]:t==="Listes"||t==="Révision"?["es2fr","fr2es","listen","type","cloze","tf","dict","rep","speakF","pair","pic","gen","ctxC","ctxP"]:t==="Frases"?["build","listenP","type","dict","cloze","rep","speakC","err","dlg","sep"]:t==="Mélange"?["es2fr","fr2es","listen","build","type","dict","cloze","rep","speakF","pair","pic","gen","ctxC","ctxP","err","dlg","ord","tfL","sep",...(l>=2?["listenP","read","speakC"]:[]),...(l>=3?["read","build","speakQ"]:[]),"conj","exM",...(l>=2?["exc","exE"]:[])]:["es2fr","fr2es","listen","cloze","rep","speakF",...(l>=2?["type"]:[])];
@@ -6559,12 +6591,27 @@ function mkRvQ(c,dw){
 function next(){if(R.n>=10)return end();if(R.dsq&&R.n>=(R.rvp||[]).length){const d=R.dsq;R.dsq=null;if(d.sh){discShow(d.di,()=>{SCR="home";INL=1;try{adFix(d.st)}catch(e){}next()},d.di.intro);return}try{adFix(d.st)}catch(e){}}
   if(R.zs){const q=zsQ();if(q){R.q=q;show();return}}if(R.rvp&&R.n<R.rvp.length){const q=rvpQ();if(q){R.q=rcPrep(q);show();return}}if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=apQ()}catch(e){q=null}if(!q)try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
 /* nouveautés ancrées en phrase : mot de l'étape reconnu dans une phrase (APCFG.c), puis écrit dans une phrase (APCFG.p) */
-function apQ(){if(!R||R.mode!=="lesson"||R.sk||!R.ws||!R.ws.length)return null;
-  /* séance de mise en pratique : chaque mot en attente écrit dans une phrase (une question sur trois : reconnaissance en phrase) */
-  if(R.app){R.apd=R.apd||new Set();const sr=S.sr||{},ws0=R.ws;let c=ws0.filter(w=>!R.apd.has(w[0])&&!(sr[w[0]]||{}).ph);if(!c.length)c=ws0.filter(w=>!(sr[w[0]]||{}).ph);if(!c.length)return null;
-    for(const w of c)for(const ty of R.n%3===2?["ctxC","ctxP"]:["ctxP","ctxC"]){let q=null;try{R.ws=[w];q=mkQ(ty,0)}catch(e){q=null}finally{R.ws=ws0}if(q&&q.key===w[0]){R.apd.add(w[0]);q.ap=1;return q}}return null}
+function apQ(){if(!R||R.mode!=="lesson"||R.sk)return null;const sr=S.sr||{};
+  /* séance de mise en pratique : chaque notion en attente mise en pratique par écrit, en alternant mots, expressions et grammaire
+     (mots : écrit dans une phrase, une question sur trois en reconnaissance ; expressions : écrite dans sa phrase ; grammaire : exercice écrit) */
+  if(R.app){R.apd=R.apd||new Set();
+    const fw=()=>{const ws0=R.ws;if(!ws0||!ws0.length||!R.apw)return null;let c=ws0.filter(w=>!R.apd.has(w[0])&&!(sr[w[0]]||{}).ph);if(!c.length)return null;
+      for(const w of c)for(const ty of R.n%3===2?["ctxC","ctxP"]:["ctxP","ctxC"]){let q=null;try{R.ws=[w];q=mkQ(ty,0)}catch(e){q=null}finally{R.ws=ws0}if(q&&q.key===w[0]){R.apd.add(w[0]);q.ap=1;return q}}return null},
+      fx=()=>{for(const x of R.apx||[]){const k="e:"+x.e;if(R.apd.has(k)||(sr[k]||{}).ph)continue;R.apd.add(k);const q=apXQ(x,"ctxP");if(q){q.ap=1;return q}}return null},
+      fg=()=>{for(const g of R.apg||[]){if(R.apd.has(g.k)||(S.aph||{})[g.k])continue;R.apd.add(g.k);const q=apGQ(g);if(q){q.ap=1;return q}/* aucun exercice possible : la notion ne bloque plus */S.aph=S.aph||{};S.aph[g.k]=1}return null},
+      F=[fw,fx,fg];for(let i=0;i<3;i++){const q=F[(R.n+i)%3]();if(q)return q}
+    /* tout est pratiqué : le reste de la séance reprend les mots en attente déjà vus */
+    const ws0=R.ws;if(!ws0||!ws0.length)return null;let c=ws0.filter(w=>!(sr[w[0]]||{}).ph);if(!c.length)return null;
+    for(const w of c)for(const ty of R.n%3===2?["ctxC","ctxP"]:["ctxP","ctxC"]){let q=null;try{R.ws=[w];q=mkQ(ty,0)}catch(e){q=null}finally{R.ws=ws0}if(q&&q.key===w[0]){q.ap=1;return q}}return null}
   if(!R.pid||R.back)return null;const c=APCFG.c.includes(R.n),p=APCFG.p.includes(R.n);if(!c&&!p)return null;
-  const st=(pathPlan().map||{})[R.pid];if(!st||!st.nw||st.t)return null;R.apd=R.apd||new Set();const sr=S.sr||{},ws0=R.ws;
+  const st=(pathPlan().map||{})[R.pid];if(!st||!st.nw)return null;R.apd=R.apd||new Set();
+  /* étape d'expressions : une expression de l'étape comprise dans sa phrase (c), puis écrite dans sa phrase (p) */
+  if(st.xs&&st.t==="Expressions"){const cand=XP.filter(x=>st.xs.has(x.e)&&adIn("e:"+x.e)&&!R.apd.has("e:"+x.e)&&!(sr["e:"+x.e]||{}).ph);
+    for(const x of cand){const q=apXQ(x,p?"ctxP":"ctxC");if(q){R.apd.add(q.key);q.ap=1;return q}}return null}
+  /* étape de grammaire (règles) ou de temps : un exercice écrit (phrase à trou, sinon conjugaison) tant qu'un point de l'étape n'est pas pratiqué */
+  if((st.ru&&st.ru.length)||(st.tn&&st.tn.length)){if(!p)return null;const l=lg(),pg=new Set(apPendG().map(g=>g.k)),mine=(st.tn&&st.tn.length?[l+"|t:"+l+":"+st.tn[0]]:st.ru.map(r=>l+"|r:"+l+":"+r.c+":"+r.t)).filter(k=>pg.has(k));if(!mine.length)return null;
+    let q=null;try{q=st.qs&&st.qs.size?mkExcV("excT")||mkExcV("excV")||mkExc():mkConjT()}catch(e){q=null}if(q){q.ap=1;q.apg=mine}return q}
+  if(st.t||!R.ws||!R.ws.length)return null;const ws0=R.ws;
   const cand=ws0.filter(w=>!R.apd.has(w[0])&&!(sr[w[0]]||{}).ph).sort((a,b)=>(adIn(b[0])?0:1)-(adIn(a[0])?0:1));
   for(const w of cand)for(const ty of p?["ctxP","ctxC"]:["ctxC"]){let q=null;try{R.ws=[w];q=mkQ(ty,0)}catch(e){q=null}finally{R.ws=ws0}if(q&&q.key===w[0]){R.apd.add(w[0]);q.ap=1;return q}}
   return null}
@@ -6782,6 +6829,7 @@ function fin(good,sol,key,msg){
   if(!q.p2){S.sk=S.sk||{};S.sk[k]=.9*sk(k)+.1*s}{const md=MODL[q.ty];if(md){S.md=S.md||{};const a=S.md[lg()]=S.md[lg()]||[];a.push(md);if(a.length>80)a.shift()}}
   /* exercice intégré : la notion cible est jugée sur son propre trou (q.ks), le reste de l'exercice sur l'ensemble (s) */
   const ks=q.ks!=null?q.ks:s,kfull=ks>=1,khalf=ks>0&&ks<1;
+  if(kfull&&R.mode==="lesson")try{apMark(q)}catch(e){}
   if(key){if(kfull){S.sc[key]=Math.min(5,(S.sc[key]||0)+1);mkRec(key,q,1)}else if(!khalf){S.sc[key]=Math.max(0,(S.sc[key]||0)-1);mkRec(key,q,0)}else mkRec(key,q,ks)
     S.mi=S.mi||{};const m=S.mi[key]||{n:0,t:0};if(kfull)m.n=Math.max(0,m.n-1);else if(!khalf){m.n++;m.t++;m.d=dayN()}if(m.n||m.t)S.mi[key]=m}
   if(s>0){R.ok=Math.round((R.ok+s)*10)/10;R.xp+=xpGain(s,sc0,due0,q)}
@@ -9774,12 +9822,12 @@ function gdCard(ic,t,p,btn,go){stopSp();SCR="home";INL=1;GDGO=go;
 let GDGO=null;function gdGo(){const f=GDGO;GDGO=null;if(f)f()}
 /* placement : après 2 étapes de nouveautés (3 si elles apportent moins de 6 notions) ; la 2e étape d'une paire commence par un rappel de la précédente */
 function zsPlace(pc,L){if(pc.zsk===lg()+L)return;pc.zsk=lg()+L;
-  const cnt=g=>g.reduce((n,y)=>n+(y.tn?0:(y.ws||[]).length)+(y.xs?y.xs.size:0),0);
+  const cnt=g=>g.reduce((n,y)=>n+(y.tn?1:(y.ws||[]).length)+(y.xs?y.xs.size:0)+(y.ru?y.ru.length:0),0);/* 13/12 soir : règles et temps comptent comme notions */
   pc.units.forEach((u,ui)=>{if(u.cons)return;const st=u.steps,nl=st.filter(y=>y.nw).pop();let g=[],j=0,pv=null;
     for(let i=0;i<st.length;i++){const x=st[i];if(!x.nw)continue;if(pv&&!x.tn&&(pv.ws&&!pv.tn||pv.xs)&&g.length%2===1)x.rvp=pv.id;pv=x;g.push(x);
       const n=cnt(g);if(!(g.length>=2&&(n>=6||g.length>=3||x===nl&&n>=3)))continue;
-      const ws=g.flatMap(y=>y.tn?[]:y.ws||[]),xs=g.flatMap(y=>y.xs?[...y.xs]:[]),b=x,a=g[0];g=[];if(ws.length+xs.length<3)continue;const id="z"+ui+"."+(j++);
-      const z={id,ic:"🎭",lab:tr("Mise en situation"),sub:tr("Avec {0}",zsChar(id)[0]),zs:{a:a.id,b:b.id},ws,xs:xs.length?new Set(xs):null,dp:b.dp||a.dp,gp:b.gp||a.gp,go:b.go||a.go,rk:b.rk,kn:b.kn,ut:u.title,uw:st.filter(y=>y.nw&&y.ws&&!y.tn).flatMap(y=>y.ws)};
+      const ws=g.flatMap(y=>y.tn?[]:y.ws||[]),xs=g.flatMap(y=>y.xs?[...y.xs]:[]),gr=g.filter(y=>y.ru&&y.ru.length||y.tn&&y.tn.length).map(y=>y.id),b=x,a=g[0];g=[];if(ws.length+xs.length<3)continue;const id="z"+ui+"."+(j++);
+      const z={id,ic:"🎭",lab:tr("Mise en situation"),sub:tr("Avec {0}",zsChar(id)[0]),zs:{a:a.id,b:b.id},ws,xs:xs.length?new Set(xs):null,dp:b.dp||a.dp,gp:b.gp||a.gp,go:b.go||a.go,rk:b.rk,kn:b.kn,ut:u.title,uw:st.filter(y=>y.nw&&y.ws&&!y.tn).flatMap(y=>y.ws),gr};
       st.splice(i+1,0,z);i++;pc.map[id]=z;const fi=pc.flat.indexOf(b);pc.flat.splice(fi>=0?fi+1:pc.flat.length,0,z)}})}
 /* progression acquise avant le parcours guidé : une mise en situation suivie d'une étape déjà validée compte comme faite (une fois par niveau) */
 function zsMig(pc){const mk=lg()+":"+lv()+":z";S.pmv=S.pmv||{};if(S.pmv[mk])return;S.pmv[mk]=1;const pd=S.pth=S.pth||{},f=pc.flat;let later=false;
@@ -9816,8 +9864,16 @@ function zsQs(it,ch){const n=ch[0],av=ch[1],nt=it.filter(x=>x.nt),rest=it.filter
   return Q.slice(0,10)}
 function zsStart(id,st){LK2=1;FXS=0;xens();SCR="home";INL=1;const ch=zsChar(id),it=zsItems(st),nt=it.filter(x=>x.nt);
   R={mode:"lesson",t:"Situation",n:0,ok:0,xp:0,cat:null,pid:id,pt:["ctxC","ctxP","es2fr","fr2es","listen"],ws:(st.ws||[]).filter(w=>adIn(w[0])).length?(st.ws||[]).filter(w=>adIn(w[0])):(st.uw||st.dp||null),xs:st.xs||null,dp:st.dp,gp:st.gp,go:st.go,kn:st.kn||null,zs:{ch,ut:st.ut},zq:it.length>=3?zsQs(it,ch):[]};R.p2=null;
+  try{const gq=R.zq.length?zsGQ(st):null;if(gq){const z=R.zq.map((q,j)=>q.ty==="zt"?j:-1).filter(j=>j>=0),i=z.length>1?z[1]:z.length?z[0]:-1;if(i>=0)R.zq[i]=gq}}catch(e){}
   const nl=nt.map(x=>x.w).slice(0,8);
   gdCard("🎭",gdPick("sitt"),`<h2>${ch[1]} ${esc(ch[0])} · ${esc(st.ut||"")}</h2><p class="sub">${gdPick("sit",esc(ch[0]))}</p>${nl.length?`<p class="sub">${tr("Notions à utiliser : {0}",gdList(nl))}</p>`:""}<p class="sub">${tr("Au programme : un dialogue, un message à compléter, puis à toi de répondre. Il faut 7 bonnes réponses sur 10 pour continuer le parcours.")}</p>`,tr("C'est parti"),()=>{SCR="home";INL=1;next()})}
+/* point de grammaire de la paire d'étapes (règle ou temps découverts) : un exercice écrit remplace le 2e message à choix ; il valide le point s'il est réussi */
+function zsGQ(st){const l=lg(),M=pathPlan().map||{},pg=new Set(apPendG().map(g=>g.k)),ds=S.ds||{},o=[];
+  (st.gr||[]).forEach(id=>{const y=M[id];if(!y)return;const ks=y.tn&&y.tn.length?["t:"+l+":"+y.tn[0]]:(y.ru||[]).map(r=>"r:"+l+":"+r.c+":"+r.t),kd=ks.filter(k=>ds[k]);if(kd.length)o.push({y,ks:kd.map(k=>l+"|"+k)})});
+  o.sort((a,b)=>b.ks.filter(k=>pg.has(k)).length-a.ks.filter(k=>pg.has(k)).length);
+  for(const {y,ks} of o){const k0={qs:R.qs,tn:R.tn};let q=null;try{if(y.qs&&y.qs.size){R.qs=y.qs;q=mkExcV("excT")||mkExcV("excV")||mkExc()}else{if(y.tn)R.tn=y.tn;q=mkConjT()}}catch(e){q=null}finally{Object.assign(R,k0)}
+    if(q&&/^(exc|conj)/.test(q.ty)){q.apg=ks;q.zh=`📐 ${tr("Grammaire")}`;return q}}
+  return null}
 function zsQ(){const q=R.zq&&R.zq[R.n];return q?Object.assign({},q,{hist:q.hist?q.hist.slice():null,o:q.o?q.o.slice():null,cur:q.cur?[]:q.cur}):null}
 /* rappel de l'étape précédente : 2 questions au début, avant la découverte des nouveautés */
 function rvpItems(st){const a=pathPlan().map[st.rvp];if(!a)return[];if(a.ws&&!a.tn)return a.ws.filter(w=>adIn(w[0])&&(S.sr||{})[w[0]]).map(w=>({w,lab:w[0]}));
