@@ -1024,7 +1024,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=71").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=72").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -6588,8 +6588,21 @@ function mkRvQ(c,dw){
     else if(c.t==="v"){R.vs=[c.v];if(!Array.isArray(R.tn))R.tn=null;q=A>=3?(mkConjT()||mkConj()):mkConj()}
     return q&&q.key===c.key?q:null
   }finally{R.lock=0;R.rvq=0;Object.assign(R,sv)}}
+/* erreurs ciblées (13/12, Max) : une notion ratée revient plus tard dans la même séance (RPCFG.gap questions après, jamais à la
+   question suivante), une seule fois, sous une autre forme si son palier le permet ; elle prend la place d'une question ordinaire
+   (nouveautés, révisions programmées et tâche finale passent avant, sauf en fin de séance ou après 2 questions de retard), la séance garde 10 questions et le seuil
+   de 7/10 ; pas de reprise dans les mises en situation (R.zs), dont les répliques suivent un dialogue */
+const RPCFG={gap:3,min:2,max:3};
+function rpNote(q,key,ks){if(!R||R.mode!=="lesson"||!key||ks>=1||!q||q.p2||q.rpz||R.zs)return;R.rpd=R.rpd||new Set();
+  if(R.rpd.has(key)||R.rpd.size>=RPCFG.max||R.n+RPCFG.min>9)return;R.rpd.add(key);(R.rpq=R.rpq||[]).push({k:key,at:Math.min(R.n+RPCFG.gap,9),ty:q.ty})}
+function rpQ(u){if(!R||R.mode!=="lesson"||!R.rpq||!R.rpq.length||!u&&R.rvs&&R.rvs.includes(R.n)&&R.n<8)return null;
+  /* u : reprise en retard (2 questions de plus que prévu) ou fin de séance, elle passe alors avant les nouveautés (séances de mise en pratique) */
+  const it=R.rpq.find(x=>x.at<=R.n&&(!u||R.n>=8||R.n>=x.at+2));if(!it)return null;R.rpq=R.rpq.filter(x=>x!==it);
+  const c=mkCand(it.k,mkIdx());if(!c)return rpQ(u);let q=null,alt=null;
+  for(let i=0;i<4&&!q;i++){let z=null;try{z=mkRvQ(c,c.t==="w"?[c.w]:[])}catch(e){z=null}if(!z||z.key!==it.k)continue;if(z.ty!==it.ty)q=z;else alt=alt||z}
+  q=q||alt;if(!q)return rpQ(u);q.rpz=1;q.rpl=smVar("rpz");return q}
 function next(){if(R.n>=10)return end();if(R.dsq&&R.n>=(R.rvp||[]).length){const d=R.dsq;R.dsq=null;if(d.sh){discShow(d.di,()=>{SCR="home";INL=1;try{adFix(d.st)}catch(e){}next()},d.di.intro);return}try{adFix(d.st)}catch(e){}}
-  if(R.zs){const q=zsQ();if(q){R.q=q;show();return}}if(R.rvp&&R.n<R.rvp.length){const q=rvpQ();if(q){R.q=rcPrep(q);show();return}}if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=apQ()}catch(e){q=null}if(!q)try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
+  if(R.zs){const q=zsQ();if(q){R.q=q;show();return}}if(R.rvp&&R.n<R.rvp.length){const q=rvpQ();if(q){R.q=rcPrep(q);show();return}}if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=rpQ(1)}catch(e){q=null}if(!q)try{q=apQ()}catch(e){q=null}if(!q)try{q=rpQ()}catch(e){q=null}if(!q)try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
 /* nouveautés ancrées en phrase : mot de l'étape reconnu dans une phrase (APCFG.c), puis écrit dans une phrase (APCFG.p) */
 function apQ(){if(!R||R.mode!=="lesson"||R.sk)return null;const sr=S.sr||{};
   /* séance de mise en pratique : chaque notion en attente mise en pratique par écrit, en alternant mots, expressions et grammaire
@@ -6619,7 +6632,7 @@ function apQ(){if(!R||R.mode!=="lesson"||R.sk)return null;const sr=S.sr||{};
    seulement si la dernière action vient du clavier (KBM), pour ne rien changer au toucher ni à la souris */
 var KBM=0;try{addEventListener("keydown",e=>{if(["Tab","Enter"," ","ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key))KBM=1},true);addEventListener("pointerdown",()=>{KBM=0},true)}catch(e){}
 function kbFocus(sel){if(!KBM)return;try{const a=document.activeElement;if(sel){const c=document.querySelector(sel);if(c){c.focus({preventScroll:true});return}}if(a&&a!==document.body&&document.contains(a))return;const h=document.querySelector(".q h2")||document.querySelector(".q");if(h){if(!h.hasAttribute("tabindex"))h.tabIndex=-1;h.focus({preventScroll:true})}}catch(e){}}
-function show(){stopSp();R.done=false;R.idk=0;R.mf=0;draw();kbFocus();/*N8 : texte long trop haut pour l'écran → son encadré défile (au moins 120 px visibles), le reste de l'exercice reste à l'écran*/try{const q=document.querySelector('.q');document.querySelectorAll('.q h2 .txt').forEach(t=>{if(innerWidth<=600&&q){let y=0,e=q;while(e){y+=e.offsetTop;e=e.offsetParent}const ov=y+q.offsetHeight-scrollY+12-innerHeight;/* mesure sans l'animation d'entrée (transform) */if(ov>0)t.style.maxHeight=Math.max(120,t.clientHeight-ov)+'px'}const u=()=>{t.classList.toggle('n8s',t.scrollHeight>t.clientHeight+2);t.classList.toggle('n8e',t.scrollTop+t.clientHeight>=t.scrollHeight-2)};u();t.addEventListener('scroll',u,{passive:true})})}catch(x){}try{if(R.q&&R.q.zh){const e=document.querySelector('.q');if(e&&!e.querySelector('.zsh'))e.insertAdjacentHTML('afterbegin','<p class="skl zsh">'+R.q.zh+'</p>')}}catch(x){}try{if(R.q&&R.q.rvw){const e=document.querySelector('.q');if(e&&!e.querySelector('.rvb'))e.insertAdjacentHTML('afterbegin','<span class="rvb">🔁 '+tr("Révision")+'</span>')}}catch(x){}try{const e=document.querySelector('.q');if(e){if(e.classList.contains('qin')){e.classList.remove('qin');void e.offsetWidth}e.classList.add('qin')}}catch(x){}try{axPre(R.q.sa||(R.q.say?[R.q.say]:[]));if(R.q.es&&["speak","speakF","speakC","speakQ"].includes(R.q.ty))axPre([R.q.es])}catch(x){}if(["listen","listenP","listenT","exL","dict","rep","speakQ","pic","tfL"].includes(R.q.ty))aud("q",R.q.sa||[R.q.say]);setTimeout(()=>{const e=document.getElementById("ti");if(e&&!R.done)e.focus()},60)}
+function show(){stopSp();R.done=false;R.idk=0;R.mf=0;draw();kbFocus();/*N8 : texte long trop haut pour l'écran → son encadré défile (au moins 120 px visibles), le reste de l'exercice reste à l'écran*/try{const q=document.querySelector('.q');document.querySelectorAll('.q h2 .txt').forEach(t=>{if(innerWidth<=600&&q){let y=0,e=q;while(e){y+=e.offsetTop;e=e.offsetParent}const ov=y+q.offsetHeight-scrollY+12-innerHeight;/* mesure sans l'animation d'entrée (transform) */if(ov>0)t.style.maxHeight=Math.max(120,t.clientHeight-ov)+'px'}const u=()=>{t.classList.toggle('n8s',t.scrollHeight>t.clientHeight+2);t.classList.toggle('n8e',t.scrollTop+t.clientHeight>=t.scrollHeight-2)};u();t.addEventListener('scroll',u,{passive:true})})}catch(x){}try{if(R.q&&R.q.zh){const e=document.querySelector('.q');if(e&&!e.querySelector('.zsh'))e.insertAdjacentHTML('afterbegin','<p class="skl zsh">'+R.q.zh+'</p>')}}catch(x){}try{if(R.q&&(R.q.rvw||R.q.rpz)){const e=document.querySelector('.q');if(e&&!e.querySelector('.rvb'))e.insertAdjacentHTML('afterbegin','<span class="rvb">🔁 '+tr(R.q.rpz?R.q.rpl:"Révision")+'</span>')}}catch(x){}try{const e=document.querySelector('.q');if(e){if(e.classList.contains('qin')){e.classList.remove('qin');void e.offsetWidth}e.classList.add('qin')}}catch(x){}try{axPre(R.q.sa||(R.q.say?[R.q.say]:[]));if(R.q.es&&["speak","speakF","speakC","speakQ"].includes(R.q.ty))axPre([R.q.es])}catch(x){}if(["listen","listenP","listenT","exL","dict","rep","speakQ","pic","tfL"].includes(R.q.ty))aud("q",R.q.sa||[R.q.say]);setTimeout(()=>{const e=document.getElementById("ti");if(e&&!R.done)e.focus()},60)}
 var ADVB=0;
 function qOut(f){const e=document.querySelector('.q');if(!e||ADVB){f();return}ADVB=1;if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){try{f()}finally{setTimeout(()=>{ADVB=0},120)}return}e.classList.remove('qin');e.classList.add('qout');setTimeout(()=>{ADVB=0;f()},120)}
 function adv(){if(ADVB)return;if(R.mode==="test"){qOut(()=>{T.i++;tnext()})}else{qOut(()=>{R.n++;next()})}}
@@ -6834,6 +6847,7 @@ function fin(good,sol,key,msg){
     S.mi=S.mi||{};const m=S.mi[key]||{n:0,t:0};if(kfull)m.n=Math.max(0,m.n-1);else if(!khalf){m.n++;m.t++;m.d=dayN()}if(m.n||m.t)S.mi[key]=m}
   if(s>0){R.ok=Math.round((R.ok+s)*10)/10;R.xp+=xpGain(s,sc0,due0,q)}
   if(key&&ks<1)(R.miss=R.miss||[]).push(key);
+  try{rpNote(q,key,ks)}catch(e){}
   /* chantier 3 : notions d'appui de la phrase (preuves des paliers 1–2 seulement, jamais de date) puis une explication au plus */
   try{const fo=s<1?xpFoc(ev):"";qNotions(q).appuis.forEach(x=>mkApp(x.key,q,x.s!=null?x.s:s,x.pr!=null?x.pr:!!fo&&(" "+x.f+" ").includes(" "+fo+" ")))}catch(e){}
   let X=null;try{const ua=R.ua!=null?R.ua:((document.getElementById("ti")||{}).value||"");X=xpl(q,ks,ev,p0,sol,ua)}catch(e){X=null}R.ua=null;
@@ -9478,7 +9492,8 @@ function xpl(q,s,ev,p0,sol,ua){if(!q||!R||R.mode==="test")return null;
 /* une explication retenue : comptée pour la séance, notée dans le carnet (entrée existante seulement) */
 function xpMark(X){R.xpi=R.xpi||new Set();R.xpi.add(X.id);if(X.pr<3)R.xpn=(R.xpn||0)+1;else{R.tpn=(R.tpn||0)+1;R.tpl=R.tc}
   const e=X.key&&(S.sr||{})[X.key];if(e)e.x=dayN()}
-function xpHtml(X){return X&&String(X.h||"").replace(/<[^>]*>|&nbsp;/g,"").trim()?`<details class="why" ontoggle="xpTog(this)"><summary>${tr("Pourquoi ?")}</summary><div class="whyb">${X.h}</div></details>`:""}
+/* erreurs ciblées (13/12, Max) : après une erreur (priorités 1 et 2), l'explication est déjà ouverte ; une réussite la laisse repliée */
+function xpHtml(X){return X&&String(X.h||"").replace(/<[^>]*>|&nbsp;/g,"").trim()?`<details class="why"${X.pr<3?" open":""} ontoggle="xpTog(this)"><summary>${tr("Pourquoi ?")}</summary><div class="whyb">${X.h}</div></details>`:""}
 function xpTog(d){try{if(d.open){R.xpo=1;const f=document.getElementById("fb");if(f&&f.getBoundingClientRect().bottom>innerHeight)f.scrollIntoView({block:"end",behavior:"smooth"})}}catch(e){}}
 /* ===== Chantier 3, lot D : paires de notions à distinguer (XK) =====
    xkP(l) : paires de la langue ; xkFind : paire concernée par la question (réponse attendue) et, en cas d'erreur,
@@ -10649,6 +10664,7 @@ return{svg,play,confetti,A:ANIM,ANC};
 const mas=(st,px,k,ax)=>`<span class="mas" data-st="${st||"content"}"${k?"":" data-d=\"1\""}${ax===undefined?"":` data-ax="${ax}"`} style="width:${px||64}px" aria-hidden="true">${FX.svg(k||(S.mas||"gecko"),st||"content",ax)}</span>`;
 /* lot 7 (05/12) : formules variées, jamais deux fois la même de suite pour un même cas */
 const SMV={ko:["Pas tout à fait.","Pas cette fois.","Pas encore.","Ce n'est pas ça."],half:["Presque !","Tout près !","Pas loin !","Il s'en faut de peu !"],
+  rpz:["On y revient","Retour sur ce point","Encore une fois","Revoyons ça"],rpok:["Cette fois, c'est bon ! 💪","Bien rattrapé ! 💪","Corrigé ! 💪"],
   rvok:["Tu l'as retenu ! 💪","Bien retenu ! 💪","Ça, tu l'as en tête ! 💪"],rvko:["On la reverra en révision 💪","Elle reviendra en révision 💪","On la retravaillera bientôt 💪"]},SMVL={};
 function smVar(k,a){a=a||SMV[k];let i=Math.floor(Math.random()*a.length);if(a.length>1&&a[i]===SMVL[k])i=(i+1)%a.length;SMVL[k]=a[i];return a[i]}
 /* félicitation dans la langue étudiée (même liste que la mascotte de la leçon) */
@@ -12092,7 +12108,7 @@ if(typeof f0==="function")window.fin=function(good){const q=R&&R.q;const r=f0.ap
     else if(fb){const m=fb.querySelector(".mas");if(m){const b=m.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,10)}}
     const hs=fb&&fb.querySelector(":scope>div>span");if(hs&&hs.textContent==="¡Muy bien!"){const W=(MLW[lg()]||MLW.es)[0],cur=(document.querySelector("#app .lm .mlb")||{}).textContent;const c=W.filter(x=>x!==cur);hs.textContent=c[Math.floor(Math.random()*c.length)]||W[0]}
     /* H3 : bonne réponse à une question de révision (priorité 2) */
-    if(q.rvw)SMAO.say(tr(smVar("rvok")),2);
+    if(q.rvw)SMAO.say(tr(smVar("rvok")),2);else if(q.rpz)SMAO.say(tr(smVar("rpok")),2);
   }else if(ko){
     /* C1 : un seul petit « non », l'option pâlit, la bonne réponse est entourée d'un trait qui se dessine */
     const k=document.querySelector(".q .opt.ko");if(k)k.classList.add("smKo");
