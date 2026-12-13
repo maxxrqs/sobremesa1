@@ -5748,7 +5748,7 @@ function pathItems(){
   {const p0=pathPlan(),d0=S.pth||{},c0=p0.flat.find(x=>!x.test&&!x.opt&&(d0[pthK(x.id)]||0)<6);if(c0&&c0.id[0]==='k'&&typeof pfFreeze==='function')pfFreeze(c0.id)}
   const pl=pathPlan(),pd=S.pth||{},all=!!S.pthAll,out=[];
   pl.units.forEach(u=>u.steps.forEach(x=>{const sx=x.sit?immP(lg()).find(z=>z.id===x.sit):null;let ep=null;if(sx)try{ep=p2EpOf(sx.id)}catch(e){ep=null}
-    const it={id:x.id,ic:ep?"📖":x.ic,lab:sx?scT(sx).t:x.lab,sub:ep?tr("Épisode {0}/{1} · {2} (facultatif)",ep.i+1,ep.n,tr(ep.a.t)):(x.sit||x.id[0]==="k"&&x.sub)?tr(x.sub):x.sub,u:u.n,go:x.test?"lvTest()":`pstart('${x.id}')`,test:!!x.test,opt:!!x.opt};it.best=x.test?0:pd[pthK(it.id)]||0;it.done=!x.test&&it.best>=6;const la=(S.pa||{})[pthK(it.id)];it.last=x.test||la==null?null:la;out.push(it)}));
+    const it={id:x.id,ic:ep?"📖":x.ic,lab:sx?scT(sx).t:x.lab,sub:ep?tr("Épisode {0}/{1} · {2} (facultatif)",ep.i+1,ep.n,tr(ep.a.t)):p2FinOk(x)?"🏆 "+tr("Avec une tâche finale : mission ou « Parle de toi »").replace(/ ([:;!?»])/g,"\u00a0$1").replace(/« /g,"«\u00a0"):(x.sit||x.id[0]==="k"&&x.sub)?tr(x.sub):x.sub,u:u.n,go:x.test?"lvTest()":`pstart('${x.id}')`,test:!!x.test,opt:!!x.opt};it.best=x.test?0:pd[pthK(it.id)]||0;it.done=!x.test&&it.best>=6;const la=(S.pa||{})[pthK(it.id)];it.last=x.test||la==null?null:la;out.push(it)}));
   let open=true;out.forEach(x=>{x.lock=!x.done&&!open&&!all;if(!x.done&&!x.opt)open=false});
   return out;
 }
@@ -9553,7 +9553,8 @@ function immP(l){
 }
 function setMode(m){S.mode=m;save();home()}
 function seg(){const m=S.mode==="cv"?"cv":"im";return `<div class="seg" role="tablist"><button role="tab" aria-selected="${m==="im"}" class="${m==="im"?"on":""}" onclick="setMode('im')">🎭 ${tr("Scènes")}</button><button role="tab" aria-selected="${m==="cv"}" class="${m==="cv"?"on":""}" onclick="setMode('cv')">💬 Discussion libre</button></div>`}
-function immList(){let p="";try{p=p2Card()}catch(e){}return p+sitCard()+cvCard()}
+/* 13/12 : Histoire, Mission et « Parle de toi » vivent dans le chemin (épisodes 📖, tâche finale des bilans) ; Discuter garde situations et discussion IA */
+function immList(){return sitCard()+cvCard()}
 /* ===== Conversation libre avec la mascotte ===== */
 const CVS=[
  {id:"cafe",e:"☕",t:"Au café",p:"You are a friendly waiter/waitress in a busy café in Valencia. The learner is a customer."},
@@ -10274,7 +10275,8 @@ function p2Cv(lm,c){try{if(!lm||lm.p2||lm.hint||c.guided)return;lm.p2=1;const a=
      Jugement local (p2An, p2Judge) : jamais l'IA. Preuves du carnet comme en phase 2 (p2Est, p2Use : réemploi spontané seulement).
    - Histoires : les mises en situation que le parcours place sont les épisodes de l'histoire du niveau (p2Eps), avec le rappel libre
      de l'épisode précédent avant l'épisode (sitGo) ; facultatives comme avant, pour ne bloquer personne.
-   - L'onglet Discuter garde toutes les activités ouvertes en pratique libre ; une situation jouée là compte aussi pour le parcours. */
+   - 13/12 : la carte « Utiliser ce que tu sais » quitte Discuter (Max) ; le chemin montre les épisodes (📖) et annonce la tâche finale sur le bilan (p2FinOk).
+     Une situation jouée depuis la liste de Discuter compte aussi pour le parcours. */
 const P2PCFG={day:2,at:9,pause:2,gap:8};
 /* étapes du parcours jouées depuis la dernière activité ouverte (tâche finale ou épisode) : un apprenant qui reprend souvent ses
    étapes n'atteint pas vite le bilan d'unité ; après 8 étapes sans activité ouverte, la révision de mi-unité (r) ou cumulative (BR)
@@ -10301,6 +10303,10 @@ function p2Slot(id,st){try{if(!st)return null;const bil=(st.id[0]==="m"&&st.ui!=
   const T=p2PickU(st);if(!T)return null;const U=p2UFld(st),F=p2Fields(),rel=g=>(U[g]?2:0)+(F.fr[g]?1:0);
   const g=p2Goals(Object.assign({},T,{g:T.g.map((x,i)=>[x,i]).sort((a,b)=>rel(b[0])-rel(a[0])||a[1]-b[1]).map(x=>x[0])}));
   return{k:T.k,T,g,min:Math.max(3,Math.round((P2CFG.min[lv()]||6)*p2Ease()*(T.k==="mi"?1.2:1)))}}catch(e){return null}}
+/* le chemin annonce la tâche finale sur le bilan qui l'accueillera (mêmes conditions que p2Slot, sans rien modifier) */
+function p2FinOk(x){try{if(!((x.id[0]==="m"&&x.ui!=null)||x.id==="BM"))return false;if(((S.pth||{})[pthK(x.id)]||0)>=6||p2Ready()<P2CFG.uMin)return false;
+  const r=(S.rat||{})[lg()];if(r&&r.lvl===lv())return false;const ps=((S.p2||{})[lg()])||{},d=dayN(),ih=(ps.h||[]).filter(h=>h.pth);if(ih.filter(h=>h.d===d).length>=P2PCFG.day)return false;
+  const lp=ih.slice(-P2PCFG.pause);if(lp.length===P2PCFG.pause&&lp.every(h=>h.s===0)&&ps.pz!==lp[lp.length-1].d+":"+lp[lp.length-1].id)return false;return true}catch(e){return false}}
 function p2LQ(){const p=R.p2;if(!p)return null;return{ty:"p2W",p2:1,k:p.k,T:p.T,g:p.g,min:p.min,txt:"",att:0,shown:new Set(),idea:null,res:null,oral:false,key:null,sol:""}}
 NXD.p2W=NXD.p2O=q=>{const a=q.res&&q.res.a,J=q.res&&q.res.j;
   const gl0=q.g.map(g=>{const o=a?a.gs.find(x=>x.g===g):null;return `<li class="${o?o.ok?"ok":"ko":""}">${o?o.ok?"✓":"○":"•"} ${esc(tr(P2G[g]))}</li>`}).join("");

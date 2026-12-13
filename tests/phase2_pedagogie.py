@@ -174,12 +174,12 @@ with sync_playwright() as p:
     for ui in ["fr","en","de"]:
         ev(f"()=>setUI('{ui}')");pg.wait_for_timeout(700)
         for l in ["es","va","ca","gl","eu"]:
-            o=ev("""(l)=>{LANG_(l,3);FRESH_();for(let i=0;i<8;i++)S.sr['k'+i]=ENT_(3);S.mode='im';home();const c=document.querySelector('.p2c');
+            o=ev("""(l)=>{LANG_(l,3);FRESH_();for(let i=0;i<8;i++)S.sr['k'+i]=ENT_(3);S.mode='im';home();const c=!document.querySelector('.p2c');
               p2Go('mi');const m=document.querySelector('.p2');const mt=m?m.innerText:'';p2Go('pp');const pt=(document.querySelector('.p2')||{}).innerText||'';P2=null;
               return {c:!!c,m:mt.length>40,p:pt.length>40,txt:mt+' '+pt}}""",l)
             fr_left=ui!="fr" and any(w in o["txt"] for w in ["Objectifs (à toi","Réponds en","Environ ","Vérifier"])
             if not(o["c"] and o["m"] and o["p"]) or fr_left:bad.append((ui,l,o["txt"][:160]))
-    ck("Discuter → « Utiliser ce que tu sais », mission et « Parle de toi » affichés dans les 5 langues, interface fr/en/de traduite",not bad,bad)
+    ck("Discuter allégé (plus de carte « Utiliser ce que tu sais »), mission et « Parle de toi » affichés dans les 5 langues, interface fr/en/de traduite",not bad,bad)
     ev("()=>setUI('fr')");pg.wait_for_timeout(500)
     pg.set_viewport_size({"width":360,"height":640})
     r=ev("""()=>{LANG_('es',2);FRESH_();for(let i=0;i<8;i++)S.sr['k'+i]=ENT_(3);p2Go('mi');const a=document.documentElement.scrollWidth<=window.innerWidth;
@@ -194,11 +194,11 @@ with sync_playwright() as p:
     pg.goto(BASE+"index.html");pg.wait_for_timeout(1500)
     ev("(P)=>{localStorage.clear();localStorage.setItem('cast_user','moi2');localStorage.setItem('acct:moi2',JSON.stringify({h:'z'}));localStorage.setItem('cast:moi2',P)}",PRO)
     pg.reload();pg.wait_for_timeout(2500);ev(H)
-    r=ev("""()=>{const old={p2:S.p2,hola:JSON.stringify(S.sr.hola)};S.mode='im';home();const card=!!document.querySelector('.p2c');const cut=mkCUT('hola');
+    r=ev("""()=>{const old={p2:S.p2,hola:JSON.stringify(S.sr.hola)};S.mode='im';home();const card=!document.querySelector('.p2c')&&!!document.querySelector('.cvc')&&pathItems().length>0;const cut=mkCUT('hola');
       for(const k of ['la playa','el amigo','v:comer','pero','porque','v:tener'])S.sr[k]=ENT_(4);
       const a=p2An('Ayer comí en la playa con el amigo de mi hermana, pero no tenía hambre.',{g:[],min:7});p2Use(a.keys,{pr:'',fr:'',shown:new Set(),ctx:'p:pp_hier'});
       p2St().h=[{id:'pp_hier',k:'pp',d:dayN(),s:1,n:12,need:7}];p2St().ep={h2:{i:2,d:dayN()}};save();return {old,card,cut}}""")
-    ck("ancien profil (sans données de phase 2) : chargé tel quel, carte affichée, état C inchangé",r["old"]["p2"] is None and r["old"]["hola"]=='{"b":3,"d":1}' and r["card"] and r["cut"]=="C",r)
+    ck("ancien profil (sans données de phase 2) : chargé tel quel, Discuter et chemin affichés, état C inchangé",r["old"]["p2"] is None and r["old"]["hola"]=='{"b":3,"d":1}' and r["card"] and r["cut"]=="C",r)
     pg.wait_for_timeout(800);pg.reload();pg.wait_for_timeout(2500)
     r=ev("()=>({h:(S.p2.es||{}).h,ep:(S.p2.es||{}).ep,tq:(S.sr['la playa']||{}).tq,p:(S.sr['la playa']||{}).p,hola:S.sr.hola})")
     ck("sauvegarde et rechargement : historique, histoire et preuves « à confirmer » conservés ; paliers intacts",r["h"] and r["h"][0]["id"]=="pp_hier" and r["ep"]["h2"]["i"]==2 and r["tq"] and r["tq"][0]["c"]=="p:pp_hier" and r["p"]==4,r)
