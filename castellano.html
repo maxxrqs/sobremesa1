@@ -11938,9 +11938,7 @@ html body #app .q.smRvQ{position:relative}
 .smRvN.bump{animation:smBump .35s cubic-bezier(.34,1.56,.64,1)}
 @keyframes smBump{50%{transform:scale(1.5)}}
 .smRvN .ic,.smRvN svg{width:12px;height:12px}
-/* E1 : pile de cartes (les exercices restants apparaissent derrière la carte) */
-html body #app .q.smDk1{box-shadow:var(--hs),0 10px 0 -6px var(--card),0 10px 0 -3.5px var(--sk,#1B2A4A)!important}
-html body #app .q.smDk2{box-shadow:var(--hs),0 10px 0 -6px var(--card),0 10px 0 -3.5px var(--sk,#1B2A4A),0 18px 0 -12px var(--card),0 18px 0 -9.5px var(--sk,#1B2A4A)!important}
+/* E1 : plus de pile de cartes (13/12, Max) : la carte d'exercice est un seul rectangle avec une seule ombre */
 html body #app .q.qin.smIn{animation:smQIn .34s cubic-bezier(.22,1,.36,1) .12s both!important}
 @keyframes smQIn{from{opacity:0;transform:translate3d(34px,0,0)}to{opacity:1;transform:none}}
 .smCl{position:fixed!important;margin:0!important;z-index:9970;pointer-events:none;box-sizing:border-box;will-change:transform,opacity;contain:layout paint}
@@ -12032,7 +12030,7 @@ function rvBadge(n,bump){const w=document.querySelector("#app .smBarW");if(!w||!
   b.textContent="🔁 "+n;b.setAttribute("aria-label",tr("{0} à revoir",n));if(bump&&!RM()){b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}return b}
 W("draw",d0=>function(){const r=d0.apply(this,arguments);try{
   /* 05/12 (Max) : plus de rangée de touches accentuées sous le champ de saisie, le clavier du téléphone suffit */
-  if(on()){const e=document.querySelector("#app .q");if(e&&!e.classList.contains("end")){const left=10-R.n-1;e.classList.toggle("smDk2",left>=2);e.classList.toggle("smDk1",left===1);if(SMQ){e.classList.add("smIn")}
+  if(on()){const e=document.querySelector("#app .q");if(e&&!e.classList.contains("end")){if(SMQ){e.classList.add("smIn")}
     if(R.q&&R.q._smRv&&R.done)stamp(e)}
     SMQ=0;rvBadge(R.smRvS||0,false)}
 }catch(x){}return r});

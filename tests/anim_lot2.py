@@ -64,11 +64,11 @@ def run(rm):
         await W_(740);const b=document.querySelector('#app .smRvN');return {dk0,st,rv,cl,qs,inn,cl2:document.querySelectorAll('.smCl').length,badge:b?(b.querySelector('.ic,svg')?'🔁':'')+b.textContent.replace(/[^0-9]/g,''):'',n:R.n,st2:document.querySelectorAll('#app .q .smRv').length,ids:document.querySelectorAll('#ti,#fb').length}}""")
     ck("C3"+T+" : erreur = aucun tampon sur la carte (lot 3, 05/12 : le compteur 🔁 suffit), notion comptée une fois",isinstance(r,dict) and r["st"]==0 and r["rv"]==1 and r["st2"]==0,r)
     ck("C3/E1"+T+" : en passant à la suite"+(" (sans copie animée)" if rm else ", la carte s'envole vers le compteur 🔁 1 au bout de la barre, la nouvelle carte avance, la copie est retirée"),isinstance(r,dict) and r["n"]==1 and r["qs"]==1 and r["cl2"]==0 and r["ids"]<=2 and (r["cl"]==0 if rm else (r["cl"]==1 and r["inn"] and r["badge"]=="🔁1")),r)
-    ck("E1"+T+" : deux cartes en attente derrière la première question",isinstance(r,dict) and r["dk0"]==[True,False],r)
+    ck("E1"+T+" : une seule carte, sans pile derrière (13/12, Max)",isinstance(r,dict) and r["dk0"]==[False,False],r)
     r=ev("""async()=>{LES_();QCM_();R.n=8;draw();const a=document.querySelector('#app .q').className;R.n=9;draw();const b=document.querySelector('#app .q').className;R.n=0;draw();
         const q=R.q;ans(q.o.indexOf(q.g));adv();await W_(40);const cl=document.querySelectorAll('.smCl').length;await W_(700);
         return {a1:/smDk1/.test(a)&&!/smDk2/.test(a),b0:!/smDk/.test(b),cl,cl2:document.querySelectorAll('.smCl').length,badge:document.querySelectorAll('.smRvN').length,st:document.querySelectorAll('.smRv').length}}""")
-    ck("E1"+T+" : une carte derrière à l'avant-dernière question, aucune à la dernière ; bonne réponse = la carte part sur le côté, sans tampon ni compteur",isinstance(r,dict) and r["a1"] and r["b0"] and r["cl2"]==0 and r["badge"]==0 and r["st"]==0 and (r["cl"]==0 if rm else r["cl"]==1),r)
+    ck("E1"+T+" : aucune pile de cartes (avant-dernière et dernière question) ; bonne réponse = la carte part sur le côté, sans tampon ni compteur",isinstance(r,dict) and (not r["a1"]) and r["b0"] and r["cl2"]==0 and r["badge"]==0 and r["st"]==0 and (r["cl"]==0 if rm else r["cl"]==1),r)
     # ---------- enchaînement rapide ----------
     r=ev("""async()=>{LES_();let dbl=0;for(let k=0;k<9;k++){QCM_();await W_(5);const n=R.n,q=R.q;ans(Math.random()<.5?q.o.indexOf(q.g):q.o.findIndex(x=>x!==q.g));adv();adv();await W_(140);if(R.n!==n+1)dbl++}
         await W_(1600);return {dbl,n:R.n,cl:document.querySelectorAll('.smCl,.smPr,.smTick,.smFly').length,q:document.querySelectorAll('.q').length,badge:(document.querySelector('.smRvN')||{textContent:''}).textContent.replace(/[^0-9]/g,''),rv:R.smRv||0,rvs:R.smRvS||0}}""")
