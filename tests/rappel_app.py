@@ -43,6 +43,12 @@ with sync_playwright() as p:
     n=ev(SWRUN,sw);ck("sw.js : le jour même, message tiré de « auj »",n and n["o"]["body"] in r["auj"],n)
     ev("""async()=>{const c=await caches.open('sobprefs'),P=await (await c.match('rp.json')).json();P.day='2000-01-01';await c.put('rp.json',new Response(JSON.stringify(P)))}""")
     n=ev(SWRUN,sw);ck("sw.js : un autre jour, message tiré de « lend »",n and n["o"]["body"] in r["lend"],n)
+    ck("pas de grande icône à droite, petite icône = silhouette dédiée",n and "icon" not in n["o"] and n["o"].get("badge")=="badge-96.png",n)
+    r2=ev("""async()=>{S.rp={h:20};window.rpPost=async()=>({ok:true});await rpTest();const t=await (await (await caches.open('sobprefs')).match('rt.json')).json();return t}""")
+    n=ev(SWRUN,sw);ck("essai : message d'essai clair (heure, compagnon), puis retiré",n and n["o"]["body"]==r2["msg"] and "20 h" in r2["msg"] and ev("async()=>!(await (await caches.open('sobprefs')).match('rt.json'))"),[n,r2])
+    n=ev(SWRUN,sw);ck("après l'essai : de nouveau un message de rappel",n and n["o"]["body"]!=r2["msg"],n)
+    P0=ev("""async()=>{S.dx={d:dayK(),x:150};await rpPrefs();return await (await (await caches.open('sobprefs')).match('rp.json')).json()}""")
+    ck("objectif déjà atteint : jamais « Encore 0 XP »",not any("0 XP" in m for m in P0["auj"]) and any("atteint" in m for m in P0["auj"]),P0["auj"])
     ev("async()=>{await (await caches.open('sobprefs')).delete('rp.json')}")
     n=ev(SWRUN,sw);ck("sw.js : sans préférences, message de secours",n and "leçon" in n["o"]["body"],n)
     # ---------- interface traduite ----------
