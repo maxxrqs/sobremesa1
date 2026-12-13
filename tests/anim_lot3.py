@@ -12,7 +12,7 @@ window.LES_=(lang)=>{S.lang=lang||'es';S.lvl=1;S.ob=0;PLC=null;build();XDIRTY=1;
 window.W_=ms=>new Promise(r=>setTimeout(r,ms||30));
 /* fin de leçon simulée : ok bonnes réponses, première leçon du jour ou non, objectif du jour à x XP avant */
 window.END_=(ok,first,dx)=>{const id=LES_();R.ok=ok;R.xp=ok*3;R.n=10;R.rec=[];R.miss=[];S.pth={};S.pa={};
-  const y=new Date(Date.now()-864e5).toDateString();S.last=first?y:new Date().toDateString();S.streak=4;S.goal=100;S.dx={d:dayK(),x:dx};
+  const y=new Date(Date.now()-864e5).toDateString();S.last=first?y:new Date().toDateString();S.streak=4;S.gv=2;S.goal=100;S.dx={d:dayK(),x:dx};
   const st={co:S.co||0,xp:S.xp||0,pth:JSON.stringify(S.pth)};end();return {id,st}};
 0;
 """

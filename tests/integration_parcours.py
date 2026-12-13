@@ -59,7 +59,10 @@ def ana(r):
     steps=[e for e in E if e["t"]=="step" and not e["cons"]];o["steps"]=len(E)
     tasks=[e for e in steps if e["task"]];eps=[e for e in E if e["t"]=="ep"]
     o["tasks"]=len(tasks);o["eps"]=len(eps);o["rc_ep"]=sum(e["rc"] for e in eps)
-    op=[i for i,e in enumerate(E) if e.get("task") or e["t"]=="ep"]
+    # 13/12 : l'écart se compte en étapes du parcours ; une séance facultative de consolidation ou de mise en pratique (mots pas encore
+    # utilisés dans une phrase), proposée avant une étape de nouveautés, n'est pas une étape du parcours et n'allonge pas l'écart
+    EP=[e for e in E if not (e["t"]=="step" and e["cons"])]
+    op=[i for i,e in enumerate(EP) if e.get("task") or e["t"]=="ep"]
     o["first"]=op[0] if op else None
     gaps=[b-a for a,b in zip(op,op[1:])];o["gmax"]=max(gaps) if gaps else None;o["gmin"]=min(gaps) if gaps else None
     o["perday"]=max(Counter(e["d"] for e in tasks).values()) if tasks else 0

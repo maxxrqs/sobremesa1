@@ -1905,11 +1905,20 @@ function mkMig(e,key){if(e.p!==undefined)return e;const sc=(S.sc||{})[key]||0,mi
 /* lecture sans écriture : une notion jamais rencontrée ou issue de l'ancienne progression est estimée à la volée */
 function mkGet(key){const e=(S.sr||{})[key];if(e)return mkMig(e,key);const sc=(S.sc||{})[key]||0;return sc?mkMig({b:0,d:0},key):null}
 /* enregistre une réponse : s entre 0 et 1, q = question (son type donne l'autonomie exigée) */
+/* 13/12 : notions travaillées lors de la dernière séance (S.lsn : jour « à 4 h du matin près », heure, clés) ; au retour après une nuit
+   (autre jour passé 4 h, ou au moins 8 h d'écart), l'accueil propose d'abord de les réviser (facultatif). */
+const LSCFG={gap:8*36e5,cut:4*36e5,min:3,max:40};
+const dk4=()=>new Date(Date.now()-LSCFG.cut).toDateString();
+function lsnAdd(key){if(!key)return;const d=dk4(),l=lg();if(!S.lsn||S.lsn.d!==d||S.lsn.l!==l||Date.now()-(S.lsn.t||0)>=LSCFG.gap)S.lsn={d,l,t:0,k:[]};const k=S.lsn.k.filter(x=>x!==key);k.push(key);S.lsn.k=k.slice(-LSCFG.max);S.lsn.t=Date.now()}
+function lsnDue(){const z=S.lsn;if(!z||z.off||z.l!==lg()||(z.k||[]).length<LSCFG.min)return false;return z.d!==dk4()||Date.now()-(z.t||0)>=LSCFG.gap}
+function lsnGo(){const k=((S.lsn||{}).k||[]).slice();if(S.lsn)S.lsn.off=1;save();start("Révision",null,null,{lr:k})}
+function lsnLater(){if(S.lsn)S.lsn.off=1;save();home()}
 function mkRec(key,q,s){
+  try{if(R&&R.mode==="lesson")lsnAdd(key)}catch(e){}
   S.sr=S.sr||{};const t=dayN(),nw=!S.sr[key],dif=mkDif(key),a=MKA[q&&q.ty]||2;
   const e=nw?{b:0,d:0,p:0,m:1,c:[0,0,0,0],n:0,k:0}:mkMig(Object.assign({},S.sr[key]),key);
   e.c=(e.c||[0,0,0,0]).slice();if(dif===3)e.j=(e.j||[0,0,0,0]).slice();
-  const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0;e.n=(e.n||0)+1;
+  const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0;if(ok&&q&&typeof APCFG!=="undefined"&&APCFG.ty.includes(q.ty))e.ph=(e.ph||0)+1;e.n=(e.n||0)+1;
   if(ok||half){/* une réponse réussie prouve aussi les compétences plus simples ; « presque » compte un cran en dessous */
     const A=Math.min(4,ok?a:a-1);
     for(let P=1;P<=A;P++){const need=MKN[dif][P];if((e.c[P-1]||0)>=need)continue;
@@ -2004,6 +2013,15 @@ function adLoad(){const t=dayN(),sr=S.sr||{},ix=mkIdx(),fl=[];let rec=0;
   fl.sort((a,b)=>(sr[a.key].p-sr[b.key].p)||mkPri(a,b));
   return{rec,frag:fl.length,fl,due:due.length,od}}
 /* trop de notions récentes fragiles : seuil en nombre (≥ 8), ou en part (≥ 5 et au moins la moitié des notions récentes) */
+/* nouveautés ancrées en phrase (13/12) : une notion découverte (mot) est « en attente » tant que l'apprenant ne l'a pas produite
+   avec succès dans une phrase (ctxP, phrase à construire, exercices intégrés écrits, réponse libre, tâche ouverte) ; date de découverte S.dsd.
+   Au-delà de APCFG.max notions en attente, une étape de nouveautés propose d'abord une mise en pratique (même écran que la consolidation,
+   « Continuer quand même » reste possible). Dans chaque étape de mots nouveaux : questions APCFG.c = un mot nouveau de l'étape reconnu dans une phrase (choix),
+   questions APCFG.p = un autre mot nouveau à écrire dans une phrase (chaque fois un mot différent, pas encore produit en phrase). A1 : 3 nouveautés par étape au lieu de 4. */
+const APCFG={c:[4],p:[6,9],max:8,rec:14,a1:3,ty:["ctxP","build","itrE","itfE","irpE","irp","replyQ","speakC","speakQ"]};
+function apPend(){const t=dayN(),d=S.dsd||{},sr=S.sr||{},ix=mkIdx(),o=[],pf=lg()+"|";
+  for(const k in d){if(!k.startsWith(pf)||t-d[k]>APCFG.rec)continue;const w=k.slice(pf.length),e=sr[w];if(!ix.W.has(w)||e&&(e.ph||e.tq))continue;o.push(ix.W.get(w))}
+  return o}
 const adNeed=ld=>ld.frag>=ADCFG.fragN||(ld.frag>=ADCFG.fragMin&&ld.frag/Math.max(1,ld.rec)>=ADCFG.fragPart);
 /* nombre de questions de révision d'une étape du parcours (fixé au début de l'étape) */
 function adSlots(ld,nw,boost){let k=ld.due<=0?0:ld.due+ld.od<ADCFG.due3?2:ld.due+ld.od<ADCFG.due4?3:4;
@@ -2061,11 +2079,14 @@ function adFix(st){if(!R||!st||st.nw||st.tn)return;
   if(R.kn&&R.kn.xk&&!st.ru)R.kn.xk=new Set([...R.kn.xk].filter(e=>adIn("e:"+e)))}
 /* consolidation proposée avant une étape de nouveautés : au plus une fois par étape */
 function adCons(id,st){try{if(!st||!st.nw||((S.pth||{})[pthK(id)]||0)>=6)return false;S.cns=S.cns||{};const ck=adKey();if(S.cns[ck]&&S.cns[ck].k===pthK(id))return false;
-  const ld=adLoad();if(!adNeed(ld))return false;S.cns[ck]={k:pthK(id),d:dayN(),s:0};save();consOffer(id,ld);return true}catch(e){return false}}
-function consOffer(id,ld){stopSp();SCR="home";INL=1;
-  $.innerHTML=head()+`<div class="q dsc cns"><p class="skl">🧩 ${tr("Consolidation")}</p><h2>${tr("On consolide d'abord")}</h2><p class="sub">${tr("{0} notions récentes sont encore fragiles. Une courte révision avant d'en découvrir de nouvelles t'aidera à les retenir.",ld.frag)}</p><button class="btn" onclick="consStart('${id}')">${tr("Consolider (recommandé)")}</button><br><button class="btn ghost" onclick="consSkip('${id}')">${tr("Continuer quand même")}</button></div>`;try{auSync()}catch(e){}}
+  const ld=adLoad();let ap=[];try{ap=apPend()}catch(e){}const fr=adNeed(ld);if(!fr&&ap.length<APCFG.max)return false;S.cns[ck]={k:pthK(id),d:dayN(),s:0};if(!fr)S.cns[ck].ap=1;save();consOffer(id,ld,fr?null:ap);return true}catch(e){return false}}
+function consOffer(id,ld,ap){stopSp();SCR="home";INL=1;
+  $.innerHTML=head()+(ap?`<div class="q dsc cns"><p class="skl">✍️ ${tr("Mise en pratique")}</p><h2>${tr("On pratique d'abord")}</h2><p class="sub">${tr("{0} mots découverts récemment n'ont pas encore été utilisés dans une phrase. Une courte mise en pratique avant d'en découvrir de nouveaux t'aidera à les maîtriser.",ap.length)}</p><button class="btn" onclick="consStart('${id}')">${tr("Mettre en pratique (recommandé)")}</button>`:`<div class="q dsc cns"><p class="skl">🧩 ${tr("Consolidation")}</p><h2>${tr("On consolide d'abord")}</h2><p class="sub">${tr("{0} notions récentes sont encore fragiles. Une courte révision avant d'en découvrir de nouvelles t'aidera à les retenir.",ld.frag)}</p><button class="btn" onclick="consStart('${id}')">${tr("Consolider (recommandé)")}</button>`)+`<br><button class="btn ghost" onclick="consSkip('${id}')">${tr("Continuer quand même")}</button></div>`;try{auSync()}catch(e){}}
 function consSkip(id){const c=(S.cns||{})[adKey()];if(c)c.s=1;save();pstart(id)}
-function consStart(id){const st=pathPlan().map[id],ld=adLoad();
+function consStart(id){const st=pathPlan().map[id],ld=adLoad(),cn=(S.cns||{})[adKey()];
+  if(cn&&cn.ap){let ap=[];try{ap=apPend()}catch(e){}if(ap.length){LK2=1;FXS=0;xens();SCR="home";INL=1;const pool=ALL.filter(w=>(w[2]||1)<=lv()&&adIn(w[0])&&!ap.includes(w));
+    const ws=ap.slice(0,8).concat(pool.slice(0,Math.max(0,4-ap.length))),dp=(st&&st.dp)||ALL.filter(w=>(w[2]||1)<=lv());
+    R={mode:"lesson",t:"Consolidation",n:0,ok:0,xp:0,cat:null,pid:null,back:id,cons:[],app:1,kn:(st&&st.kn)||null,pt:["ctxC","ctxP","ctxP","fr2es","type"],ws,dp,miss:[]};next();return}}
   LK2=1;FXS=0;xens();SCR="home";INL=1;const fw=ld.fl.filter(c=>c.t==="w").map(c=>c.w),dp=(st&&st.dp)||ALL.filter(w=>(w[2]||1)<=lv());
   const ws=fw.length>=4?fw.slice(0,8):fw.concat(ALL.filter(w=>(w[2]||1)<=lv()&&!fw.includes(w)&&adIn(w[0])).sort((a,b)=>(S.sc[a[0]]||0)-(S.sc[b[0]]||0))).slice(0,8);
   R={mode:"lesson",t:"Consolidation",n:0,ok:0,xp:0,cat:null,pid:null,back:id,cons:ld.fl.map(c=>c.key),kn:(st&&st.kn)||null,pt:["es2fr","fr2es","listen","tf","type"],ws,dp,miss:[]};next()}
@@ -2390,12 +2411,15 @@ const lrw=l=>{const p=[],r=RL[l]||{};if(TIT[l])p.push(tr("titre {0}",TIT[l]));if
 const srw=m=>{const r=RS[m];return tr("badge {0}",r.b)+", +"+r.xp+" XP"+(r.av?", "+tr("avatar {0}",r.av):"")};
 function curStreak(){const t=new Date().toDateString(),y=new Date(Date.now()-864e5).toDateString();return S.last===t||S.last===y?(S.streak||0):0}
 function xpInfo(){const x=S.xp||0,L=myLv(),f=xlfMig()[S.lang||"es"];let lo=XPC[L-1];const hi=L>=50?lo:XPC[L];if(x<lo)lo=Math.min(x,f?f.x:x);return{x,L,lo,hi,pc:L>=50?100:Math.max(0,Math.min(100,Math.round(100*(x-lo)/Math.max(1,hi-lo))))}}
-const dayK=()=>new Date().toDateString(),dxp=()=>S.dx&&S.dx.d===dayK()?S.dx.x:0,goal=()=>+S.goal||100;
+const dayK=()=>new Date().toDateString(),dxp=()=>S.dx&&S.dx.d===dayK()?S.dx.x:0,goal=()=>{if(S.gv!==2){if(S.goal!=null)S.goal=GOLD[+S.goal]||+S.goal;S.gv=2}return +S.goal||500};
+/* 13/12 : objectifs du jour recalés sur l'XP réel (une étape du parcours rapporte 50 à 115 XP, ≈ 80, en 2 à 3 minutes) ;
+   anciens réglages (30, 60, 100, 150 XP = une à deux étapes) convertis une fois (S.gv = 2) */
+const GOLD={30:150,60:300,100:500,150:800};
 const dk2=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function coin(n){S.co=(S.co||0)+n}
 function addXp(n){mig();xlfMig();const b=myLv();S.xp=(S.xp||0)+n;coin(Math.max(1,Math.round(n/10)));const k=dk2();S.xh=S.xh||{};S.xh[k]=(S.xh[k]||0)+n;Object.keys(S.xh).sort().slice(0,-42).forEach(z=>delete S.xh[z]);try{const q=qd();q.xp=(q.xp||0)+n;qChk()}catch(e){}const d0=dxp();S.dx={d:dayK(),x:d0+n};if(d0<goal()&&S.dx.x>=goal()){S.nt=S.nt||[];coin(10);S.nt.push(tr("Objectif du jour atteint !")+" +10 🪙")}const a=myLv();S.nt=S.nt||[];for(let l=b+1;l<=a;l++){const r=lrw(l);coin(10+l);S.nt.push(tr("Niveau {0} atteint",l)+(r?" : "+r:"")+" · +"+(10+l)+" 🪙")}}
 
-const QU=[{id:"les",f:"les",n:"Terminer 2 séries",g:2,c:5},{id:"ok",f:"ok",n:"25 bonnes réponses",g:25,c:8},{id:"perf",f:"perf",n:"Une série parfaite (10/10)",g:1,c:10},{id:"les4",f:"les",n:"Terminer 4 séries",g:4,c:12},{id:"ok50",f:"ok",n:"50 bonnes réponses",g:50,c:14},{id:"xp80",f:"xp",n:"Gagner 80 XP",g:80,c:10},{id:"imm",f:"imm",n:"Envoyer 4 messages à la mascotte",g:1,c:12},{id:"tra",f:"tra",n:"Traduire 3 textes",g:3,c:8},{id:"perf2",f:"perf",n:"Deux séries parfaites (10/10)",g:2,c:20}];
+const QU=[{id:"les",f:"les",n:"Terminer 2 séries",g:2,c:5},{id:"ok",f:"ok",n:"25 bonnes réponses",g:25,c:8},{id:"perf",f:"perf",n:"Une série parfaite (10/10)",g:1,c:10},{id:"les4",f:"les",n:"Terminer 4 séries",g:4,c:12},{id:"ok50",f:"ok",n:"50 bonnes réponses",g:50,c:14},{id:"xp80",f:"xp",n:"Gagner 300 XP",g:300,c:10},{id:"imm",f:"imm",n:"Envoyer 4 messages à la mascotte",g:1,c:12},{id:"tra",f:"tra",n:"Traduire 3 textes",g:3,c:8},{id:"perf2",f:"perf",n:"Deux séries parfaites (10/10)",g:2,c:20}];
 function qd(){if(!S.qd||!S.qd.t0||Date.now()-S.qd.t0>=864e5||Date.now()<S.qd.t0)S.qd={t0:Date.now(),les:0,ok:0,perf:0,xp:0,imm:0,tra:0,cl:{}};return S.qd}
 function qLeft(){const m=Math.max(0,Math.ceil((qd().t0+864e5-Date.now())/6e4)),h=Math.floor(m/60);return h?tr("{0} h {1} min",h,String(m%60).padStart(2,"0")):tr("{0} min",m)}
 function qChk(){const q=qd();QU.forEach(x=>{if(!q.cl[x.id]&&(q[x.f]||0)>=x.g){q.cl[x.id]=1;coin(x.c);S.nt=S.nt||[];S.nt.push(tr("Quête accomplie : {0}",tr(x.n))+" · +"+x.c+" 🪙")}})}
@@ -5674,7 +5698,7 @@ function pstart(id){
   R.p2=p2Slot(id,st);
   let pre=[];try{pre=adPre(st)||[]}catch(e){}
   let di=discItems(st);if(pre.length){const pk=new Set(pre.map(x=>x.k)),d2=pre.concat(di.filter(x=>!pk.has(x.k)));d2.pre=1;d2.intro=di.intro;di=d2}
-  if(di.length>DISC_MAX&&!st.tn){const sh=new Set(di.slice(0,DISC_MAX).map(x=>x.k)),hid=new Set(di.slice(DISC_MAX).map(x=>x.k));
+  if(di.length>discMax()&&!st.tn){const sh=new Set(di.slice(0,discMax()).map(x=>x.k)),hid=new Set(di.slice(discMax()).map(x=>x.k));
     if(R.ws){const w=R.ws.filter(w=>!hid.has(w[0]));if(w.length)R.ws=w}
     if(R.xs){const x=new Set([...R.xs].filter(e=>!hid.has("e:"+e)));if(x.size)R.xs=x}}
   if(di.length>=2||(di.length&&(st.ru||st.tn||di.pre))){discShow(di,()=>{SCR="home";INL=1;try{adFix(st)}catch(e){}next()},di.intro);return}
@@ -5722,6 +5746,12 @@ function lvHdr(pl){
   const cu=CURR[lv()];if(!cu||pl.k==="rat")return "";
   return `<details class="unit"><summary style="cursor:pointer;font-weight:700;padding:10px 0;list-style:none">🎯 ${NL[lv()]} · ${gl(CL.obj)}</summary><p class="sub" style="margin:0 0 6px">${gl(cu.g)}</p><ul style="margin:0 0 8px;padding-left:20px">${cu.c.map(x=>`<li class="sub">${gl(x)}</li>`).join("")}</ul><p class="sub" style="margin:0 0 10px">${gl(CL.how)}</p></details>`;
 }
+/* 13/12 : accueil — au retour après une nuit, révision de la dernière séance proposée avant tout (facultative) ;
+   objectif du jour atteint : conseil de s'arrêter, révision légère facultative, aucune nouveauté poussée (le parcours reste ouvert) */
+function nvToday(){const d=S.dsd||{},t=dayN(),pf=lg()+"|";return Object.keys(d).filter(k=>k.startsWith(pf)&&d[k]===t).length}
+function rtBanner(){try{const bx=(i,h,p,b)=>`<div class="q end lvg rtb" style="margin:0 0 14px;text-align:left"><b>${i} ${h}</b><p class="sub" style="margin:6px 0 10px">${p}</p>${b}</div>`;
+  if(lsnDue())return bx("👋",tr("Bon retour !"),tr("Avant de continuer, révise ce que tu as vu la dernière fois : {0} notions, environ 3 minutes.",Math.min(10,S.lsn.k.length)),`<button class="btn" onclick="lsnGo()">${tr("Réviser (recommandé)")}</button> <button class="btn ghost" onclick="lsnLater()">${tr("Plus tard")}</button>`);
+  if(dxp()>=goal())return bx("🌙",tr("Objectif du jour atteint !"),tr("La suite demain : c'est pendant la nuit que les notions du jour s'installent. Si tu veux, une révision légère suffit pour aujourd'hui."),`<button class="btn ghost" onclick="start('Révision')">${tr("Réviser un peu (facultatif)")}</button>`)}catch(e){}return ""}
 function pathHtml(){
   const it=pathItems();if(!it.length)return "";
   const cur=it.findIndex(x=>!x.done),offs=[16,112,208,112,16,112];
@@ -5736,7 +5766,7 @@ function pathHtml(){
   pl.units.forEach(u=>{u._b=ix;ix+=u.steps.length;u._d=it.slice(u._b,u._b+u.steps.length).every(x=>x.done)});
   /* chapitres : on regroupe les unités du niveau par 5 à 7 pour ne pas afficher une liste interminable */
   const CH=chaps(pl.units);
-  if(CH.length<2)return lvBanner()+head+hstrip()+`<h3>${tr("Ton parcours")} · ${dn}/${it.length}</h3>${pl.units.map(u=>uh(u,u.n)).join("")}`+lvHdr(pl);
+  if(CH.length<2)return rtBanner()+lvBanner()+head+hstrip()+`<h3>${tr("Ton parcours")} · ${dn}/${it.length}</h3>${pl.units.map(u=>uh(u,u.n)).join("")}`+lvHdr(pl);
   let cc=CH.findIndex(c=>c.some(u=>u.n===cu));if(cc<0)cc=CH.length-1;
   const prv=c=>c.filter(u=>!u.cons).slice(0,3).map(u=>u.title).join(" · ")+(c.length>3?" …":"");
   const ck=lg()+":"+lv()+":"+cc;S.chs=S.chs||{};
@@ -5746,7 +5776,7 @@ function pathHtml(){
   const past=CH.slice(0,cc).map((c,i)=>`<details class="chap"><summary><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${tr("Chapitre {0}",i+1)} · ${chName(i,CH.length)}</b><small>${prv(c)}</small></summary>${c.map((u,k)=>uh(u,k+1)).join("")}</details>`).join("");
   const now=`<div class="chh"><b>${tr("Chapitre {0}",cc+1)} · ${chName(cc,CH.length)}</b><span>${tr("{0}/{1} unités",cd,cur3.length)}</span><i class="bar"><i style="width:${Math.round(cd/cur3.length*100)}%"></i></i></div>`+cur3.map((u,k)=>uh(u,k+1)).join("");
   const next=CH.slice(cc+1).map((c,i)=>`<div class="chlock" aria-disabled="true"><span aria-hidden="true">🔒</span><b>${tr("Chapitre {0}",cc+i+2)} · ${chName(cc+i+1,CH.length)}</b><small>${prv(c)}</small></div>`).join("");
-  return lvBanner()+okc+head.replace(/<span class="stbadge">[^<]*<\/span>/,`<span class="stbadge">${tr("Chapitre {0}",cc+1)} · ${tr("Unité {0}/{1}",Math.max(1,cur3.findIndex(u=>u.n===cu)+1),cur3.length)}</span>`)+hstrip()+past+now+next+lvHdr(pl);
+  return rtBanner()+lvBanner()+okc+head.replace(/<span class="stbadge">[^<]*<\/span>/,`<span class="stbadge">${tr("Chapitre {0}",cc+1)} · ${tr("Unité {0}/{1}",Math.max(1,cur3.findIndex(u=>u.n===cu)+1),cur3.length)}</span>`)+hstrip()+past+now+next+lvHdr(pl);
 }
 /* nom d'une unité : le thème pour la première, puis ses vrais sous-thèmes (vocabulaire d'abord, grammaire en dernier) au lieu de « thème · 2 » */
 function uName(t,c,part,base){if(!part)return base;const pr=x=>x.t==="Exceptions"||x.t==="Conjugaison"||x.tn?2:x.t==="Expressions"?1:0,L=[],seen=new Set();
@@ -6415,14 +6445,14 @@ function discItems(st){
   return out
 }
 /* découverte : 4 nouveautés maximum par étape (les tableaux de conjugaison d'un temps restent entiers) ; le reste sera découvert dans une prochaine étape */
-const DISC_MAX=4;
+const DISC_MAX=4;const discMax=()=>lv()<=1?APCFG.a1:DISC_MAX;
 function discShow(items,go,intro){
-  const tn=!!(items[0]&&/^t:/.test(items[0].k));if(!tn&&items.length>DISC_MAX)items=items.slice(0,DISC_MAX);
+  const tn=!!(items[0]&&/^t:/.test(items[0].k));if(!tn&&items.length>discMax())items=items.slice(0,discMax());
   stopSp();SCR="home";INL=1;DISC={items,go};try{axPre(items.map(x=>x.es).filter(Boolean))}catch(e){}
   const dx=e=>e?`<p class="dx" translate="no">${esc(e[0])}${e[1]?`<span translate="yes">${esc(e[1])}</span>`:""}</p>`:"";
   $.innerHTML=head()+`<div class="q dsc"><p class="skl">✨ ${items[0]&&items[0].ti?tr("{0} à comprendre",items.length):tr("{0} à découvrir",items.length)}</p><h2>${tr("Découvre avant de t'entraîner")}</h2><p class="sub">${intro||tr("Écoute chaque élément, lis son sens et son exemple. Ensuite, on s'entraîne.")}</p><div class="dl">${items.map((x,i)=>`<div class="dc" style="--i:${i}">${x.es?`<button class="spk dsp" data-a="d${i}" onclick="aud('d${i}',[DISC.items[${i}].es])" aria-label="Écouter">🔊</button>`:""}<div class="dt">${x.ti?`<b class="dw">${esc(x.ti)}</b><span class="dm">${esc(x.fr)}</span>${dx(x.ex)}${dx(x.ex2)}`:`<b class="dw" translate="no">${esc(x.es)}</b><span class="dm">${esc(x.fr)}${x.lit?` <small>(${tr("mot à mot : {0}",esc(x.lit))})</small>`:""}</span>${dx(x.ex)}`}</div></div>`).join("")}</div><button class="btn dgo" onclick="discGo()">${tr("C'est parti")}</button></div>`;auSync();
 }
-function discGo(){stopSp();const d=DISC;if(!d)return;S.ds=S.ds||{};d.items.forEach(x=>{S.ds[x.k]=1;if(!/^[tr]:/.test(x.k))S.ds[adDK(x.k)]=1});save();DISC=null;d.go()}
+function discGo(){stopSp();const d=DISC;if(!d)return;S.ds=S.ds||{};S.dsd=S.dsd||{};d.items.forEach(x=>{S.ds[x.k]=1;if(!/^[tr]:/.test(x.k)){S.ds[adDK(x.k)]=1;if(S.dsd[adDK(x.k)]==null)S.dsd[adDK(x.k)]=dayN()}});save();DISC=null;d.go()}
 /*EO-END*/
 function pickType(){
   const t=R.t,l=lv();let a=t==="CE"?["read"]:t==="CO"?(l<2?["listen","listen","listenP","dict"]:["listen","listenP","dict"]):t==="EE"?["build","type","cloze"]:t==="EO"?["speak","rep","speakF","speakC","speakQ"]:t==="Conjugaison"?["conj"]:t==="Exceptions"?["exc"]:t==="Expressions"?["exM","exE","exL"]:t==="Listes"||t==="Révision"?["es2fr","fr2es","listen","type","cloze","tf","dict","rep","speakF","pair","pic","gen","ctxC","ctxP"]:t==="Frases"?["build","listenP","type","dict","cloze","rep","speakC","err","dlg","sep"]:t==="Mélange"?["es2fr","fr2es","listen","build","type","dict","cloze","rep","speakF","pair","pic","gen","ctxC","ctxP","err","dlg","ord","tfL","sep",...(l>=2?["listenP","read","speakC"]:[]),...(l>=3?["read","build","speakQ"]:[]),"conj","exM",...(l>=2?["exc","exE"]:[])]:["es2fr","fr2es","listen","cloze","rep","speakF",...(l>=2?["type"]:[])];
@@ -6450,7 +6480,7 @@ function pickType(){
   if(PF){const z={},y={};a.forEach((x,i)=>{const k=MODL[x];if(!k||!w[i])return;const v=w[i]*pfDW(x,PF);z[k]=(z[k]||0)+w[i];y[k]=(y[k]||0)+v;w[i]=v});a.forEach((x,i)=>{const k=MODL[x];if(k&&y[k])w[i]*=z[k]/y[k]})}
   let r=Math.random()*wsum(w);for(let i=0;i<a.length;i++){r-=w[i];if(r<=0)return a[i]}return a[0];
 }
-var INL=0;function start(t,cat,pid){LK2=1;FXS=0;xens();SCR="home";INL=1;R={mode:"lesson",t,n:0,ok:0,xp:0,cat:cat||null,pid:pid||null};if(!pid&&SKP[t])R.sk=t;next()}
+var INL=0;function start(t,cat,pid,o){LK2=1;FXS=0;xens();SCR="home";INL=1;R={mode:"lesson",t,n:0,ok:0,xp:0,cat:cat||null,pid:pid||null};if(o)Object.assign(R,o);if(!pid&&SKP[t])R.sk=t;next()}
 /* Outils › S'entraîner : chaque compétence ne propose que ses propres exercices */
 const SKP={CO:["listen","listenP","dict","listenT","pic","tfL"],CE:["read","readP","es2fr","tf","cloze","dlg","ord","err","ctxC"],EE:["type","build","replyQ","ctxP"],EO:["speak","rep","speakF","speakC","speakQ"]};
 const skAllow=k=>SR?SKP[k]:[...new Set(SKP[k].flatMap(x=>EOT.includes(x)?EOFB[x]:[x]))];
@@ -6467,10 +6497,13 @@ const rvNote=(c,q)=>{R.rvd.add(q.key);q.rvw=1;(R.rvt=R.rvt||[]).push(c.t);return
 function rvQ(){
   /* séance « Réviser » : chaque question reprend la notion échue la plus prioritaire (mot, expression, grammaire, conjugaison),
      une seule fois par séance ; quand il n'y en a plus, la séance continue comme avant (révision libre des mots) */
-  if(R&&R.mode==="lesson"&&R.t==="Révision"&&!R.pid){R.rvd=R.rvd||new Set();const due=mkDue().filter(x=>!R.rvd.has(x.key)).sort(mkPri);if(!due.length)return null;
+  if(R&&R.mode==="lesson"&&R.t==="Révision"&&!R.pid){R.rvd=R.rvd||new Set();let due=mkDue().filter(x=>!R.rvd.has(x.key)).sort(mkPri);
+    /* révision du retour : notions de la dernière séance d'abord (une fois chacune), puis notions échues comme avant */
+    if(R.lr){const ix=mkIdx(),lr=R.lr.filter(k=>!R.rvd.has(k)&&(S.sr||{})[k]).map(k=>mkCand(k,ix)).filter(Boolean).sort(mkPri),lk=new Set(lr.map(c=>c.key));if(lr.length)due=lr.concat(due.filter(x=>!lk.has(x.key)))}
+    if(!due.length)return null;
     const dw=due.filter(x=>x.t==="w").map(x=>x.w);for(const c of rvMix(due).slice(0,6)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q)return rvNote(c,q)}return null}
   /* consolidation (chantier 2) : notions récentes fragiles d'abord, puis notions échues, chacune une fois ; ensuite entraînement sur les mots fragiles */
-  if(R&&R.mode==="lesson"&&R.t==="Consolidation"&&R.cons){R.rvd=R.rvd||new Set();const ix=mkIdx(),sr=S.sr||{};
+  if(R&&R.mode==="lesson"&&R.t==="Consolidation"&&R.cons&&!R.app){R.rvd=R.rvd||new Set();const ix=mkIdx(),sr=S.sr||{};
     const fr=R.cons.filter(k=>!R.rvd.has(k)&&sr[k]).map(k=>mkCand(k,ix)).filter(Boolean),du=mkDue().filter(x=>!R.rvd.has(x.key)&&!R.cons.includes(x.key)).sort(mkPri);
     const all=fr.concat(du);if(!all.length)return null;const dw=all.filter(x=>x.t==="w").map(x=>x.w);
     for(const c of rvMix(all).slice(0,6)){let q=null;try{q=mkRvQ(c,dw)}catch(e){q=null}if(q)return rvNote(c,q)}return null}
@@ -6510,7 +6543,17 @@ function mkRvQ(c,dw){
     else if(c.t==="v"){R.vs=[c.v];if(!Array.isArray(R.tn))R.tn=null;q=A>=3?(mkConjT()||mkConj()):mkConj()}
     return q&&q.key===c.key?q:null
   }finally{R.lock=0;R.rvq=0;Object.assign(R,sv)}}
-function next(){if(R.n>=10)return end();if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
+function next(){if(R.n>=10)return end();if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=apQ()}catch(e){q=null}if(!q)try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
+/* nouveautés ancrées en phrase : mot de l'étape reconnu dans une phrase (APCFG.c), puis écrit dans une phrase (APCFG.p) */
+function apQ(){if(!R||R.mode!=="lesson"||R.sk||!R.ws||!R.ws.length)return null;
+  /* séance de mise en pratique : chaque mot en attente écrit dans une phrase (une question sur trois : reconnaissance en phrase) */
+  if(R.app){R.apd=R.apd||new Set();const sr=S.sr||{},ws0=R.ws;let c=ws0.filter(w=>!R.apd.has(w[0])&&!(sr[w[0]]||{}).ph);if(!c.length)c=ws0.filter(w=>!(sr[w[0]]||{}).ph);if(!c.length)return null;
+    for(const w of c)for(const ty of R.n%3===2?["ctxC","ctxP"]:["ctxP","ctxC"]){let q=null;try{R.ws=[w];q=mkQ(ty,0)}catch(e){q=null}finally{R.ws=ws0}if(q&&q.key===w[0]){R.apd.add(w[0]);q.ap=1;return q}}return null}
+  if(!R.pid||R.back)return null;const c=APCFG.c.includes(R.n),p=APCFG.p.includes(R.n);if(!c&&!p)return null;
+  const st=(pathPlan().map||{})[R.pid];if(!st||!st.nw||st.t)return null;R.apd=R.apd||new Set();const sr=S.sr||{},ws0=R.ws;
+  const cand=ws0.filter(w=>!R.apd.has(w[0])&&!(sr[w[0]]||{}).ph).sort((a,b)=>(adIn(b[0])?0:1)-(adIn(a[0])?0:1));
+  for(const w of cand)for(const ty of p?["ctxP","ctxC"]:["ctxC"]){let q=null;try{R.ws=[w];q=mkQ(ty,0)}catch(e){q=null}finally{R.ws=ws0}if(q&&q.key===w[0]){R.apd.add(w[0]);q.ap=1;return q}}
+  return null}
 /* C4 : navigation au clavier — après le changement de question, le focus retombait sur <body> (repartir du haut de la page à chaque question) ;
    seulement si la dernière action vient du clavier (KBM), pour ne rien changer au toucher ni à la souris */
 var KBM=0;try{addEventListener("keydown",e=>{if(["Tab","Enter"," ","ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key))KBM=1},true);addEventListener("pointerdown",()=>{KBM=0},true)}catch(e){}
@@ -10676,7 +10719,7 @@ addEventListener("storage",e=>{try{if(!U||!e.key||e.newValue==null||!e.key.start
    la plus grande valeur ; données d'apprentissage d'un même mot : version locale ; autres réglages : version locale, et la version du disque
    est conservée en copie avant d'être remplacée. */
 const PPOS=/^PL\.[^.]+\.sr\.[^.]+\.[cj]$/,PLF=["sc","lvl","sk","sr","mi","xp","xh","dx"],PADD=/^(PL\.[^.]+\.(xp|xh\.[^.]+|dx\.x)|days|qd\.(?!t0$)[^.]+)$/,
-  PMAX=/^(t|streak|best|lvSnz|PL\.[^.]+\.lvl)$|^(imm|pth|pmv|bd)\.|^p2\.[^.]+\.(ed$|ep\.|sd\.)/,/* phase 2 : avancée des histoires et jours = le plus récent */PAPP=/^(PL\.[^.]+\.(sc|sr|mi|sk)|pth|pa|rat|rq|md|cns|pmv)\./;
+  PMAX=/^(t|streak|best|lvSnz|PL\.[^.]+\.lvl)$|^(imm|pth|pmv|bd)\.|^p2\.[^.]+\.(ed$|ep\.|sd\.)/,/* phase 2 : avancée des histoires et jours = le plus récent */PAPP=/^(PL\.[^.]+\.(sc|sr|mi|sk)|pth|pa|rat|rq|md|cns|pmv|dsd)\./;
 const isO=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 function deq(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
   const ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;return ka.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&deq(a[k],b[k]))}
@@ -12149,6 +12192,10 @@ W("end",e0=>function(){
     if(chips&&dx0<g&&(dx1>=g||dx1/g>=.6)){const done=dx1>=g,p=document.createElement("span");p.className="pill smGo";p.innerHTML=`${ring(7,4,"",Math.min(1,dx0/g))}<b>${done?"✓":Math.min(dx1,g)+"/"+g}</b>`;p.setAttribute("aria-label",tr("Objectif du jour")+" : "+Math.min(dx1,g)+"/"+g+" XP");p.title=tr("Objectif du jour");chips.appendChild(p);
       fillRing(p.querySelector("svg"),Math.min(1,dx0/g),Math.min(1,dx1/g),1000,RM()?0:1200);
       /* fin allégée (05/12) : ni bulle « Encore une ? » ni bouton qui pulse */if(done&&!RM())setTimeout(()=>{if(alive())anim(p,[{transform:"scale(1)"},{transform:"scale(1.25)"},{transform:"none"}],{duration:450,easing:SPR})},2250)}
+      /* 13/12 : objectif atteint → conseil de s'arrêter pour aujourd'hui (les boutons pour continuer restent) */
+      if(dx0<g&&dxp()>=g&&!box.querySelector(".rtg")){const n=nvToday(),c=document.createElement("div");c.className="rtg";c.style.cssText="text-align:left;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--card2,rgba(127,127,127,.08))";
+        c.innerHTML=`<b>🌙 ${tr("Objectif du jour atteint !")}</b><p class="sub" style="margin:6px 0 10px">${n?tr("Tu as découvert {0} nouveautés aujourd'hui.",n)+" ":""}${tr("Conseil : arrête-toi là pour aujourd'hui. Pendant la nuit, ton cerveau consolide ce que tu viens d'apprendre ; demain, une courte révision le fixera mieux que de nouvelles notions ce soir.")}</p><button class="btn" onclick="home()">${tr("Terminer pour aujourd'hui")}</button>`;
+        const bt=box.querySelector(".btn");if(bt)bt.parentNode.insertBefore(c,bt);else box.appendChild(c)}
   }catch(x){}return r});
 
 /* ---------- retour au parcours : D2 étape validée, E3 nouveau chapitre ---------- */
@@ -12401,7 +12448,7 @@ html body .obgs .chip b,html body .stile span,html body .seg button,.sthero>b{ov
    Rien n'avance tout seul : on choisit une carte, puis « Continuer ». L'objectif choisi (S.goal, en XP) se modifie ensuite dans le Profil. */
 (function(){
 const OBL=[["es","¡Hola!","Espagnol, parlé dans tout le pays"],["ca","Bon dia","Catalogne, Baléares"],["va","Bon dia","Communauté valencienne"],["gl","Ola!","Galice"],["eu","Kaixo!","Pays basque, Navarre"]];
-const OBG=[["☕","Tranquille",5,30],["🚶","Régulier",10,60],["🏃","Sérieux",15,100],["🔥","Intensif",25,150]];
+const OBG=[["☕","Tranquille",5,150],["🚶","Régulier",10,300],["🏃","Sérieux",15,500],["🔥","Intensif",25,800]];
 let sel=null;
 const card=(on,i,a,b,c,tn)=>`<button class="${on?"on":""}" aria-pressed="${on?"true":"false"}" onclick="obPick(${i})">${a}<span><b${tn?' translate="no"':""}>${b}</b><small>${c}</small></span></button>`;
 const scr=(n,body)=>{SCR="home";$.innerHTML=head()+`<div class="q end obq">${S.ob?obSteps(n):""}${body}</div>`;try{window.scrollTo(0,0)}catch(e){}};
@@ -12416,10 +12463,10 @@ window.obLevel=function(){cur="lv";sel=null;const O=[["🌱","Je débute","On co
 window.obLevelOk=function(){if(sel===1){test();return}S.lvl=1;save();obNext()};
 window.obGoal=function(){cur="go";sel=null;
   scr(4,`<h2>${tr("Ton objectif chaque jour ?")}</h2><p class="skl">${tr("Modifiable plus tard dans ton profil.")}</p><div class="obc">${OBG.map((x,i)=>card(0,i,`<i aria-hidden="true">${x[0]}</i>`,tr(x[1]),tr("{0} min par jour · {1} XP",x[2],x[3]))).join("")}</div><button class="btn" disabled onclick="obGoalOk()">${tr("C'est parti !")}</button>`)};
-window.obGoalOk=function(){S.goal=(OBG[sel]||OBG[2])[3];save();obNext()};
+window.obGoalOk=function(){S.goal=(OBG[sel]||OBG[2])[3];S.gv=2;save();obNext()};
 window.welcome=function(){obLang()};
 window.obNext=function(){if(S.ob&&S.goal==null)obGoal();else if(S.ob)obTips();else home()};
-window.goalSet=function(v,el){S.goal=v;save();document.querySelectorAll(".obgs .chip").forEach(b=>{const on=+b.dataset.g===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});try{FX.play("tap")}catch(e){}};
+window.goalSet=function(v,el){S.goal=v;S.gv=2;save();document.querySelectorAll(".obgs .chip").forEach(b=>{const on=+b.dataset.g===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});try{FX.play("tap")}catch(e){}};
 /* Profil (onglet Progrès) : réglage de l'objectif du jour, juste sous les tuiles */
 const p0=window.prog;if(typeof p0==="function")window.prog=function(){const r=p0.apply(this,arguments);try{
   const t=document.querySelector("#app .stiles");if(t&&!document.querySelector("#app .obgs")){const g=goal(),d=document.createElement("div");
