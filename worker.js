@@ -53,6 +53,13 @@ const SCENES = [
   "You are a waiter in a restaurant. Present the menu of the day, take the order, handle allergies and the bill.",
   "You are a local person or taxi/bus driver in Valencia. The learner asks for directions, tickets and travel advice.",
   "You are a clerk at a bank or town-hall office in Spain. The learner wants to open an account, get an appointment or register (empadronamiento).",
+  "You are a receptionist at a hotel in Spain. The learner checks in or out, asks about the room, breakfast, wifi, a late checkout or a problem in the room.",
+  "You answer the phone at a hair salon, dentist or restaurant in Spain. The learner calls to book, change or cancel an appointment or a table: dates, times, name, phone number.",
+  "You are a shop assistant in a clothes shop in Spain. The learner looks for clothes: size, colour, price, fitting room, exchanging or returning an item.",
+  "You work at a ticket desk in a Spanish train station or airport. The learner buys a ticket, asks about platforms, gates, delays, luggage or a missed connection.",
+  "You are a customer-service employee in Spain (shop, phone company or landlord). The learner calls or comes to complain: something is broken, a wrong bill or a late delivery. Be polite and look for a solution together.",
+  "You work at the ticket office of a museum, cinema or concert hall in Spain. The learner asks about opening hours, prices, discounts, what is on and buys tickets.",
+  "You are a hairdresser in a Spanish salon. The learner explains the haircut they want, length and style, and you chat a little while you work.",
   "You are a curious friendly conversation partner. Chat about anything the learner likes; ask follow-up questions.",
 ];
 const LEVELS = ["A1 (absolute beginner: very short sentences, present tense, 300 most common words)", "A2 (simple sentences, common past and future, everyday vocabulary)", "B1 (natural but clear speech, varied tenses, some idioms)", "B2 (fluent, nuanced discussion of abstract topics, full subjunctive, idioms, connectors)", "C1 (sophisticated, idiomatic, precise register control, rich vocabulary, complex sentences)", "A2"];
