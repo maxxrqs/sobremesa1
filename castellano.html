@@ -125,7 +125,7 @@ header h1 *{-webkit-text-fill-color:initial}
 .chip.acc{border-color:var(--az);background:linear-gradient(135deg,var(--card),var(--g1))}
 .seg button{padding:13px 8px;font-size:17px;border-radius:18px}
 .tabs{gap:8px;padding:2px 2px 8px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
-.sel,.in{border-radius:16px;border-width:2px}.in:focus,.sel:focus{outline:none;border-color:var(--az);box-shadow:0 0 0 4px color-mix(in srgb,var(--az) 22%,transparent)}
+.sel,.in{border-radius:16px;border-width:2px}.in:focus,.sel:focus{outline:none}.sel:focus-visible{border-color:var(--az)}
 .spk{background:var(--az);color:var(--azk);box-shadow:0 5px 12px color-mix(in srgb,var(--az) 35%,transparent);border-bottom:3px solid rgba(0,0,0,.2);transition:transform .1s}
 .spk:hover{transform:scale(1.06)}.spk:active{transform:scale(.94)}
 .fb{border-radius:18px;font-weight:800;animation:pop .3s both}
@@ -259,7 +259,7 @@ html body .opt.ok{background:var(--okb);border-color:var(--ok);animation:none}
 html body .opt.ko{background:var(--kob);border-color:var(--ko)}
 html body .fb{border-radius:12px;font-weight:600;animation:none}
 html body .sel,html body .in{border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
-html body .in:focus,html body .sel:focus{border-color:var(--az);box-shadow:0 0 0 3px color-mix(in srgb,var(--az) 18%,transparent)}
+html body .in:focus,html body .sel:focus{outline:none;box-shadow:none}
 html body .spk{width:44px;height:44px;border-radius:12px;background:var(--az);color:var(--azk);border:0;box-shadow:none;font-size:20px;display:inline-flex;align-items:center;justify-content:center}
 html body .spk.sm{width:36px;height:36px;border-radius:10px;font-size:17px}
 html body .spk:hover{transform:none;filter:brightness(1.08)}.spk:active{transform:scale(.95)}
@@ -401,7 +401,7 @@ html body{font-size:var(--fs-md);line-height:1.5;-webkit-font-smoothing:antialia
 html body h2{font-size:var(--fs-xl);line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
 html body .sub,html body small{font-size:var(--fs-sm)}
 html body .q{padding:var(--s5) var(--s4)}
-html body :focus-visible{outline:3px solid color-mix(in srgb,var(--az) 70%,#fff);outline-offset:2px;border-radius:10px}
+html:not(.kb) *:focus{outline:none!important}html.kb body :focus-visible{outline:3px solid color-mix(in srgb,var(--az) 70%,#fff);outline-offset:2px;border-radius:10px}
 html body .opt,html body .chip,html body .btn,html body .bk,html body .theme{min-height:44px}
 html body .bk{width:44px;height:44px}
 html body .bnav button{min-height:52px}
@@ -12002,6 +12002,7 @@ async function rpOn(){const st=document.getElementById("rpst");const say=t=>{if(
    S.rp={h};save();await rpPrefs();rpRe()}catch(e){say(tr("Impossible d'activer le rappel pour l'instant. Vérifie ta connexion et réessaie.")+" ["+step+" : "+((e&&(e.name+" "+(e.message||"")))||e).trim().slice(0,120)+"]")}}
 const rpB64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 async function rpOff(){try{const s=await rpSub();if(s){rpPost("/unsub",{sub:s.toJSON()}).catch(()=>{});await s.unsubscribe()}}catch(e){}delete S.rp;save();rpRe()}
+addEventListener("keydown",e=>{if(e.key=="Tab")document.documentElement.classList.add("kb")},true);addEventListener("pointerdown",()=>document.documentElement.classList.remove("kb"),true);
 function rpRe(){const b=document.getElementById("rpbox");if(b)b.innerHTML=rpUI()}
 async function rpHour(v){try{S.rp={h:+v};save();const s=await rpSub();if(s)await rpPost("/sub",{sub:s.toJSON(),h:+v,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""})}catch(e){}}
 async function rpSeen(){try{if(!S.rp||!window.SOB_PUSH||!rpOK())return;rpPrefs();if(!rpDone())return;const s=await rpSub();if(s)rpPost("/seen",{sub:s.toJSON(),d:rpDay()}).catch(()=>{})}catch(e){}}
