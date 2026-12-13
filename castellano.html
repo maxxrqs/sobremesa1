@@ -1054,7 +1054,7 @@ function setUI2(l){
   UI=l;try{ST.set("cast_ui",l)}catch(e){}
   applyUI();build();
   if(!U){AUM?auth(AUM):landing();return}
-  if(SCR==="lists")lists();else if(SCR==="verb")verb();else if(SCR==="exc")exc();else if(SCR==="expr")expr();else if(SCR==="conj")conj();else if(INL&&R&&R.q&&R.mode==="lesson")draw();else if(!INL&&!LK2&&window.SBRR&&SBRR());else entry();
+  if(/^setg/.test(SCR))setg(SCR.split(":")[1]);else if(SCR==="lists")lists();else if(SCR==="verb")verb();else if(SCR==="exc")exc();else if(SCR==="expr")expr();else if(SCR==="conj")conj();else if(INL&&R&&R.q&&R.mode==="lesson")draw();else if(!INL&&!LK2&&window.SBRR&&SBRR());else entry();
 }
 const uisel=()=>`<select class="sel" data-nt="1" translate="no" onchange="setUI(this.value)" aria-label="Langue de l'interface">${Object.keys(UIL).map(k=>`<option value="${k}"${k===UI?" selected":""}>${UIL[k]}</option>`).join("")}</select>`;
 var AUM="login";
@@ -1836,9 +1836,11 @@ send:'<path d="M20 4L10.5 13.5M20 4l-6 16-3.5-6.5L4 10l16-6z"/>',
 medal:'<circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 3.5L10.5 9M15.5 3.5L13.5 9M12 12v5"/>',
 moon:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
 smile:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2q3.5 3 7 0M9 9.8v.01M15 9.8v.01"/>',
-wifix:'<path d="M3.5 3.5l17 17M7 12.8a7 7 0 0 1 3-1.6M16.8 12.8A7 7 0 0 0 14 11.2M4 9.3a11 11 0 0 1 3.5-2.2M20 9.3A11 11 0 0 0 12 6M12 19.5v.01"/>'
+wifix:'<path d="M3.5 3.5l17 17M7 12.8a7 7 0 0 1 3-1.6M16.8 12.8A7 7 0 0 0 14 11.2M4 9.3a11 11 0 0 1 3.5-2.2M20 9.3A11 11 0 0 0 12 6M12 19.5v.01"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.8M12 17v.01"/>'
 };
-const ICE={"🔊":"vol","🔇":"volx","🪙":"coin","✓":"check","✔":"check","✅":"checkc","💬":"chat","🗣":"talk","🔥":"flame","🔒":"lock","🎤":"mic","🏆":"trophy","▶":"play","🎭":"masks","⚡":"bolt","🎧":"head","☁":"cloud","👑":"crown","🎉":"spark","🎯":"target","📚":"books","🔄":"repeat","🔁":"repeat","🌐":"globe","📖":"book","✍":"pencil","✏":"pencil","🍽":"utensils","💼":"brief","📅":"cal","🧰":"tools","📋":"clip","👋":"hand","🏙":"city","🏃":"run","🔢":"hash","⭐":"star","🌟":"star","☕":"cup","🏠":"home","🥖":"wheat","💊":"pill","🍻":"beer","🚕":"car","🏨":"bed","📞":"phone","👕":"shirt","✈":"plane","🎟":"ticket","✂":"scissors","🏦":"bank","➤":"send","🏅":"medal","🥇":"medal","🌙":"moon","🙂":"smile","📴":"wifix"};
+const ICE={"🔊":"vol","🔇":"volx","🪙":"coin","✓":"check","✔":"check","✅":"checkc","💬":"chat","🗣":"talk","🔥":"flame","🔒":"lock","🎤":"mic","🏆":"trophy","▶":"play","🎭":"masks","⚡":"bolt","🎧":"head","☁":"cloud","👑":"crown","🎉":"spark","🎯":"target","📚":"books","🔄":"repeat","🔁":"repeat","🌐":"globe","📖":"book","✍":"pencil","✏":"pencil","🍽":"utensils","💼":"brief","📅":"cal","🧰":"tools","📋":"clip","👋":"hand","🏙":"city","🏃":"run","🔢":"hash","⭐":"star","🌟":"star","☕":"cup","🏠":"home","🥖":"wheat","💊":"pill","🍻":"beer","🚕":"car","🏨":"bed","📞":"phone","👕":"shirt","✈":"plane","🎟":"ticket","✂":"scissors","🏦":"bank","➤":"send","🏅":"medal","🥇":"medal","🌙":"moon","🙂":"smile","📴":"wifix","⚙":"gear","❓":"help"};
 const ICR=new RegExp("("+Object.keys(ICE).join("|")+")\\uFE0F?","g");
 const icoH=k=>`<i class="ic" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICP[k]}</svg></i>`;
 function icoify(root){
@@ -2598,21 +2600,20 @@ function prog(t){LK2=0;
   if(PT==="p"){
     const done=ALL.filter(w=>(S.sc[w[0]]||0)>=3).length,tot=ALL.length||1,due=mkDueN();
     const wk=Object.keys(SK||{}).map(k=>[k,sk(k)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
-    const lr=[...new Set([...Object.keys(TIT),...Object.keys(RL)].map(Number))].sort((a,b)=>a-b).filter(l=>l>1).map(l=>`<li>${i.L>=l?"✅":"🔒"} ${tr("Niv. {0}",l)} : ${lrw(l)}</li>`).join("");
-    const sr=Object.keys(RS).map(Number).map(m=>`<li>${(S.bd||{})[m]?"✅":"🔒"} ${tr("{0} jours d'affilée",m)} : ${srw(m)}</li>`).join("");
     body=`<p><b>${tr("Niv. {0}",i.L)} · ${titleOf(i.L)}</b><br>${i.x} XP${i.L<50?` · ${tr("encore {0} XP pour le niveau {1}",i.hi-i.x,i.L+1)}`:""}</p><div class="bar" style="margin:0 0 14px"><i style="width:${i.pc}%"></i></div>
-    <div class="stiles">${tile("🔥",curStreak(),tr("série"))}${tile("🏆",S.best||0,tr("record"))}${tile("📅",S.days||0,tr("jours étudiés"))}${tile("🪙",S.co||0,tr("pièces"))}</div>
-    ${calHtml()}${wkEmpty()?`<p class="skl smWkE">📈 ${tr("Ton graphique d'XP apparaîtra après ta première leçon de la semaine.")}</p>`:`<h3>${tr("Cette semaine")}</h3>${wkChart()}<p class="skl">${tr("XP par jour · trait pointillé = objectif du jour")}</p>`}
-    <h3>${tr("Mots maîtrisés")}</h3><p class="sub">${done} / ${tot} · ${LN()}</p><div class="bar" style="margin:-8px 0 14px"><i style="width:${Math.round(100*done/tot)}%"></i></div>
+    <div class="stiles">${tile("🔥",curStreak(),tr("série"))}${tile("🏆",S.best||0,tr("record"))}${tile("📅",S.days||0,tr("jours étudiés"))}${tile("📚",done,tr("mots maîtrisés"))}</div>
+    ${calHtml()}${wkEmpty()?"":`${wkChart()}<p class="skl">${tr("XP par jour · trait pointillé = objectif du jour")}</p>`}
     ${cutHtml()}
     ${typeof adpHtml==="function"?adpHtml():""}
     ${weakHtml()}
-    ${badgesHtml()}<details><summary>${tr("Comment ça marche")}</summary><p class="sub">${tr("Chaque bonne réponse dans une série vaut 10 XP, et une série parfaite (10/10) ajoute 5 XP, comptés à la fin de la série. Les XP font monter ton niveau de joueur, qui débloque des récompenses. La série 🔥 compte les jours d'affilée où tu termines au moins une série : si tu en manques un, elle repart à 1. Ton niveau de langue (A1, A2, B1) est à part : il dépend des mots que tu maîtrises, pas des XP.")}</p><p class="sub">${tr("Les pièces 🪙 s'obtiennent avec les XP, les quêtes, l'objectif du jour et les montées de niveau. Elles s'échangent dans la boutique.")}</p></details>
-    <details><summary>${tr("Récompenses de niveau")}</summary><ul class="rw">${lr}</ul></details><details><summary>${tr("Récompenses de série")}</summary><ul class="rw">${sr}</ul></details>`;
+    ${badgesHtml()}
+    <button class="wkf sgln" onclick="setg()"><span class="wki" aria-hidden="true">⚙️</span><span class="wkm"><b>${tr("Paramètres")}</b><small>${tr("Objectif du jour, rappel, langue, son, compte")}</small></span><i class="wkar" aria-hidden="true">›</i></button>`;
   }else if(PT==="q"){
     const q=qd();
     const all=QU.every(x=>q.cl[x.id]);
-    body=(all?`<div class="qst done" style="opacity:1;text-align:center"><b>🎉 ${tr("Toutes les quêtes sont terminées !")}</b><small style="display:block;margin-top:4px">${tr("Pour en débloquer de nouvelles, reviens dans {0}.",qLeft())}</small></div>`:`<p class="sub">${tr("Les quêtes se renouvellent 24 h après le début du cycle. Chacune rapporte des pièces 🪙.")} ${tr("Nouvelles quêtes dans {0}",qLeft())}</p>`)+QU.map(x=>{const v=Math.min(q[x.f]||0,x.g),d=!!q.cl[x.id];return `<div class="qst${d?" done":""}"><div><b>${d?"✅":"🎯"} ${tr(x.n)}</b><small>+${x.c} 🪙</small></div><div class="bar"><i style="width:${Math.round(100*v/x.g)}%"></i></div><small>${v} / ${x.g}</small></div>`}).join("")+`<div class="qst"><div><b>🔥 ${tr("Objectif du jour")}</b><small>+10 🪙</small></div><div class="bar"><i style="width:${Math.min(100,Math.round(100*dxp()/goal()))}%"></i></div><small>${dxp()} / ${goal()} XP</small></div>`;
+    const lr=[...new Set([...Object.keys(TIT),...Object.keys(RL)].map(Number))].sort((a,b)=>a-b).filter(l=>l>1).map(l=>`<li>${i.L>=l?"✅":"🔒"} ${tr("Niv. {0}",l)} : ${lrw(l)}</li>`).join("");
+    const sr=Object.keys(RS).map(Number).map(m=>`<li>${(S.bd||{})[m]?"✅":"🔒"} ${tr("{0} jours d'affilée",m)} : ${srw(m)}</li>`).join("");
+    body=(all?`<div class="qst done" style="opacity:1;text-align:center"><b>🎉 ${tr("Toutes les quêtes sont terminées !")}</b><small style="display:block;margin-top:4px">${tr("Pour en débloquer de nouvelles, reviens dans {0}.",qLeft())}</small></div>`:`<p class="sub">${tr("Les quêtes se renouvellent 24 h après le début du cycle. Chacune rapporte des pièces 🪙.")} ${tr("Nouvelles quêtes dans {0}",qLeft())}</p>`)+QU.map(x=>{const v=Math.min(q[x.f]||0,x.g),d=!!q.cl[x.id];return `<div class="qst${d?" done":""}"><div><b>${d?"✅":"🎯"} ${tr(x.n)}</b><small>+${x.c} 🪙</small></div><div class="bar"><i style="width:${Math.round(100*v/x.g)}%"></i></div><small>${v} / ${x.g}</small></div>`}).join("")+`<div class="qst"><div><b>🔥 ${tr("Objectif du jour")}</b><small>+10 🪙</small></div><div class="bar"><i style="width:${Math.min(100,Math.round(100*dxp()/goal()))}%"></i></div><small>${dxp()} / ${goal()} XP</small></div><h3>${tr("Récompenses")}</h3><details><summary>${tr("Récompenses de niveau")}</summary><ul class="rw">${lr}</ul></details><details><summary>${tr("Récompenses de série")}</summary><ul class="rw">${sr}</ul></details>`;
   }else{
     const fl=[["acc","Mascotte"],["bg","Fonds d'écran"],["av","Avatar"]];
     const items=SHOP.filter(z=>z.t===SF);
@@ -5317,9 +5318,10 @@ function bkBtn(){let f="";
   if(typeof CV!=="undefined"&&CV)f="cvQuit()";
   else if(LK2)f="home()";
   else if(["lists","conj","exc","expr","trad","verb"].includes(SCR))f="tools()";
-  else if(SCR==="weak")f="prog('p')";
+  else if(SCR==="weak"||SCR==="setg")f="prog('p')";
+  else if(/^setg:/.test(SCR))f="setg()";
   return f?`<button class="bk" onclick="${f}" aria-label="Retour">${BKI}</button>`:""}
-function head(){document.documentElement.dataset.mas=S.mas||"gecko";document.documentElement.dataset.scr=(CV?"chat":SCR);return `<header><div class="hl">${bkBtn()}<button class="mpick${S.masSeen?"":" pulse"}" onclick="mpick()" aria-label="${tr("Choisir mon compagnon")}">${mas("content",28)}<i class="mcar">▾</i></button><h1 onclick="setMode('cl')"><span>Sobremesa</span></h1></div><div class="stats"><select class="sel" onchange="setLang(this.value)" aria-label="Langue">${LK.map(k=>`<option value="${k}"${k===lg()?" selected":""}>${LANGS[k].n}</option>`).join("")}</select><span class="avw"><button class="chip ico" onclick="menu()" aria-label="Menu">${S.av||"🙂"}</button></span></div></header>`}
+function head(){document.documentElement.dataset.mas=S.mas||"gecko";document.documentElement.dataset.scr=(CV?"chat":SCR);return `<header><div class="hl">${bkBtn()}<button class="mpick${S.masSeen?"":" pulse"}" onclick="mpick()" aria-label="${tr("Choisir mon compagnon")}">${mas("content",28)}<i class="mcar">▾</i></button><h1 onclick="setMode('cl')"><span>Sobremesa</span></h1></div><div class="stats"><select class="sel" onchange="setLang(this.value)" aria-label="Langue">${LK.map(k=>`<option value="${k}"${k===lg()?" selected":""}>${LANGS[k].n}</option>`).join("")}</select><span class="avw"><button class="chip ico" onclick="setg()" aria-label="${tr("Paramètres")}">${S.av||"🙂"}</button></span></div></header>`}
 function home(){
   if(S.mode==="sc")S.mode="im";LK2=0;INL=0;stopSp();SCR="home";axWarm();
   const talkM=S.mode==="im"||S.mode==="cv"||S.mode==="sc";
@@ -12788,13 +12790,8 @@ window.obGoal=function(){cur="go";sel=null;
 window.obGoalOk=function(){S.goal=(OBG[sel]||OBG[2])[3];S.gv=2;save();obNext()};
 window.welcome=function(){obLang()};
 window.obNext=function(){if(S.ob&&S.goal==null)obGoal();else if(S.ob)obTips();else home()};
+window.OBG=OBG;/* lu par l'écran Paramètres */
 window.goalSet=function(v,el){S.goal=v;S.gv=2;save();document.querySelectorAll(".obgs .chip").forEach(b=>{const on=+b.dataset.g===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});try{FX.play("tap")}catch(e){}};
-/* Profil (onglet Progrès) : réglage de l'objectif du jour, juste sous les tuiles */
-const p0=window.prog;if(typeof p0==="function")window.prog=function(){const r=p0.apply(this,arguments);try{
-  const t=document.querySelector("#app .stiles");if(t&&!document.querySelector("#app .obgs")){const g=goal(),d=document.createElement("div");
-    d.innerHTML=`<h3>${tr("Objectif du jour")}</h3><div class="obgs" role="group" aria-label="${tr("Objectif du jour")}">${OBG.map(x=>`<button class="chip${x[3]===g?" on":""}" data-g="${x[3]}" aria-pressed="${x[3]===g?"true":"false"}" onclick="goalSet(${x[3]},this)"><span aria-hidden="true">${x[0]}</span><b>${tr(x[1])}</b><small>${x[3]} XP</small></button>`).join("")}</div>`;
-    t.after(...d.childNodes)}
-  const o=document.querySelector("#app .obgs");if(o&&typeof rpUI==="function"&&!document.getElementById("rpbox")){const h=rpUI();if(h){const d=document.createElement("div");d.id="rpbox";d.innerHTML=h;o.after(d)}}}catch(e){}return r};
 })();
 </script>
 </body>
@@ -12993,3 +12990,46 @@ html body .obt div{animation:obin var(--mm) var(--mo) backwards;animation-delay:
 @media (prefers-reduced-motion:reduce){.smSp,.smLd::after{animation:smSpF 1.6s ease-in-out infinite alternate!important}}
 @keyframes smSpF{from{opacity:1}to{opacity:.35}}
 </style>
+<style id="sm-setg">
+.sgp .sgu{display:flex;align-items:center;gap:12px;margin:2px 0 16px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--az) 8%,var(--card))}
+.sgp .sgu>i{font-style:normal;font-size:30px;line-height:1}.sgp .sgu b{display:block;font-size:17px}.sgp .sgu small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
+.sgp h3{margin:18px 0 8px}.sgp h3:first-of-type{margin-top:4px}
+.sgp .sgr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.sgp .sgr>span{font-weight:600}
+.sgp .sgc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.sgp .sga{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}.sgp .sga .btn{width:100%;margin:0}
+.sgp .sgx{color:var(--mut);font-size:14px;line-height:1.45;margin:0 0 12px}
+.sgp details{margin:0 0 4px}
+.sgp .sga+h3{margin-top:22px}
+.sgln{margin-top:14px}
+</style>
+<script>
+/* ===== Paramètres (13/12) : écran à sous-catégories, ouvert par l'avatar (en-tête) ou depuis le Profil ; remplace le menu déroulant =====
+   Objectif du jour et rappel quotidien (sortis du Progrès), langue de l'interface, compagnon et son, compte et données, aide. */
+(function(){
+const SG=[["obj","🎯","Objectif et rappel"],["lng","🌐","Langues"],["cmp","🔊","Compagnon et son"],["cpt","☁️","Compte et données"],["aid","❓","Aide"]];
+const MAS=[["gecko","Geco"],["toro","Torito"],["lora","Lora"]];
+const syncT=()=>STE.profil!=="ok"?tr("⚠️ Progression non enregistrée sur cet appareil : télécharge tes données pour ne rien perdre"):(typeof CR!=="undefined"&&CR)?tr("☁️ Progression sauvegardée en ligne et synchronisée entre tes appareils"):tr("📴 Pas de synchronisation : progression sauvegardée sur cet appareil seulement");
+function sum(k){try{
+  if(k==="obj")return tr("{0} XP par jour",goal())+(window.SOB_PUSH?" · "+(S.rp?tr("rappel à {0} h",S.rp.h):tr("rappel désactivé")):"");
+  if(k==="lng")return UIL[UI]||UI;
+  if(k==="cmp")return ((MAS.find(x=>x[0]===(S.mas||"gecko"))||MAS[0])[1])+" · "+tr(S.mute?"son coupé":"son activé");
+  if(k==="cpt")return STE.profil!=="ok"?tr("Progression non enregistrée"):(typeof CR!=="undefined"&&CR)?tr("Synchronisée en ligne"):tr("Sur cet appareil seulement");
+  if(k==="aid")return tr("Tour de l'appli, XP, série et pièces");
+}catch(e){}return ""}
+const row=([k,ic,n])=>`<button class="wkf" onclick="setg('${k}')"><span class="wki" aria-hidden="true">${ic}</span><span class="wkm"><b>${tr(n)}</b><small>${sum(k)}</small></span><i class="wkar" aria-hidden="true">›</i></button>`;
+function body(k){const g=goal();
+  if(k==="obj")return `<h3>${tr("Objectif du jour")}</h3><div class="obgs" role="group" aria-label="${tr("Objectif du jour")}">${OBG.map(x=>`<button class="chip${x[3]===g?" on":""}" data-g="${x[3]}" aria-pressed="${x[3]===g?"true":"false"}" onclick="goalSet(${x[3]},this)"><span aria-hidden="true">${x[0]}</span><b>${tr(x[1])}</b><small>${x[3]} XP</small></button>`).join("")}</div>`+(typeof rpUI==="function"&&window.SOB_PUSH?`<div id="rpbox">${rpUI()}</div>`:"");
+  if(k==="lng")return `<div class="sgr"><span>${tr("Langue de l'interface")}</span>${uisel()}</div><p class="sgx">${tr("La langue que tu apprends se choisit en haut de l'écran. Ta progression est gardée pour chacune.")}</p><div class="sga"><button class="btn ghost" onclick="langInfo()">${tr("Comprendre les langues")}</button></div>`;
+  if(k==="cmp")return `<h3>${tr("Compagnon")}</h3><div class="sgc" role="group" aria-label="${tr("Compagnon")}">${MAS.map(([x,n])=>`<button class="chip${(S.mas||"gecko")===x?" on":""}" aria-pressed="${(S.mas||"gecko")===x}" onclick="sgSet('mas','${x}')">${n}</button>`).join("")}</div><h3>${tr("Son")}</h3><div class="sgc"><button class="chip${S.mute?"":" on"}" aria-pressed="${!S.mute}" onclick="sgSet('mute',false)">${tr("Activé")}</button><button class="chip${S.mute?" on":""}" aria-pressed="${!!S.mute}" onclick="sgSet('mute',true)">${tr("Coupé")}</button></div>`;
+  if(k==="cpt")return `<p class="sgx">${syncT()}</p><div class="sga">${U?`<button class="btn ghost" onclick="cpScr()">${tr("Copies de sécurité")}</button>`:""}<button class="btn ghost" onclick="logout()">${tr("Se déconnecter")}</button></div>`;
+  if(k==="aid")return `<div class="sga"><button class="btn ghost" onclick="obTour(1)">${tr("Revoir le tour")}</button></div><h3>${tr("Comment ça marche")}</h3><p class="sgx">${tr("Chaque bonne réponse dans une série vaut 10 XP, et une série parfaite (10/10) ajoute 5 XP, comptés à la fin de la série. Les XP font monter ton niveau de joueur, qui débloque des récompenses. La série 🔥 compte les jours d'affilée où tu termines au moins une série : si tu en manques un, elle repart à 1. Ton niveau de langue (A1, A2, B1) est à part : il dépend des mots que tu maîtrises, pas des XP.")}</p><p class="sgx">${tr("Les pièces 🪙 s'obtiennent avec les XP, les quêtes, l'objectif du jour et les montées de niveau. Elles s'échangent dans la boutique.")}</p>`;
+  return ""}
+window.setg=function(k){const m=document.getElementById("mn");if(m)m.remove();
+  if(k&&!SG.some(x=>x[0]===k))k="";LK2=0;INL=0;try{stopSp()}catch(e){}SCR=k?"setg:"+k:"setg";
+  const t=k?SG.find(x=>x[0]===k):null;
+  const b=k?`<h2 class="ptitle">${tr(t[2])}</h2>${body(k)}`:`<h2 class="ptitle">${tr("Paramètres")}</h2><div class="sgu"><i aria-hidden="true">${S.av||"🙂"}</i><span><b>${esc(U||"")}</b><small>${syncT()}</small></span></div>${SG.map(row).join("")}`;
+  $.innerHTML=head()+bnav("prof")+`<div class="q sgp">${b}</div>`;scrollTo(0,0)};
+window.sgSet=function(k,v){S[k]=v;save();document.documentElement.dataset.mas=S.mas||"gecko";try{FX.play("tap")}catch(e){}setg("cmp")};
+window.menu=function(){setg()};/* ancien menu déroulant : ouvre désormais les paramètres */
+})();
+</script>
