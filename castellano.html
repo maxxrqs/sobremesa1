@@ -11421,11 +11421,13 @@ applyUI();
   const keyNow=()=>(typeof SCR!=="undefined"?SCR:"")+"|"+onT(".bnav .on")+"|"+onT("nav.tabs .tab.on")+"|"+onT(".seg .on")+"|"+(onT(".bnav .on")&&typeof PT!=="undefined"?PT:"");
   const top0=()=>{try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(e){}};
   let keep=0;
-  SCREENS.concat(SESS).forEach(n=>{const f=window[n];if(typeof f!=="function")return;window[n]=function(){
+  const wrap=n=>{const f=window[n];if(typeof f!=="function")return;window[n]=function(){
     const outer=depth===0;if(outer){rec(n,arguments);if(!SESS.includes(n))cur={n,a:Array.prototype.slice.call(arguments)};else lastKey=null}
     depth++;let r;try{r=f.apply(this,arguments)}finally{depth--}
     if(outer&&!SESS.includes(n)){const k=keyNow();if(k!==lastKey&&!keep)top0();lastKey=k}
-    return r}});
+    return r}};
+  SCREENS.concat(SESS).forEach(wrap);
+  window.SBHW=n=>{SCREENS.push(n);wrap(n)};/* écrans définis plus loin (Paramètres) : même pile de retour */
   const fl=window.landing;if(typeof fl==="function")window.landing=function(){stack=[];cur=null;return fl.apply(this,arguments)};
   /* re-dessine l'écran courant (après un changement de paramètre) sans changer d'onglet ni de position */
   window.SBRR=function(){if(!cur||typeof window[cur.n]!=="function")return false;const y=window.scrollY;busy=1;keep=1;
@@ -13039,6 +13041,7 @@ window.setg=function(k){const m=document.getElementById("mn");if(m)m.remove();
   const t=k?SG.find(x=>x[0]===k):null;
   const b=k?`<h2 class="ptitle">${tr(t[2])}</h2>${body(k)}`:`<h2 class="ptitle">${tr("Paramètres")}</h2><div class="sgu"><i aria-hidden="true">${S.av||"🙂"}</i><span><b>${esc(U||"")}</b><small>${syncT()}</small></span></div>${SG.map(row).join("")}`;
   $.innerHTML=head()+bnav("")+`<div class="q sgp">${b}</div>`;scrollTo(0,0)};
+try{SBHW("setg")}catch(e){}/* retour Android / navigateur : Paramètres → sous-catégorie → écran précédent */
 window.sgSet=function(k,v){S[k]=v;save();document.documentElement.dataset.mas=S.mas||"gecko";try{FX.play("tap")}catch(e){}setg("cmp")};
 /* menu de l'avatar (en haut à droite) : allégé, les réglages sont dans Paramètres */
 window.menu=function(){const o=document.getElementById("mn");if(o){o.remove();return}
