@@ -485,7 +485,7 @@ html body .cd{aspect-ratio:1;display:grid;place-items:center;border-radius:11px;
 html body .cd.on{background:color-mix(in srgb,var(--az) 30%,var(--card));color:var(--az)}
 html body .cd.gl{background:var(--az);color:var(--azk);border-bottom:3px solid color-mix(in srgb,var(--az) 55%,#000)}
 html body .cd.fu{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mut)}/* jours à venir : distingués par le fond vide, texte lisible (contraste AA, 12/12) */
-html body .cd.td{outline:2.5px solid var(--or);outline-offset:1px}
+html body .cd.td{box-shadow:inset 0 0 0 2.5px var(--or)}
 html body .bdg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:var(--s2) 0 var(--s4)}
 html body .bdg .b{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:var(--fs-xs);font-weight:700;line-height:1.2;color:var(--mut)}
 html body .bdg .b svg{width:100%;max-width:62px;filter:grayscale(1);opacity:.35}
@@ -5993,7 +5993,7 @@ html body .opt.ko{animation:mshake .35s}
 .nxw{margin:4px 0 2px}html body .nxw .chip{font-size:18px}html body .nxw .chip.ko{background:var(--kob);border-color:var(--ko);color:var(--ko)}html body .nxw .chip.ok{background:var(--okb);border-color:var(--ok);color:var(--ok)}
 .nxc{margin:0 0 8px}.nxc .bub{margin:4px 0;padding:7px 12px;font-size:15.5px}.nxc .spk.sm{width:30px;height:30px;font-size:14px;margin:0 6px 0 0;vertical-align:middle}
 html body .nxblank{background:transparent;border:2.5px dashed var(--az);color:var(--az);min-width:90px;text-align:center}
-html body .nxc .opt,.nxr .opt{padding:10px 14px}.nxo{min-height:60px}.nxo .bub{font:inherit;font-size:15.5px;cursor:pointer;text-align:left;border:0}.nxo .bub.ok{outline:3px solid var(--ok)}.nxo .bub.ko{outline:3px solid var(--ko)}html body .nxr .opt{margin:6px 0;font-size:15.5px}
+html body .nxc .opt,.nxr .opt{padding:10px 14px}.nxo{min-height:60px}.nxo .bub{font:inherit;font-size:15.5px;cursor:pointer;text-align:left;border:0}.nxo .bub.ok{box-shadow:inset 0 0 0 3px var(--ok)}.nxo .bub.ko{box-shadow:inset 0 0 0 3px var(--ko)}html body .nxr .opt{margin:6px 0;font-size:15.5px}
 .nxdots{display:flex;gap:7px;justify-content:center;margin:0 0 8px}.nxdots i{width:11px;height:11px;border-radius:50%;background:var(--line)}.nxdots i.ok{background:var(--ok)}.nxdots i.ko{background:var(--ko)}.nxdots i.cur{background:var(--az);transform:scale(1.25)}
 .nxn{font:800 32px/1.15 "Baloo 2",Nunito,sans-serif;text-align:center;margin:10px 0 0;color:var(--az)}
 .nxa{display:grid;grid-template-columns:1fr 1fr;gap:12px}html body .nxa .opt{margin:0;text-align:center;font-size:24px;padding:14px 0}
@@ -12753,13 +12753,11 @@ html[data-tdir] body #app>header{animation:none}
 html body .obm .mas{flex:0 0 56px;transition:transform var(--mb,220ms) var(--mo,ease)}
 html body .obm button.on .mas{transform:scale(1.08)}
 html body .obm small{font-size:12.5px}
-/* la carte choisie garde son contour même au toucher (la règle « pas de contour au toucher » l'effaçait sur la carte qui a le focus) */
-html:not(.kb) body .obc button.on:focus{outline:3px solid var(--az)!important;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){html body .obm .mas{transition:none}}
 html body .obc{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px;text-align:left}
 html body .obc button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2.5px solid var(--sk);border-radius:18px;background:var(--card);box-shadow:var(--hs2);padding:12px 16px;font:inherit;color:var(--sk);cursor:pointer;transition:transform var(--mf,140ms) var(--mo,ease),background-color var(--mf,140ms) var(--mo,ease)}
 html body .obc button:active{transform:translate(2px,2px);box-shadow:var(--hs1)}
-html body .obc button.on{background:color-mix(in srgb,var(--az) 22%,var(--card));outline:3px solid var(--az);outline-offset:1px}
+html body .obc button.on{background:color-mix(in srgb,var(--az) 22%,var(--card));border-color:var(--az)}
 html body .obc i{font-style:normal;font-size:26px;line-height:1;flex:0 0 34px;text-align:center}
 html body .obc button>span:last-child{flex:1;min-width:0}
 html body .obc b{display:block;font-size:16px;font-weight:800}html body .obc small{display:block;color:var(--mut);font-size:13px;margin-top:2px;font-weight:600}
