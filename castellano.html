@@ -1024,7 +1024,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=74").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=75").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -1927,7 +1927,9 @@ function mkRec(key,q,s){
   S.sr=S.sr||{};const t=dayN(),nw=!S.sr[key],dif=mkDif(key),a=Math.max(MKA[q&&q.ty]||2,q&&q.rcM?2:0);/* sens retrouvé de mémoire = compréhension */
   const e=nw?{b:0,d:0,p:0,m:1,c:[0,0,0,0],n:0,k:0}:mkMig(Object.assign({},S.sr[key]),key);
   e.c=(e.c||[0,0,0,0]).slice();if(dif===3)e.j=(e.j||[0,0,0,0]).slice();
-  const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0;if(ok&&q&&typeof APCFG!=="undefined"&&APCFG.ty.includes(q.ty))e.ph=(e.ph||0)+1;e.n=(e.n||0)+1;
+  const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0;
+  /* 14/12 : révision échue d'une notion déjà suivie → rétention observée pour l'intervalle qui vient de s'écouler (boîte avant mise à jour) */
+  const pv=e.p||0,frg=!nw&&(e.k||0)>0&&(pv<=1||e.b===0);if(!nw&&e.d<=t)try{dgRet(e.b||0,ok?1:half?.5:0)}catch(x){}if(ok&&q&&typeof APCFG!=="undefined"&&APCFG.ty.includes(q.ty))e.ph=(e.ph||0)+1;e.n=(e.n||0)+1;
   if(ok||half){/* une réponse réussie prouve aussi les compétences plus simples ; « presque » compte un cran en dessous */
     const A=Math.min(4,ok?a:a-1);
     for(let P=1;P<=A;P++){const need=MKN[dif][P];if((e.c[P-1]||0)>=need)continue;
@@ -1943,7 +1945,10 @@ function mkRec(key,q,s){
   if(ok){if(due){e.b=Math.min(5,e.b+1);if(a>=Math.min(Math.max(e.p,1),3))e.m=mkCl(e.m+.08,.6,1.5);e.d=t+Math.max(1,Math.round(SRI[e.b]*e.m*MKDF[dif]))}}
   else if(half){e.m=mkCl(e.m-.05,.6,1.5);if(nw)e.d=t+1}
   else{e.b=0;e.d=t;e.m=mkCl(e.m-.15,.6,1.5)}
-  e.m=Math.round(e.m*100)/100;e.s=t;delete e.g;S.sr[key]=e;return e}
+  e.m=Math.round(e.m*100)/100;e.s=t;delete e.g;S.sr[key]=e;
+  /* quêtes reliées au carnet (14/12) : révision prévue réussie, notion fragile réussie, notion qui monte d'un palier */
+  try{if(ok&&!nw&&due)qAdd("rv",1);if(ok&&frg)qAdd("frg",1);if((e.p||0)>pv&&pv>0)qAdd("up",1)}catch(x){}
+  return e}
 /* notions à revoir aujourd'hui, tous types confondus, dont le contenu existe au niveau actuel */
 function mkIdx(){const W=new Map();ALL.concat(typeof LP!=="undefined"&&Array.isArray(LP)?LP:[]).forEach(w=>{if(w&&w[0]&&!W.has(w[0]))W.set(w[0],w)});
   return{W,X:new Map((typeof XP!=="undefined"?XP:[]).map(x=>[x.e,x])),Q:new Map((typeof EQ!=="undefined"?EQ:[]).map(x=>[x.k,x])),V:VD[lg()]||{},L:lv(),l:lg()}}
@@ -2460,8 +2465,8 @@ const dk2=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()
 function coin(n){S.co=(S.co||0)+n}
 function addXp(n){mig();xlfMig();const b=myLv();S.xp=(S.xp||0)+n;coin(Math.max(1,Math.round(n/10)));const k=dk2();S.xh=S.xh||{};S.xh[k]=(S.xh[k]||0)+n;Object.keys(S.xh).sort().slice(0,-42).forEach(z=>delete S.xh[z]);try{const q=qd();q.xp=(q.xp||0)+n;qChk()}catch(e){}const d0=dxp();S.dx={d:dayK(),x:d0+n};if(d0<goal()&&S.dx.x>=goal()){S.nt=S.nt||[];coin(10);S.nt.push(tr("Objectif du jour atteint !")+" +10 🪙")}const a=myLv();S.nt=S.nt||[];for(let l=b+1;l<=a;l++){const r=lrw(l);coin(10+l);S.nt.push(tr("Niveau {0} atteint",l)+(r?" : "+r:"")+" · +"+(10+l)+" 🪙")}}
 
-const QU=[{id:"les",f:"les",n:"Terminer 2 séries",g:2,c:5},{id:"ok",f:"ok",n:"25 bonnes réponses",g:25,c:8},{id:"perf",f:"perf",n:"Une série parfaite (10/10)",g:1,c:10},{id:"les4",f:"les",n:"Terminer 4 séries",g:4,c:12},{id:"ok50",f:"ok",n:"50 bonnes réponses",g:50,c:14},{id:"xp80",f:"xp",n:"Gagner 300 XP",g:300,c:10},{id:"imm",f:"imm",n:"Envoyer 4 messages à la mascotte",g:1,c:12},{id:"tra",f:"tra",n:"Traduire 3 textes",g:3,c:8},{id:"perf2",f:"perf",n:"Deux séries parfaites (10/10)",g:2,c:20}];
-function qd(){if(!S.qd||!S.qd.t0||Date.now()-S.qd.t0>=864e5||Date.now()<S.qd.t0)S.qd={t0:Date.now(),les:0,ok:0,perf:0,xp:0,imm:0,tra:0,cl:{}};return S.qd}
+const QU=[{id:"les",f:"les",n:"Terminer 2 séries",g:2,c:5},{id:"rv",f:"rv",n:"Réussir 5 révisions prévues",g:5,c:8},{id:"perf",f:"perf",n:"Une série parfaite (10/10)",g:1,c:10},{id:"les4",f:"les",n:"Terminer 4 séries",g:4,c:12},{id:"up",f:"up",n:"Faire progresser 5 notions dans ton carnet",g:5,c:14},{id:"frg",f:"frg",n:"Réussir 3 notions fragiles",g:3,c:10},{id:"imm",f:"imm",n:"Envoyer 4 messages à la mascotte",g:1,c:12},{id:"tra",f:"tra",n:"Traduire 3 textes",g:3,c:8},{id:"perf2",f:"perf",n:"Deux séries parfaites (10/10)",g:2,c:20}];
+function qd(){if(!S.qd||!S.qd.t0||Date.now()-S.qd.t0>=864e5||Date.now()<S.qd.t0)S.qd={t0:Date.now(),les:0,ok:0,perf:0,xp:0,imm:0,tra:0,rv:0,up:0,frg:0,cl:{}};return S.qd}
 function qLeft(){const m=Math.max(0,Math.ceil((qd().t0+864e5-Date.now())/6e4)),h=Math.floor(m/60);return h?tr("{0} h {1} min",h,String(m%60).padStart(2,"0")):tr("{0} min",m)}
 function qChk(){const q=qd();QU.forEach(x=>{if(!q.cl[x.id]&&(q[x.f]||0)>=x.g){q.cl[x.id]=1;coin(x.c);S.nt=S.nt||[];S.nt.push(tr("Quête accomplie : {0}",tr(x.n))+" · +"+x.c+" 🪙")}})}
 function qAdd(f,n){const q=qd();q[f]=(q[f]||0)+n;qChk()}
@@ -2597,9 +2602,10 @@ function prog(t){LK2=0;
   const tabs=[["p","Progrès"],["q","Quêtes"],["s","Boutique"]].map(([k,n])=>`<button class="${PT===k?"on":""}" onclick="prog('${k}')">${tr(n)}</button>`).join("");
   let body="";
   if(PT==="p"){
-    const done=ALL.filter(w=>(S.sc[w[0]]||0)>=3).length,tot=ALL.length||1,due=mkDueN();
+    /* 2.1 (14/12) : mot maîtrisé = utilisé (palier 3 ou plus dans le carnet), plus seulement « réussi 3 fois » */
+    const done=ALL.filter(w=>{try{return ((mkGet(w[0])||{}).p||0)>=3}catch(e){return false}}).length,tot=ALL.length||1,due=mkDueN();
     const wk=Object.keys(SK||{}).map(k=>[k,sk(k)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
-    body=`<p><b>${tr("Niv. {0}",i.L)} · ${titleOf(i.L)}</b><br>${i.x} XP${i.L<50?` · ${tr("encore {0} XP pour le niveau {1}",i.hi-i.x,i.L+1)}`:""}</p><div class="bar" style="margin:0 0 14px"><i style="width:${i.pc}%"></i></div>
+    body=`<p><b>${NL[lv()]}</b><br>${tr("{0} XP au total",i.x)}</p><div class="bar" style="margin:0 0 14px" aria-label="${tr("Parcours {0} : {1} %",NLV[lv()],lvPc())}"><i style="width:${lvPc()}%"></i></div>
     <div class="stiles">${tile("🔥",curStreak(),tr("série"))}${tile("🏆",S.best||0,tr("record"))}${tile("📅",S.days||0,tr("jours étudiés"))}${tile("📚",done,tr("mots maîtrisés"))}</div>
     ${calHtml()}${wkEmpty()?"":`${wkChart()}<p class="skl">${tr("XP par jour · trait pointillé = objectif du jour")}</p>`}
     ${cutHtml()}
@@ -2610,7 +2616,7 @@ function prog(t){LK2=0;
     const all=QU.every(x=>q.cl[x.id]);
     const lr=[...new Set([...Object.keys(TIT),...Object.keys(RL)].map(Number))].sort((a,b)=>a-b).filter(l=>l>1).map(l=>`<li>${i.L>=l?"✅":"🔒"} ${tr("Niv. {0}",l)} : ${lrw(l)}</li>`).join("");
     const sr=Object.keys(RS).map(Number).map(m=>`<li>${(S.bd||{})[m]?"✅":"🔒"} ${tr("{0} jours d'affilée",m)} : ${srw(m)}</li>`).join("");
-    body=(all?`<div class="qst done" style="opacity:1;text-align:center"><b>🎉 ${tr("Toutes les quêtes sont terminées !")}</b><small style="display:block;margin-top:4px">${tr("Pour en débloquer de nouvelles, reviens dans {0}.",qLeft())}</small></div>`:`<p class="sub">${tr("Les quêtes se renouvellent 24 h après le début du cycle. Chacune rapporte des pièces 🪙.")} ${tr("Nouvelles quêtes dans {0}",qLeft())}</p>`)+QU.map(x=>{const v=Math.min(q[x.f]||0,x.g),d=!!q.cl[x.id];return `<div class="qst${d?" done":""}"><div><b>${d?"✅":"🎯"} ${tr(x.n)}</b><small>+${x.c} 🪙</small></div><div class="bar"><i style="width:${Math.round(100*v/x.g)}%"></i></div><small>${v} / ${x.g}</small></div>`}).join("")+`<div class="qst"><div><b>🔥 ${tr("Objectif du jour")}</b><small>+10 🪙</small></div><div class="bar"><i style="width:${Math.min(100,Math.round(100*dxp()/goal()))}%"></i></div><small>${dxp()} / ${goal()} XP</small></div><h3>${tr("Récompenses")}</h3><details><summary>${tr("Récompenses de niveau")}</summary><ul class="rw">${lr}</ul></details><details><summary>${tr("Récompenses de série")}</summary><ul class="rw">${sr}</ul></details>`;
+    body=`<p><b>${tr("Niveau de joueur {0}",i.L)} · ${titleOf(i.L)}</b><br>${i.x} XP${i.L<50?` · ${tr("encore {0} XP pour le niveau {1}",i.hi-i.x,i.L+1)}`:""}</p><div class="bar" style="margin:0 0 14px"><i style="width:${i.pc}%"></i></div>`+(all?`<div class="qst done" style="opacity:1;text-align:center"><b>🎉 ${tr("Toutes les quêtes sont terminées !")}</b><small style="display:block;margin-top:4px">${tr("Pour en débloquer de nouvelles, reviens dans {0}.",qLeft())}</small></div>`:`<p class="sub">${tr("Les quêtes se renouvellent 24 h après le début du cycle. Chacune rapporte des pièces 🪙.")} ${tr("Nouvelles quêtes dans {0}",qLeft())}</p>`)+QU.map(x=>{const v=Math.min(q[x.f]||0,x.g),d=!!q.cl[x.id];return `<div class="qst${d?" done":""}"><div><b>${d?"✅":"🎯"} ${tr(x.n)}</b><small>+${x.c} 🪙</small></div><div class="bar"><i style="width:${Math.round(100*v/x.g)}%"></i></div><small>${v} / ${x.g}</small></div>`}).join("")+`<div class="qst"><div><b>🔥 ${tr("Objectif du jour")}</b><small>+10 🪙</small></div><div class="bar"><i style="width:${Math.min(100,Math.round(100*dxp()/goal()))}%"></i></div><small>${dxp()} / ${goal()} XP</small></div><h3>${tr("Récompenses")}</h3><details><summary>${tr("Récompenses de niveau")}</summary><ul class="rw">${lr}</ul></details><details><summary>${tr("Récompenses de série")}</summary><ul class="rw">${sr}</ul></details>`;
   }else{
     const fl=[["acc","Mascotte"],["bg","Fonds d'écran"],["av","Avatar"]];
     const items=SHOP.filter(z=>z.t===SF);
@@ -5729,6 +5735,7 @@ function lkErr(el){
 function pstart(id){
   const st=pathPlan().map[id];if(!st)return;
   const it0=pathItems().find(x=>x.id===id);if(it0&&it0.lock)return;
+  try{if(xcOffer(id))return}catch(e){}
   if(st.sit){sitGo(id,st);return}
   if(st.zs){zsStart(id,st);return}
   if(id[0]==="k"&&typeof pfFreeze==="function")pfFreeze(id);
@@ -5840,8 +5847,10 @@ function chSeen(k){S.chs=S.chs||{};S.chs[k]=1;save();const e=document.querySelec
 /* bandeau compact : niveau, défi du jour et révisions sur une seule ligne, pour laisser voir le chemin */
 function hsDc(){try{const c=dcGet(),D=dcDef();return `<div class="hsdt${c.ok?" ok":""}"><span aria-label="${tr("Défi du jour")}">${D.i} ${tr(D.n)}</span><em>${c.ok?"✓":D.g>1?c.p+"/"+D.g:"+20 🪙"}</em>${!c.ok&&D.g>1?`<i style="width:${Math.round(100*c.p/D.g)}%"></i>`:""}</div>`}catch(e){return ""}}
 function hstrip(){const i=xpInfo(),n=mkDueN(),dc="",dt=hsDc();
-  return `<div class="hstrip"><div class="hsr"><button class="hsc hsl" onclick="prog()"><b>${tr("Niv. {0}",i.L)}</b><span class="bar"><i style="width:${i.pc}%"></i></span></button>${dc}${n?`<button class="hsc hsv" onclick="start('Révision')" aria-label="${tr("À revoir aujourd'hui : {0}",n)}"><i>🔁</i>${n}</button>`:""}</div>${dt}</div>`}
-function hero(){const i=xpInfo();return `<button class="stlvl" onclick="prog()"><b>${tr("Niv. {0}",i.L)}</b><span class="bar"><i style="width:${i.pc}%"></i></span><span>${i.L>=50?i.x:(i.x-i.lo)+"/"+(i.hi-i.lo)}</span></button>`}
+  return `<div class="hstrip"><div class="hsr"><button class="hsc hsl" onclick="prog()" aria-label="${tr("Parcours {0} : {1} %",NLV[lv()],lvPc())}"><b>${NLV[lv()]}</b><span class="bar"><i style="width:${lvPc()}%"></i></span></button>${dc}${n?`<button class="hsc hsv" onclick="start('Révision')" aria-label="${tr("À revoir aujourd'hui : {0}",n)}"><i>🔁</i>${n}</button>`:""}</div>${dt}</div>`}
+function hero(){const p=lvPc();return `<button class="stlvl" onclick="prog()"><b>${NLV[lv()]}</b><span class="bar"><i style="width:${p}%"></i></span><span>${p} %</span></button>`}
+/* 2.1 (14/12) : avancement dans le parcours du niveau CECR (étapes validées), le seul niveau affiché à l'accueil et dans Progrès */
+function lvPc(){try{const it=pathItems().filter(x=>!x.test&&!x.opt);return it.length?Math.round(100*it.filter(x=>x.done).length/it.length):0}catch(e){return 0}}
 function heroOld(){const i=xpInfo(),d=S.last?Math.floor((Date.now()-new Date(S.last).getTime())/864e5):0;return `<button class="hero2" onclick="prog()"><span class="hm">${mas(d>=3?"dodo":"content",52)}</span><span class="hi"><span class="lt"><b>${tr("Niv. {0}",i.L)} · ${titleOf(i.L)}</b><em${S.last===dayK()?"":' class="dim"'}>🔥 ${curStreak()} · 🪙 ${S.co||0}</em></span><div class="bar"><i style="width:${i.pc}%"></i></div><small>${i.L>=50?i.x+" XP":(i.x-i.lo)+" / "+(i.hi-i.lo)+" XP"} · 🎯 ${dxp()>=goal()?tr("Objectif atteint ✅"):tr("{0} / {1} XP aujourd'hui",dxp(),goal())}</small></span></button>`}
 function welcome(){welcomeOb()}
 let R,T;
@@ -6612,7 +6621,7 @@ function rpQ(u){if(!R||R.mode!=="lesson"||!R.rpq||!R.rpq.length||!u&&R.rvs&&R.rv
   const c=mkCand(it.k,mkIdx());if(!c)return rpQ(u);let q=null,alt=null;
   for(let i=0;i<4&&!q;i++){let z=null;try{z=mkRvQ(c,c.t==="w"?[c.w]:[])}catch(e){z=null}if(!z||z.key!==it.k)continue;if(z.ty!==it.ty)q=z;else alt=alt||z}
   q=q||alt;if(!q)return rpQ(u);q.rpz=1;q.rpl=smVar("rpz");return q}
-function next(){if(R.n>=10)return end();if(R.dsq&&R.n>=(R.rvp||[]).length){const d=R.dsq;R.dsq=null;if(d.sh){discShow(d.di,()=>{SCR="home";INL=1;try{adFix(d.st)}catch(e){}next()},d.di.intro);return}try{adFix(d.st)}catch(e){}}
+function next(){if(R.n>=10)return end();if(R.xq){const q=R.xq[R.n];if(q){R.q=q;show();return}}if(R.dsq&&R.n>=(R.rvp||[]).length){const d=R.dsq;R.dsq=null;if(d.sh){discShow(d.di,()=>{SCR="home";INL=1;try{adFix(d.st)}catch(e){}next()},d.di.intro);return}try{adFix(d.st)}catch(e){}}
   if(R.zs){const q=zsQ();if(q){R.q=q;show();return}}if(R.rvp&&R.n<R.rvp.length){const q=rvpQ();if(q){R.q=rcPrep(q);show();return}}if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=rpQ(1)}catch(e){q=null}if(!q)try{q=apQ()}catch(e){q=null}if(!q)try{q=rpQ()}catch(e){q=null}if(!q)try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
 /* nouveautés ancrées en phrase : mot de l'étape reconnu dans une phrase (APCFG.c), puis écrit dans une phrase (APCFG.p) */
 function apQ(){if(!R||R.mode!=="lesson"||R.sk)return null;const sr=S.sr||{};
@@ -6643,7 +6652,7 @@ function apQ(){if(!R||R.mode!=="lesson"||R.sk)return null;const sr=S.sr||{};
    seulement si la dernière action vient du clavier (KBM), pour ne rien changer au toucher ni à la souris */
 var KBM=0;try{addEventListener("keydown",e=>{if(["Tab","Enter"," ","ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key))KBM=1},true);addEventListener("pointerdown",()=>{KBM=0},true)}catch(e){}
 function kbFocus(sel){if(!KBM)return;try{const a=document.activeElement;if(sel){const c=document.querySelector(sel);if(c){c.focus({preventScroll:true});return}}if(a&&a!==document.body&&document.contains(a))return;const h=document.querySelector(".q h2")||document.querySelector(".q");if(h){if(!h.hasAttribute("tabindex"))h.tabIndex=-1;h.focus({preventScroll:true})}}catch(e){}}
-function show(){stopSp();R.done=false;R.idk=0;R.mf=0;draw();kbFocus();/*N8 : texte long trop haut pour l'écran → son encadré défile (au moins 120 px visibles), le reste de l'exercice reste à l'écran*/try{const q=document.querySelector('.q');document.querySelectorAll('.q h2 .txt').forEach(t=>{if(innerWidth<=600&&q){let y=0,e=q;while(e){y+=e.offsetTop;e=e.offsetParent}const ov=y+q.offsetHeight-scrollY+12-innerHeight;/* mesure sans l'animation d'entrée (transform) */if(ov>0)t.style.maxHeight=Math.max(120,t.clientHeight-ov)+'px'}const u=()=>{t.classList.toggle('n8s',t.scrollHeight>t.clientHeight+2);t.classList.toggle('n8e',t.scrollTop+t.clientHeight>=t.scrollHeight-2)};u();t.addEventListener('scroll',u,{passive:true})})}catch(x){}try{if(R.q&&R.q.zh){const e=document.querySelector('.q');if(e&&!e.querySelector('.zsh'))e.insertAdjacentHTML('afterbegin','<p class="skl zsh">'+R.q.zh+'</p>')}}catch(x){}try{if(R.q&&(R.q.rvw||R.q.rpz)){const e=document.querySelector('.q');if(e&&!e.querySelector('.rvb'))e.insertAdjacentHTML('afterbegin','<span class="rvb">🔁 '+tr(R.q.rpz?R.q.rpl:"Révision")+'</span>')}}catch(x){}try{const e=document.querySelector('.q');if(e){if(e.classList.contains('qin')){e.classList.remove('qin');void e.offsetWidth}e.classList.add('qin')}}catch(x){}try{axPre(R.q.sa||(R.q.say?[R.q.say]:[]));if(R.q.es&&["speak","speakF","speakC","speakQ"].includes(R.q.ty))axPre([R.q.es])}catch(x){}if(["listen","listenP","listenT","exL","dict","rep","speakQ","pic","tfL"].includes(R.q.ty))aud("q",R.q.sa||[R.q.say]);setTimeout(()=>{const e=document.getElementById("ti");if(e&&!R.done)e.focus()},60)}
+function show(){stopSp();R.qt0=performance.now();R.done=false;R.idk=0;R.mf=0;draw();kbFocus();/*N8 : texte long trop haut pour l'écran → son encadré défile (au moins 120 px visibles), le reste de l'exercice reste à l'écran*/try{const q=document.querySelector('.q');document.querySelectorAll('.q h2 .txt').forEach(t=>{if(innerWidth<=600&&q){let y=0,e=q;while(e){y+=e.offsetTop;e=e.offsetParent}const ov=y+q.offsetHeight-scrollY+12-innerHeight;/* mesure sans l'animation d'entrée (transform) */if(ov>0)t.style.maxHeight=Math.max(120,t.clientHeight-ov)+'px'}const u=()=>{t.classList.toggle('n8s',t.scrollHeight>t.clientHeight+2);t.classList.toggle('n8e',t.scrollTop+t.clientHeight>=t.scrollHeight-2)};u();t.addEventListener('scroll',u,{passive:true})})}catch(x){}try{if(R.q&&R.q.zh){const e=document.querySelector('.q');if(e&&!e.querySelector('.zsh'))e.insertAdjacentHTML('afterbegin','<p class="skl zsh">'+R.q.zh+'</p>')}}catch(x){}try{if(R.q&&(R.q.rvw||R.q.rpz)){const e=document.querySelector('.q');if(e&&!e.querySelector('.rvb'))e.insertAdjacentHTML('afterbegin','<span class="rvb">🔁 '+tr(R.q.rpz?R.q.rpl:"Révision")+'</span>')}}catch(x){}try{const e=document.querySelector('.q');if(e){if(e.classList.contains('qin')){e.classList.remove('qin');void e.offsetWidth}e.classList.add('qin')}}catch(x){}try{axPre(R.q.sa||(R.q.say?[R.q.say]:[]));if(R.q.es&&["speak","speakF","speakC","speakQ"].includes(R.q.ty))axPre([R.q.es])}catch(x){}if(["listen","listenP","listenT","exL","dict","rep","speakQ","pic","tfL"].includes(R.q.ty))aud("q",R.q.sa||[R.q.say]);setTimeout(()=>{const e=document.getElementById("ti");if(e&&!R.done)e.focus()},60)}
 var ADVB=0;
 function qOut(f){const e=document.querySelector('.q');if(!e||ADVB){f();return}ADVB=1;if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){try{f()}finally{setTimeout(()=>{ADVB=0},120)}return}e.classList.remove('qin');e.classList.add('qout');setTimeout(()=>{ADVB=0;f()},120)}
 function adv(){if(ADVB)return;if(R.mode==="test"){qOut(()=>{T.i++;tnext()})}else{qOut(()=>{R.n++;next()})}}
@@ -6892,7 +6901,10 @@ function finCore(good,sol,key,msg){
   try{rpNote(q,key,ks)}catch(e){}
   /* chantier 3 : notions d'appui de la phrase (preuves des paliers 1–2 seulement, jamais de date) puis une explication au plus */
   try{const fo=s<1?xpFoc(ev):"";qNotions(q).appuis.forEach(x=>mkApp(x.key,q,x.s!=null?x.s:s,x.pr!=null?x.pr:!!fo&&(" "+x.f+" ").includes(" "+fo+" ")))}catch(e){}
-  let X=null;try{const ua=R.ua!=null?R.ua:((document.getElementById("ti")||{}).value||"");X=xpl(q,ks,ev,p0,sol,ua)}catch(e){X=null}R.ua=null;
+  let X=null,ua0="";try{const ua=ua0=R.ua!=null?R.ua:((document.getElementById("ti")||{}).value||"");X=xpl(q,ks,ev,p0,sol,ua)}catch(e){X=null}R.ua=null;
+  /* 14/12 : réussite et temps par format (diagnostic local) ; confusion précise entre deux notions d'une paire, gardée d'une séance à l'autre */
+  if(!R.xq&&!q.p2)try{dgFmt(q.ty,s,R.qt0?performance.now()-R.qt0:0)}catch(e){}
+  if(ks<1&&ua0&&R.mode==="lesson"&&!R.xq)try{const k=xkFind(q,sol,ua0,1);if(k)xcRec(k)}catch(e){}
   let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else if(!q.p2)tp=tpGet(q);
   save();
   /* lot 3 : en leçon, l'encouragement vient de la seule mascotte au-dessus de la carte ; la correction ne donne que la réponse */
@@ -7059,18 +7071,21 @@ function tstage(){
 }
 function tskip(){if(R.done)return;R.done=true;T.skip++;T.skipAll++;adv()}
 function tidk(){if(R.done)return;R.idk=1;fin(false,R.q.sol,null)}
+/* 2.5 (14/12) : le test de passage (sans aide) montre aussi le résultat de chaque compétence évaluée */
+function tkHtml(){try{const ks=Object.keys(T.k||{}).filter(k=>T.k[k]&&T.k[k].n>0);if(!ks.length)return "";
+  return `<p class="skl">${tr("Résultats par compétence")} : ${ks.map(k=>`${gl(SK[k]||k)} <b>${Math.round(100*Math.max(0,T.k[k].c)/T.k[k].n)} %</b>`).join(" · ")}</p>`}catch(e){return ""}}
 function tend(){
   if(T.from&&T.pass<T.from){
     const hadRat=(S.rat||{})[lg()]&&S.rat[lg()].lvl===lv(),rat=hadRat||mainDone();if(rat)mkRat();
     S.lvSnz=0;save();FX.play("good");
     const r=T.res[T.from],v=r?Math.round(r.sc*100):0,wk=r&&r.skOk===false?Object.keys(T.k||{}).filter(k=>{const z=T.k[k];return z&&z.n>=2&&z.c/z.n<.5}).map(k=>gl(SK[k]||k)):[];
-    $.innerHTML=head()+`<div class="q end">${mas("content",110)}<p><b>${tr("Pas encore tout à fait.")}</b></p><p>${rat?tr("Ton niveau reste {0}. J'ai préparé un parcours de rattrapage sur tes points faibles : à la fin, tu repasseras le test.",`<b>${NL[lv()]}</b>`):tr("Ton niveau reste {0}. Continue le parcours : l'appli te reproposera un test quand tu seras prêt(e).",`<b>${NL[lv()]}</b>`)}</p><p class="skl">${NL[T.from]} : <b>${v} %</b></p>${wk.length?`<p class="skl">${tr("Pour valider, chaque compétence doit atteindre au moins 50 % : à renforcer, {0}.",wk.join(", "))}</p>`:""}<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button></div>`;return}
+    $.innerHTML=head()+`<div class="q end">${mas("content",110)}<p><b>${tr("Pas encore tout à fait.")}</b></p><p>${rat?tr("Ton niveau reste {0}. J'ai préparé un parcours de rattrapage sur tes points faibles : à la fin, tu repasseras le test.",`<b>${NL[lv()]}</b>`):tr("Ton niveau reste {0}. Continue le parcours : l'appli te reproposera un test quand tu seras prêt(e).",`<b>${NL[lv()]}</b>`)}</p><p class="skl">${NL[T.from]} : <b>${v} %</b></p>${tkHtml()}${wk.length?`<p class="skl">${tr("Pour valider, chaque compétence doit atteindre au moins 50 % : à renforcer, {0}.",wk.join(", "))}</p>`:""}<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button></div>`;return}
   const ps=T.pass?T.res[T.pass].sc:0,solid=!T.pass||ps>=.75;
   S.lvl=T.cap?Math.min(5,T.pass+1):T.pass===0?1:T.pass>=5?5:(solid?T.pass+1:T.pass);S.sk=S.sk||{};
   ALL.forEach(w=>{if((w[2]||1)<S.lvl)S.sc[w[0]]=Math.max(S.sc[w[0]]||0,2)});
   Object.keys(SK).forEach(k=>{const z=T.k[k];if(z&&z.n)S.sk[k]=z.c/z.n});save();
   FX.play("level");
-  if(T.cap){const v=Math.round(T.res[T.pass].sc*100);$.innerHTML=head()+`<div class="q end">${mas("bravo",110)}<p>${gl(CL.ok1)}</p><div class="big" style="font-size:32px">${NL[T.pass]}</div><p>${tr(CL.ok2,`<b>${NL[S.lvl]}</b>`)}</p><p class="skl">${NL[T.pass]} : <b>${v} %</b> ✅</p><button class="btn" onclick="home()">${gl(CL.ok3)}</button></div>`;try{FX.confetti()}catch(e){}return}
+  if(T.cap){const v=Math.round(T.res[T.pass].sc*100);$.innerHTML=head()+`<div class="q end">${mas("bravo",110)}<p>${gl(CL.ok1)}</p><div class="big" style="font-size:32px">${NL[T.pass]}</div><p>${tr(CL.ok2,`<b>${NL[S.lvl]}</b>`)}</p><p class="skl">${NL[T.pass]} : <b>${v} %</b> ✅</p>${tkHtml()}<button class="btn" onclick="home()">${gl(CL.ok3)}</button></div>`;try{FX.confetti()}catch(e){}return}
   const nxt=T.res[T.pass+1],part=!T.pass&&T.res[1]&&T.res[1].sc>=.35?`<p class="skl">${tr("Tu connais déjà quelques bases : le niveau A1 est en cours d'acquisition.")}</p>`:"";
   const rows=[1,2,3,4,5].filter(l=>T.res[l]).map(l=>{const r=T.res[l],v=Math.round(r.sc*100);return `${NL[l]} : <b>${v} %</b> ${r.sc>=.6?"✅":"—"}`}).join("<br>");
   $.innerHTML=head()+`<div class="q end">${mas("bravo",110)}<p>${tr("Niveau estimé")}</p><div class="big" style="font-size:32px">${NL[Math.max(1,T.pass)]}</div>${part}${T.pass&&!solid?`<p class="skl">${tr("Palier validé de justesse : on le consolide avant de passer au suivant.")}</p>`:""}<p>${tr("Les exercices se concentrent maintenant sur {0}, avec plus d'entraînement sur tes points faibles.",`<b>${NL[S.lvl]}</b>`)}</p>${S.lvl>1?`<p class="skl">${tr("Les mots des niveaux précédents sont comptés comme déjà vus : ils reviennent en révision, pas en découverte.")}</p>`:""}<p class="skl">${rows}</p><p class="skl">${tr("Score par palier, corrigé du hasard : une mauvaise réponse fait perdre des points, « Je ne sais pas » n'en fait pas perdre. Il faut 60 % pour valider un palier.")}</p>${T.skipAll?`<p class="skl">${tr("{0} question(s) d'écoute ignorée(s) : l'écoute n'a pas été testée à fond.",T.skipAll)}</p>`:""}${T.pass===5?`<p class="skl">${tr("Tu as validé tous les paliers, jusqu'au C1 : excellent niveau !")}</p>`:""}<button class="btn" onclick="obNext()">${tr("Commencer")}</button></div>`;
@@ -13026,6 +13041,64 @@ html body .obt div{animation:obin var(--mm) var(--mo) backwards;animation-delay:
 @media (prefers-reduced-motion:reduce){.smSp,.smLd::after{animation:smSpF 1.6s ease-in-out infinite alternate!important}}
 @keyframes smSpF{from{opacity:1}to{opacity:.35}}
 </style>
+<script id="sm-diag-js">
+/* ===== Diagnostic local et confusions (14/12, choix de Max : propositions 1.1, 3.1, 3.2, 4.3, 4.4) =====
+   Rien ne quitte l'appareil. Par langue étudiée :
+   - S.dg[l].r[b] = [réussite cumulée, révisions] : révisions échues d'une notion déjà suivie, rangées par boîte avant la révision,
+     donc par intervalle qui vient de s'écouler (SRI) → rétention réellement observée. Sert à régler les intervalles, à la main pour l'instant.
+   - S.dg[l].f[type] = [réponses, réussite cumulée, durée cumulée (ms), réponses chronométrées] : réussite et temps par format d'exercice
+     (leçons, révisions ; ni test de niveau ni production ouverte). Sert à juger, chiffres à l'appui, les formats proches (3.2).
+   - S.xc[l][paire] = {n confusions, ds jours distincts récents, f jour de la dernière séance ciblée} : confusions précises entre les deux
+     notions d'une paire XK (ser/estar…), repérées par xkFind dans une réponse fausse. Après des confusions sur 2 jours différents,
+     une séance courte est PROPOSÉE avant l'étape suivante (jamais imposée, « Plus tard » la repousse au lendemain, une par jour au plus). */
+function dgL(){S.dg=S.dg||{};return S.dg[lg()]=S.dg[lg()]||{r:{},f:{}}}
+function dgRet(b,v){const r=dgL().r,z=r[b]=r[b]||[0,0];z[0]=Math.round((z[0]+v)*100)/100;z[1]++}
+function dgFmt(ty,v,ms){if(!ty)return;const f=dgL().f,z=f[ty]=f[ty]||[0,0,0,0];z[0]++;z[1]=Math.round((z[1]+(+v||0))*100)/100;if(ms>300&&ms<12e4){z[2]+=Math.round(ms);z[3]++}}
+function xcL(){S.xc=S.xc||{};return S.xc[lg()]=S.xc[lg()]||{}}
+function xcRec(k){const L=xcL(),e=L[k.id]=L[k.id]||{n:0,ds:[]},d=dayN();e.n++;if(!e.ds.includes(d)){e.ds.push(d);if(e.ds.length>6)e.ds.shift()}}
+/* phrases de la séance : phrases du niveau (PH) et exemples de la paire qui contiennent une forme de la paire ;
+   l'intrus est la forme correspondante de l'autre notion (même rang dans la liste, ex. soy ↔ estoy) */
+const XCI={};
+function xcItems(k){const ck=lg()+":"+lv()+":"+k.id;if(XCI[ck])return XCI[ck];
+  const row=(XK[lg()]||"").trim().split("\n").map(x=>x.split("|")).find(f=>f[0]===k.id);if(!row)return XCI[ck]=[];
+  const A=row[2].split(","),B=row[3].split(","),F=A.map((f,i)=>({f,s:0,i})).concat(B.map((f,i)=>({f,s:1,i}))).sort((x,y)=>y.f.length-x.f.length);
+  const rx=f=>new RegExp("(^|[^\\p{L}])("+f.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")(?![\\p{L}])","iu"),cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+  const src=(PH||[]).filter(x=>(x[2]||1)<=lv()).map(x=>[x[0],x[1]]).concat([[k.ea,gl(k.fa)],[k.eb,gl(k.fb)]]),out=[],seen=new Set();
+  for(const [es,fr] of src){if(!es)continue;for(const z of F){const m=rx(z.f).exec(es);if(!m)continue;const O=z.s?A:B;if(z.i>=O.length&&O.length>1)break;
+    const g=m[2];let b=O[Math.min(z.i,O.length-1)];if(/^\p{Lu}/u.test(g))b=cap(b);if(nzI(g)===nzI(b))break;
+    const st=m.index+m[1].length,gap=es.slice(0,st)+"___"+es.slice(st+g.length);if(!seen.has(gap)){seen.add(gap);out.push({gap,g,b,es,fr})}break}}
+  return XCI[ck]=out}
+function xcDue(){const L=xcL(),sn=(S.xc.snz||{})[lg()];if(sn===dayN())return null;const P=xkP(lg());
+  return Object.keys(L).map(id=>[P.find(x=>x.id===id),L[id]]).filter(([k,e])=>k&&k.l<=lv()&&(e.ds||[]).length>=2&&xcItems(k).length>=3).sort((a,b)=>b[1].n-a[1].n).map(x=>x[0])[0]||null}
+function xcSnz(){S.xc=S.xc||{};(S.xc.snz=S.xc.snz||{})[lg()]=dayN();save()}
+function xcOffer(pid){if(R&&R.mode==="test")return false;const k=xcDue();if(!k)return false;SCR="home";
+  $.innerHTML=head()+`<div class="q end" style="text-align:left">${mas("content",90)}<p><b>${tr("Petite séance ciblée")}</b></p><p>${tr("Tu confonds parfois {0}. Une séance courte pour bien les distinguer ?",`<b translate="no">${esc(k.t)}</b>`)}</p><div class="whyb" style="margin:10px 0 14px">${xkH(k)}</div><button class="btn" onclick="xcGo('${k.id}')">${tr("Faire la séance")}</button> <button class="btn ghost" onclick="xcLater('${pid}')">${tr("Plus tard")}</button></div>`;return true}
+function xcLater(pid){xcSnz();pstart(pid)}
+function xcGo(id){const k=xkP(lg()).find(x=>x.id===id);if(!k)return home();const it=shuf(xcItems(k));if(it.length<3)return home();
+  const L=xcL(),e=L[id]||{n:0};e.ds=[];e.f=dayN();L[id]=e;xcSnz();
+  const five=[0,1,2,3,4].map(i=>it[i%it.length]),h=x=>x.gap+(x.fr?" ("+x.fr+")":"");
+  /* d'abord choisir entre les deux formes, puis écrire la forme qui manque (sans propositions) */
+  const qs=five.map(x=>({ty:"exc",key:null,g:x.g,o:shuf([x.g,x.b]),h:h(x),sol:x.es})).concat(shuf(five).map(x=>({ty:"excT",key:null,g:x.g,acc:[x.g],h:h(x),sol:x.es,rcd:1})));
+  start(tr("Distinguer {0}",k.t),null,null,{xq:qs,xk:id})}
+/* écran de diagnostic (Paramètres › Aide) : pour régler l'appli, pas pour noter l'apprenant ; textes en français seulement */
+const DGFAM=[["Vrai ou faux",["tf","tfL"]],["Sens d'une expression",["exM","exL","exE"]],["Phrase à trou",["cloze","exc","excV","excT"]],["Écoute",["listen","listenP","listenT"]],["Mise en situation (choix)",["zdC","zdP","zdL"]]];
+function dgShow(){SCR="setg:aid";const D=dgL(),pc=(a,b)=>b?Math.round(100*a/b)+" %":"–";
+  const ret=[0,1,2,3,4,5].map(b=>{const z=D.r[b]||[0,0],v=z[1]?z[0]/z[1]:null;const w=z[1]<20?"pas encore assez de révisions (20)":v<.8?"intervalle sans doute trop long":v>.95?"intervalle qui pourrait s'allonger":"dans la cible";
+    return `<li>${b?"après "+SRI[b]+" j":"révision du jour même ou du lendemain"} : <b>${pc(z[0],z[1])}</b> (${z[1]}) · ${w}</li>`}).join("");
+  const st=t=>{const z=D.f[t]||[0,0,0,0];return{n:z[0],r:z[0]?z[1]/z[0]:0,t:z[3]?z[2]/z[3]/1000:0}},ln=t=>{const x=st(t);return `${t} : ${x.n} rép. · ${pc(x.r*x.n,x.n)} · ${x.t?x.t.toFixed(1)+" s":"–"}`};
+  const fam=DGFAM.map(([n,ts])=>{const xs=ts.map(st),ok=xs.every(x=>x.n>=30);let v="pas assez de réponses (30 par format)";
+    if(ok){const r=xs.map(x=>x.r),t=xs.map(x=>x.t).filter(Boolean);v=Math.max(...r)-Math.min(...r)<.05&&(!t.length||Math.max(...t)/Math.min(...t)<1.2)?"résultats presque identiques : candidats à la fusion":"ils se distinguent : à garder"}
+    return `<li><b>${n}</b> · ${v}<br><small>${ts.map(ln).join("<br>")}</small></li>`}).join("");
+  const all=Object.keys(D.f).sort((a,b)=>D.f[b][0]-D.f[a][0]).map(ln).join("<br>");
+  const P=xkP(lg()),X=xcL(),cf=Object.keys(X).map(id=>{const k=P.find(x=>x.id===id),e=X[id];return `<li>${esc(k?k.t:id)} : ${e.n} confusion(s), ${(e.ds||[]).length} jour(s) récents${e.f!=null?" · séance faite il y a "+(dayN()-e.f)+" j":""}</li>`}).join("");
+  $.innerHTML=head()+`<div class="q" style="text-align:left"><h2>${tr("Mes données d'apprentissage")}</h2><p class="skl">Calculées sur cet appareil, pour la langue étudiée. Rien n'est envoyé.</p>
+<h3>Rétention par intervalle</h3><p class="skl">Part des révisions prévues réussies. Cible : 80 à 95 %.</p><ul>${ret}</ul>
+<h3>Formats proches</h3><ul>${fam}</ul>
+<h3>Confusions entre notions</h3>${cf?`<ul>${cf}</ul>`:`<p class="skl">Aucune pour l'instant.</p>`}
+<details><summary>Tous les formats</summary><p class="skl">${all||"–"}</p></details>
+<p><button class="btn ghost" onclick="dgCopy()">Copier les données</button> <button class="btn" onclick="setg('aid')">${tr("Retour")}</button></p></div>`}
+function dgCopy(){try{navigator.clipboard.writeText(JSON.stringify({l:lg(),dg:(S.dg||{})[lg()]||{},xc:(S.xc||{})[lg()]||{}}));toasts(["Copié"])}catch(e){}}
+</script>
 <style id="sm-setg">
 .sgp .sgu{display:flex;align-items:center;gap:12px;margin:2px 0 16px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--az) 8%,var(--card))}
 .sgp .sgu>i{font-style:normal;font-size:30px;line-height:1}.sgp .sgu b{display:block;font-size:17px}.sgp .sgu small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
@@ -13057,7 +13130,7 @@ function body(k){const g=goal();
   if(k==="lng")return `<div class="sgr"><span>${tr("Langue de l'interface")}</span>${uisel()}</div><p class="sgx">${tr("La langue que tu apprends se choisit en haut de l'écran. Ta progression est gardée pour chacune.")}</p><div class="sga"><button class="btn ghost" onclick="langInfo()">${tr("Comprendre les langues")}</button></div>`;
   if(k==="cmp")return `<h3>${tr("Compagnon")}</h3><div class="sgc" role="group" aria-label="${tr("Compagnon")}">${MAS.map(([x,n])=>`<button class="chip${(S.mas||"gecko")===x?" on":""}" aria-pressed="${(S.mas||"gecko")===x}" onclick="sgSet('mas','${x}')">${n}</button>`).join("")}</div><h3>${tr("Son")}</h3><div class="sgc"><button class="chip${S.mute?"":" on"}" aria-pressed="${!S.mute}" onclick="sgSet('mute',false)">${tr("Activé")}</button><button class="chip${S.mute?" on":""}" aria-pressed="${!!S.mute}" onclick="sgSet('mute',true)">${tr("Coupé")}</button></div>`;
   if(k==="cpt")return `<p class="sgx">${syncT()}</p>${U?`<div class="sga"><button class="btn ghost" onclick="cpScr()">${tr("Copies de sécurité")}</button></div>`:""}`;
-  if(k==="aid")return `<div class="sga"><button class="btn ghost" onclick="obTour(1)">${tr("Revoir le tour")}</button></div><h3>${tr("Comment ça marche")}</h3><p class="sgx">${tr("Chaque bonne réponse dans une série vaut 10 XP, et une série parfaite (10/10) ajoute 5 XP, comptés à la fin de la série. Les XP font monter ton niveau de joueur, qui débloque des récompenses. La série 🔥 compte les jours d'affilée où tu termines au moins une série : si tu en manques un, elle repart à 1. Ton niveau de langue (A1, A2, B1) est à part : il dépend des mots que tu maîtrises, pas des XP.")}</p><p class="sgx">${tr("Les pièces 🪙 s'obtiennent avec les XP, les quêtes, l'objectif du jour et les montées de niveau. Elles s'échangent dans la boutique.")}</p>`;
+  if(k==="aid")return `<div class="sga"><button class="btn ghost" onclick="obTour(1)">${tr("Revoir le tour")}</button> <button class="btn ghost" onclick="dgShow()">${tr("Mes données d'apprentissage")}</button></div><h3>${tr("Comment ça marche")}</h3><p class="sgx">${tr("Chaque bonne réponse dans une série vaut 10 XP, et une série parfaite (10/10) ajoute 5 XP, comptés à la fin de la série. Les XP font monter ton niveau de joueur, qui débloque des récompenses. La série 🔥 compte les jours d'affilée où tu termines au moins une série : si tu en manques un, elle repart à 1. Ton niveau de langue (A1, A2, B1) est à part : il dépend des mots que tu maîtrises, pas des XP.")}</p><p class="sgx">${tr("Les pièces 🪙 s'obtiennent avec les XP, les quêtes, l'objectif du jour et les montées de niveau. Elles s'échangent dans la boutique.")}</p>`;
   return ""}
 window.setg=function(k){const m=document.getElementById("mn");if(m)m.remove();
   if(k&&!SG.some(x=>x[0]===k))k="";LK2=0;INL=0;try{stopSp()}catch(e){}SCR=k?"setg:"+k:"setg";
