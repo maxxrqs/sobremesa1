@@ -1,0 +1,36 @@
+# Ménage des anciennes branches (14/12, demande de Max). Lancement manuel seulement : Actions › « Ménage des branches » › Run workflow.
+# Sans cocher « confirmer », il ne fait qu'afficher la liste. Avec, il supprime toutes les branches sauf main et celles modifiées
+# depuis moins de 2 jours (travail en cours). Une branche dont des commits ne sont pas dans main est d'abord gardée sous
+# l'étiquette archive/<nom> : rien n'est perdu, on peut la recréer depuis cette étiquette.
+name: Ménage des branches
+on:
+  workflow_dispatch:
+    inputs:
+      confirmer:
+        description: "Supprimer vraiment (sinon : liste seulement)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  menage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Liste, archive et suppression
+        env:
+          CONFIRMER: ${{ inputs.confirmer }}
+        run: |
+          git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+          limite=$(date -d '2 days ago' +%s)
+          for r in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/); do
+            b=${r#origin/}
+            case "$b" in main|HEAD|origin) continue;; esac
+            [ "$(git log -1 --format=%ct "$r")" -gt "$limite" ] && { echo "gardée (récente) : $b"; continue; }
+            n=$(git rev-list --count "origin/main..$r")
+            if [ "$CONFIRMER" != "true" ]; then echo "à supprimer : $b ($n commit(s) hors de main)"; continue; fi
+            if [ "$n" != 0 ]; then git tag -f "archive/$b" "$r" && git push -q origin "refs/tags/archive/$b"; fi
+            git push -q origin --delete "$b" && echo "supprimée : $b"
+          done

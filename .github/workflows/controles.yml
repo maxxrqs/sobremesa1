@@ -1,0 +1,34 @@
+# Contrôles rapides à chaque envoi (14/12, demande de Max) : sans navigateur, quelques secondes.
+# 1) index.html et ses rangs précalculés sont à jour avec castellano.html (sinon : python3 build_pwa.py) ;
+# 2) les réserves ouvertes restent documentées (RESERVES.md) ;
+# 3) chaque mot du vocabulaire a un enregistrement (sinon voix de secours robotique, voir LISEZ-MOI section 3).
+# Ne déploie rien, ne lit aucun secret, ne modifie pas le dépôt.
+name: Contrôles avant publication
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: controles-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  controles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - name: index.html à jour (build_pwa.py --check)
+        if: always()
+        run: python build_pwa.py --check
+      - name: Réserves documentées (tests/reserves.py)
+        if: always()
+        run: python tests/reserves.py
+      - name: Vocabulaire enregistré (tests/audio_cover.py)
+        if: always()
+        run: python tests/audio_cover.py

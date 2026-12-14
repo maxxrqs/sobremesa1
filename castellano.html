@@ -2056,7 +2056,7 @@ function apMark(q){if(!q)return;const l=lg(),d=S.dsd||{},a=S.aph=S.aph||{},pf=l+
   if(R&&R.pid&&(q.ty==="conjT"||q.ty==="excT")){const st=(pathPlan().map||{})[R.pid];if(st&&st.ru)st.ru.forEach(r=>m(pf+"r:"+l+":"+r.c+":"+r.t))}}
 /* expression dans sa phrase d'exemple : sens en contexte (ctxC) ou expression à écrire dans la phrase (ctxP) ; sans exemple, l'expression à écrire d'après son sens */
 function apXQ(x,ty){const i=x.x?x.x.indexOf(x.e):-1,s=i>=0?x.x.slice(0,i)+"["+x.e+"]"+x.x.slice(i+x.e.length):null,m=gl(x.m);
-  if(ty==="ctxC"){if(!s)return null;const ds=nxUq(shuf(XP.filter(z=>z!==x&&gl(z.m)!==m&&z.l<=Math.max(x.l,lv()))),z=>gl(z.m)).slice(0,3);if(ds.length<3)return null;
+  if(ty==="ctxC"){if(!s)return null;const ds=nxUq(XP.filter(z=>z!==x&&gl(z.m)!==m&&z.l<=Math.max(x.l,lv())).map(z=>[z,Math.abs((z.l||1)-(x.l||1))*2+Math.random()*2.5]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]),z=>gl(z.m)).slice(0,3);if(ds.length<3)return null;
     return{ty:"ctxC",key:"e:"+x.e,p:ctxParts(s),say:x.x,es:x.x,g:m,o:shuf([m,...ds.map(z=>gl(z.m))]),sol:`${x.e} = ${m} · ${x.x} = ${gl(x.xf)}`}}
   return{ty:"ctxP",key:"e:"+x.e,p:s?ctxParts(s):["",x.e,""],es:x.e,say:s?x.x:x.e,xf:s?gl(x.xf):m,hint:m,sol:s?`${x.x} = ${gl(x.xf)}`:`${x.e} = ${m}`}}
 /* point de grammaire en attente → exercice écrit (séance de mise en pratique) */
@@ -5926,7 +5926,7 @@ const NX={
      mots de l'étape, sinon mots dus (Révision) ou de la liste, sinon vocabulaire du niveau ; longueur de phrase plafonnée par niveau */
   ctxC:{fb:"es2fr",mk(l){
     const ok=w=>{const e=ctxOf(w);return!!e&&nwd([ctxTxt(e.s)])<=CTXW[lvC(l)]},pool=nxPool(l),c=ctxCand(l).filter(ok),w=c.length?wpick(c):null;if(!w)return null;
-    const e=ctxOf(w),ds=nxUq(shuf(pool.filter(x=>x[1]!==w[1]&&x[0]!==w[0]&&!sameW(x,w))),x=>x[1]).slice(0,3);if(ds.length<3)return null;
+    const e=ctxOf(w),ds=nxUq(dsNear(pool.filter(x=>x[1]!==w[1]&&x[0]!==w[0]&&!sameW(x,w)),w),x=>x[1]).slice(0,3);if(ds.length<3)return null;
     return{ty:"ctxC",w,key:w[0],p:ctxParts(e.s),say:ctxTxt(e.s),es:ctxTxt(e.s),g:w[1],o:shuf([w[1],...ds.map(x=>x[1])]),sol:`${w[0]} = ${w[1]} · ${ctxTxt(e.s)} = ${gl(e.fr)}`}}},
   ctxP:{fb:"type",mk(l){
     const ok=w=>{const e=ctxOf(w);return!!e&&!/^-|suffixe|…|\.\.\./.test(w[0])&&nwd([ctxTxt(e.s)])<=CTXW[lvC(l)]},c=ctxCand(l).filter(ok),w=c.length?wpick(c):null;if(!w)return null;
@@ -6245,7 +6245,7 @@ function mkQ0(ty,l){
     const r=!l&&RLs(),ws=r&&r.ws&&r.ws.length>=(r.kn?1:3)?r.ws:null;
     if(ty==="odd"&&!(r&&r.gp&&r.gp.length>=4&&r.go&&r.go.length>=3))return mkQ0("es2fr",l);
     const w=wpick(ws||(l?ALL:P(r?r.t:"Mélange"))),dist=(r&&r.dp&&r.dp.length>3?r.dp:ALLL(l)).filter(x=>x[0]!==w[0]&&x[1]!==w[1]&&!sameW(x,w));
-    if(ty==="tf"){const ok=Math.random()<.5,sh=ok||!dist.length?w:pick(dist),o=[tr("Vrai"),tr("Faux")];return{ty,w,say:w[0],key:w[0],sol:`${w[0]} = ${w[1]}`,txt:w[0],m:sh[1],g:sh===w?o[0]:o[1],o}}
+    if(ty==="tf"){const ok=Math.random()<.5,sh=ok||!dist.length?w:pick(dsNear(dist,w).slice(0,4)),o=[tr("Vrai"),tr("Faux")];return{ty,w,say:w[0],key:w[0],sol:`${w[0]} = ${w[1]}`,txt:w[0],m:sh[1],g:sh===w?o[0]:o[1],o}}
     const mem=shuf(r.gp.filter(x=>x[1]!==w[1])).slice(0,3),it=pick(r.go.filter(x=>!mem.some(m=>m[1]===x[1])));
     return{ty,key:null,say:null,g:it[0],o:shuf([...mem.map(x=>x[0]),it[0]]),sol:`${it[0]} = ${it[1]}`,txt:""}
   }
@@ -6261,7 +6261,7 @@ function mkQ0(ty,l){
     const c=ear.flatMap(t=>D[t]).filter(x=>(x[2]||1)<=lv()&&!cur.has(x[0])&&(S.sr||{})[x[0]]);
     if(c.length>=4)rv=c;
   }
-  const rr=!l&&RLs(),pool=l?ALL:rv||(rr&&rr.ws&&rr.ws.length>=(rr.kn?1:4)?rr.ws:P(R.t)),w=l?pick(ALL.filter(x=>(x[2]||1)===l)):wpick(pool),o=shuf([w,...uq(shuf((rr&&rr.dp&&rr.dp.length>3&&!rv?rr.dp:pool.length>3?pool:ALLL(l)).filter(x=>x!==w&&x[1]!==w[1]&&x[0]!==w[0]&&!sameW(x,w))),ty==='es2fr'?1:0).slice(0,3)]);
+  const rr=!l&&RLs(),pool=l?ALL:rv||(rr&&rr.ws&&rr.ws.length>=(rr.kn?1:4)?rr.ws:P(R.t)),w=l?pick(ALL.filter(x=>(x[2]||1)===l)):wpick(pool),o=shuf([w,...uq(dsNear((rr&&rr.dp&&rr.dp.length>3&&!rv?rr.dp:pool.length>3?pool:ALLL(l)).filter(x=>x!==w&&x[1]!==w[1]&&x[0]!==w[0]&&!sameW(x,w)),w),ty==='es2fr'?1:0).slice(0,3)]);
   const f=ty==="es2fr";
   return{ty,w,say:w[0],key:w[0],sol:`${w[0]} = ${w[1]}`,g:f?w[1]:w[0],o:o.map(x=>f?x[1]:x[0]),rev:!!rv};
 }
@@ -6331,6 +6331,8 @@ function czMk(L,f){const cs=czCand(L,f[0]);if(!cs.length)return null;const z=cs[
   const up=/^\p{Lu}/u.test(z.g),cap=w=>up?w.charAt(0).toUpperCase()+w.slice(1):w,dc=z.dc.length?[pick(z.dc)]:[],o=shuf([z.g,...dc,...shuf(z.d.filter(x=>!dc.includes(x))).slice(0,3-dc.length)].map((x,k)=>x===z.g?x:cap(x)));/* forme proche de la traduction : au moins un intrus lui ressemble aussi*/
   const tx=ws.map((w,k)=>k===z.i?w.replace(z.pre+z.g,z.pre+"_____"):w).join(" ");return{txt:tx,g:z.g,o}}
 /*N7-END*/
+/* intrus proches du mot cherché (14/12) : même niveau et même longueur d'abord, pour qu'une expression C1 n'ait pas « la plage » ou « zéro » comme fausses réponses ; un peu de hasard garde la variété */
+const dsNear=(a,w)=>{const L=w[2]||1,nw=x=>String(x[0]).trim().split(/\s+/).length,n=nw(w);return a.map(x=>[x,Math.abs((x[2]||1)-L)*2+Math.min(2,Math.abs(nw(x)-n))+Math.random()*2.5]).sort((p,q)=>p[1]-q[1]).map(p=>p[0])};
 const PHL=l=>{const r=!l&&RLs();if(r&&r.kn)return r.kn.ph;const m=lvC(l),a=PH.filter(x=>(x[2]||1)<=m);return a.length>=8?a:PH},ALLL=l=>{const m=lvC(l),a=ALL.filter(x=>(x[2]||1)<=m);return a.length>=8?a:ALL};
 const selP=(l,k)=>{const r=!l&&RLs();if(r&&r.pp&&r.pp.length)return pick(r.pp);if(r&&r.kn){const cap=k?CAPW[k][lvC()]:99,a=r.kn.ph.filter(x=>nwd(x)<=cap),b=a.length?a:r.kn.ph;if(b.length)return pick(b.slice(0,12));const w=pick(r.ws&&r.ws.length?r.ws:r.kn.kw.length?r.kn.kw:ALL);return[w[0],w[1],w[2]||1]}if(l||!k)return sel(PH,l);const cap=CAPW[k][lvC()];for(let i=0;i<14;i++){const x=sel(PH,0);if(nwd(x)<=cap)return x}const ok=PH.filter(x=>(x[2]||1)<=lv()&&nwd(x)<=cap);return ok.length?pick(ok):sel(PH,0)};
 /*CECRL-END*/
