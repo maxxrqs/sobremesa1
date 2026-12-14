@@ -6862,7 +6862,20 @@ async function rec(){
 }
 /* PROG-v2 : l'XP récompense ce qui fait progresser — révision d'un mot dû bonifiée, mot déjà maîtrisé et pas encore à revoir, ou étape déjà réussie rejouée, moins rémunérés */
 function xpGain(s,sc0,due0,q){let f=1;if(q&&q.rvw)f*=1.5;else if(sc0>=4&&!due0)f*=.5;if(R&&R.pid&&((S.pth||{})[pthK(R.pid)]||0)>=8)f*=.5;return Math.max(1,Math.round(10*s*f))}
+/* 5.1 (14/12) : fin() et end() ne sont plus redéfinies par couches successives (elles l'étaient 4 et 6 fois).
+   Elles font elles-mêmes, dans l'ordre d'avant, ce que les couches faisaient autour d'elles ; les effets des animations
+   restent dans leurs blocs et s'inscrivent dans FINX / ENDX, appelés ici. */
+const FINX={},ENDX={};
 function fin(good,sol,key,msg){
+  const q=R&&R.q,inp=document.querySelector("#app .q input#ti"),uv=inp?inp.value:"",ev=R&&R.evr;
+  /* défi du jour (compétence de l'exercice réussi) */
+  try{if(R&&R.mode!=="test"&&(good===true||+good>=1)&&q){const t=q.ty,m=MODL[t];if(m==="co")dcAdd("co",1);if(m==="eo")dcAdd("eo",1);if(m==="ce")dcAdd("ce",1);if(m==="ee")dcAdd("ee",1);if(t==="conj"||t==="conjT")dcAdd("cj",1)}}catch(e){}
+  /* mots de la séance (fin de leçon) */
+  try{if(R&&R.mode!=="test"&&key){const s=good===true?1:good===false?0:+good||0;const W=R.wsn=R.wsn||{};W[key]=Math.min(W[key]===undefined?1:W[key],s)}}catch(e){}
+  const r=finCore.apply(this,arguments);
+  if(FINX.a1)FINX.a1(q,good);if(FINX.a2)FINX.a2(q,good,inp,uv,ev);
+  return r}
+function finCore(good,sol,key,msg){
   if(R.q&&R.q.void)return;
   const ev=R.evr;R.evr=null;R.xpo=0;
   const q=R.q,k=TYK[q.ty],s=good===true?1:good===false?0:Math.max(0,Math.min(1,+good||0)),full=s>=1,half=s>0&&s<1;R.done=true;if(typeof adpRec==="function")adpRec(q,s);
@@ -6892,6 +6905,16 @@ function fin(good,sol,key,msg){
 }
 function cuRun(){document.querySelectorAll(".cu").forEach(e=>{const to=Math.round((+e.dataset.to||0)*10)/10,t0=performance.now(),d=700+to*8;const f=t=>{const p=Math.min(1,(t-t0)/d);e.textContent=p<1?Math.round(to*(1-Math.pow(1-p,3))):sf(to);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
 function end(){
+  const lc=ENDX.liteIn?ENDX.liteIn():null,c3=ENDX.p3?ENDX.p3():null,r0=R;
+  try{if(typeof UNLQ!=="undefined"&&UNLQ&&R&&R.mode!=="test"&&SMAO.holdToasts)SMAO.holdToasts()}catch(e){}
+  try{if(R&&R.mode!=="test"){dcAdd("s3",1);if(R.ok>=10)dcAdd("perf",1,1)}}catch(e){}
+  let x;try{x=endCore.apply(this,arguments)}finally{if(lc)ENDX.liteOut(lc)}
+  if(ENDX.words)ENDX.words(r0);
+  try{rpSeen()}catch(e){}
+  if(ENDX.a3)ENDX.a3(c3);
+  if(lc)ENDX.lite(lc);
+  return x}
+function endCore(){
   INL=0;
   const bonus=R.ok===10?5:0;dayTick();addXp(R.xp+bonus);qTick(R.ok,10);
   let pm="",mrv="";if(R.pid){const pk=pthK(R.pid),pb=(S.pth||{})[pk]||0;S.pa=S.pa||{};S.pa[pk]=R.ok;S.fl=S.fl||{};S.fm=S.fm||{};
@@ -11916,10 +11939,9 @@ const MVX={gecko:{es:"es_laura",va:"va_lluc",ca:"ca_grau",gl:"gl_c",eu:"eu_antto
 /* Fin de séance plus gratifiante : le compagnon danse et commente, précision, meilleure série et mots travaillés pendant la séance */
 const ENW={es:["¡Increíble!","¡Muy bien hecho!","¡Vamos mejorando!","¡La próxima, mejor!"],va:["Increïble!","Molt ben fet!","Anem millorant!","La pròxima, millor!"],ca:["Increïble!","Molt ben fet!","Anem millorant!","La propera, millor!"],gl:["Incrible!","Moi ben feito!","Imos mellorando!","A próxima, mellor!"],eu:["Ikaragarria!","Oso ondo egina!","Hobetzen ari gara!","Hurrengoan, hobeto!"]};
 (function(){
-  const f0=window.fin;if(typeof f0==="function")window.fin=function(good,sol,key,msg){try{if(R&&R.mode!=="test"&&key){const s=good===true?1:good===false?0:+good||0;const W=R.wsn=R.wsn||{};W[key]=Math.min(W[key]===undefined?1:W[key],s)}}catch(e){}return f0.apply(this,arguments)};
   const fx=window.fxOk;if(typeof fx==="function")window.fxOk=function(g){fx(g);try{if(R&&g)R.bs=Math.max(R.bs||0,FXS)}catch(e){}};
-  const e0=window.end;if(typeof e0!=="function")return;
-  window.end=function(){const r=R;e0.apply(this,arguments);try{
+  /* 5.1 (14/12) : appelée par end() avec la séance qui vient de finir */
+  ENDX.words=function(r){try{
     const q=document.querySelector(".q.end.win");if(!q)return;const wm=q.querySelector(".wm"),ok=+r.ok||0,W=ENW[lg()]||ENW.es;
     /* fin allégée (05/12) : ni bulle ni carte « Précision » (l'anneau du score la donne déjà) */
     if(wm)wm.classList.add(ok>=4?"dance":"calm");
@@ -11952,8 +11974,6 @@ function dcHtml(){try{const c=dcGet(),D=dcDef(),p=Math.round(100*c.p/D.g);return
  /* le défi est défini après le premier affichage : on complète le bandeau s'il manque */
  try{const h=document.querySelector(".hstrip");if(h&&!h.querySelector(".hsdt"))h.insertAdjacentHTML("beforeend",hsDc())}catch(e){}
  const fx=window.fxOk;if(typeof fx==="function")window.fxOk=function(g){fx(g);try{if(g&&R&&R.mode!=="test"){if(FXS>=5)dcAdd("fl5",1,1);if(FXS>=9)dcAdd("fl9",1,1)}}catch(e){}};
- const f0=window.fin;if(typeof f0==="function")window.fin=function(good,sol,key,msg){try{if(R&&R.mode!=="test"&&(good===true||+good>=1)&&R.q){const t=R.q.ty,m=MODL[t];if(m==="co")dcAdd("co",1);if(m==="eo")dcAdd("eo",1);if(m==="ce")dcAdd("ce",1);if(m==="ee")dcAdd("ee",1);if(t==="conj"||t==="conjT")dcAdd("cj",1)}}catch(e){}return f0.apply(this,arguments)};
- const e0=window.end;if(typeof e0==="function")window.end=function(){try{if(R&&R.mode!=="test"){dcAdd("s3",1);if(R.ok>=10)dcAdd("perf",1,1)}}catch(e){}return e0.apply(this,arguments)};
  const h0=window.home;if(typeof h0!=="function")return;
  window.home=function(){const r=h0.apply(this,arguments);try{
   const hero=document.querySelector("#app .sthero");if(!hero)return r;
@@ -12019,7 +12039,7 @@ function rpUI(){if(!window.SOB_PUSH)return "";
   else if(S.rp)body=`<p>${tr("Activé : si ton objectif du jour n'est pas atteint, ton compagnon t'envoie un petit message vers")} <select id="rph" aria-label="${tr("Heure du rappel")}" onchange="rpHour(this.value)">${hs}</select></p><button class="chip" onclick="rpTest()">${tr("Envoyer un essai")}</button> <button class="chip" onclick="rpOff()">${tr("Désactiver le rappel")}</button>`;
   else body=`<p>${tr("Si ton objectif du jour n'est pas atteint, ton compagnon t'envoie un petit message vers")} <select id="rph" aria-label="${tr("Heure du rappel")}">${hs}</select></p><button class="chip" onclick="rpOn()">${tr("Activer le rappel")}</button>`;
   return `<h3>${tr("Rappel quotidien")}</h3><div class="mb">${body}<p class="skl" id="rpst" role="status"></p></div>`}
-(function(){const e0=window.end;if(typeof e0==="function")window.end=function(){const r=e0.apply(this,arguments);rpSeen();return r};
+(function(){
   const sm=window.setMas;if(typeof sm==="function")window.setMas=function(){const r=sm.apply(this,arguments);if(S.rp)rpPrefs();return r};
   addEventListener("load",()=>setTimeout(()=>{try{if(S.rp&&window.SOB_PUSH&&rpOK())rpPrefs()}catch(e){}},3000))})();
 </script>
@@ -12167,7 +12187,7 @@ const SMAO=window.SMAO=(function(){
   if(typeof t0==="function"){window.toasts=function(n){if(hold||unlOpen()){tq=tq.concat(n);return}return t0(n)};
     AO.holdToasts=function(){hold=1;clearTimeout(holdT);holdT=setTimeout(()=>{hold=0;flush()},4000)};
     try{new MutationObserver(()=>{if(unlOpen()){if(hold!==2){hold=2;clearTimeout(holdT)}}else if(hold===2){hold=3;setTimeout(flush,300)}}).observe(document.body,{childList:true})}catch(e){}
-    const e0=window.end;if(typeof e0==="function")window.end=function(){if(typeof UNLQ!=="undefined"&&UNLQ&&R&&R.mode!=="test")AO.holdToasts();return e0.apply(this,arguments)}}
+}
   return AO})();
 /* ===== Animations, lot 1 : enveloppes autour de draw() et fin(), sans modifier leur logique ===== */
 (function(){
@@ -12205,10 +12225,10 @@ if(typeof d0==="function")window.draw=function(){const r=d0.apply(this,arguments
   /* H3 : « Plus que 2 ! » une seule fois, juste avant les deux dernières questions */
   if(R&&R.mode!=="test"&&R.n===8&&!R.smP2){R.smP2=1;const box=document.querySelector("#app .lm");if(box&&!box.querySelector(".mlb")){const bb=document.createElement("span");bb.className="mlb";bb.textContent=tr("Plus que 2 !");box.appendChild(bb);setTimeout(()=>{if(!bb.isConnected)return;bb.classList.add("out");setTimeout(()=>bb.remove(),260)},2000)}}
 }catch(e){}return r};
-const f0=window.fin;
-if(typeof f0==="function")window.fin=function(good){const q=R&&R.q;const r=f0.apply(this,arguments);try{
-  if(!R||R.mode==="test"||!q||q.void)return r;
-  if(!SMAO.once(q,"fin"))return r;/* un seul jeu d'effets par question, même si la réponse est validée deux fois */
+/* 5.1 (14/12) : effets du lot 1 après la réponse, appelés par fin() (plus d'enveloppe) */
+FINX.a1=function(q,good){try{
+  if(!R||R.mode==="test"||!q||q.void)return;
+  if(!SMAO.once(q,"fin"))return;/* un seul jeu d'effets par question, même si la réponse est validée deux fois */
   const s=good===true?1:good===false?0:Math.max(0,Math.min(1,+good||0)),full=s>=1,ko=s<=0,ep=SMAO.ep;
   const fb=document.querySelector("#fb .fbm");
   /* priorité de la bulle : la série (3 d'affilée, paliers de 5) a déjà parlé et reste prioritaire */
@@ -12234,7 +12254,7 @@ if(typeof f0==="function")window.fin=function(good){const q=R&&R.q;const r=f0.ap
   const to=Math.min(100,(R.n+1)*10);barTo(BP,to,true);if(to===50)SMAO.say(VAM[lg()]||VAM.es,1);
   if(to>=100){const w=document.querySelector(".smBarW");if(w){w.classList.add("glow");const h=w.querySelector(".smHd");if(h)h.innerHTML=mas("bravo",34)}}
   const bi=document.querySelector(".smBarW .bar i");if(bi)bi.classList.toggle("smFire",FXS>=5);
-}catch(e){}return r};
+}catch(e){}};
 })();
 </script>
 <style id="sm-anim2">
@@ -12364,15 +12384,15 @@ W("draw",d0=>function(){const r=d0.apply(this,arguments);try{
 }catch(x){}return r});
 /* lot 3 (05/12, choix A) : plus de tampon « à revoir » sur la carte ; le compteur 🔁 au bout de la barre suffit */
 function stamp(e){}
-W("fin",f0=>function(good){const q=R&&R.q,inp=document.querySelector("#app .q input#ti"),uv=inp?inp.value:"",ev=R&&R.evr;const r=f0.apply(this,arguments);try{
+/* 5.1 (14/12) : effets du lot 2 après la réponse, appelés par fin() avec la saisie lue avant la correction */FINX.a2=function(q,good,inp,uv,ev){try{
   const kb=document.querySelector("#app .smKb");if(kb)kb.remove();
-  if(!on()||!q||q.void||!SMAO.once(q,"fin2"))return r;
+  if(!on()||!q||q.void||!SMAO.once(q,"fin2"))return;
   const s=good===true?1:good===false?0:Math.max(0,Math.min(1,+good||0));
   /* C2 : réponse écrite fausse, ou juste avec une faute de frappe ou d'accent */
   if(inp&&ev&&uv&&(s<1||ev.n)){const fb=document.querySelector("#fb .fbm>div");if(fb)diffShow(fb,uv,ev.cand||q.es||"")}
   /* C3 : la notion part en révision */
   if(s<=0&&q.key&&!q._smRv){q._smRv=1;R.smRv=(R.smRv||0)+1;stamp(document.querySelector("#app .q"))}
-}catch(x){}return r});
+}catch(x){}};
 W("qOut",o0=>function(f){try{
   const e=document.querySelector("#app .q");
   if(on()&&!RM()&&e&&!e.classList.contains("end")&&!ADVB){
@@ -12485,13 +12505,15 @@ function countTo(el,a,b,ms,delay,suf){if(!el)return;suf=suf||"";if(RM()||a===b){
 const today=()=>new Date().toDateString();
 
 /* ---------- fin de leçon : B3 précision, B4 pièces, H1 flamme du jour, H2 objectif du jour ; D2 et E3 préparés pour le retour au parcours ---------- */
-W("end",e0=>function(){
+/* 5.1 (14/12) : fin de leçon du lot 3, appelée par end() : p3 relève l'état avant, a3 anime après */ENDX.p3=function(){
   const on=typeof R!=="undefined"&&R&&R.mode!=="test",co0=S.co||0,st0=curStreak(),first=S.last!==today(),g=goal(),dx0=dxp(),pid=R&&R.pid,pb0=pid?((S.pth||{})[pthK(pid)]||0):0,ok=R?R.ok:0;
-  const r=e0.apply(this,arguments);
+  return{on,co0,st0,first,g,dx0,pid,pb0,ok}};
+ENDX.a3=function(c){if(!c)return;const{on,co0,st0,first,g,dx0,pid,pb0,ok}=c;
+
   try{
-    if(!on)return r;
+    if(!on)return;
     if(pid&&ok>=7&&pb0<6)window.SMJD={pid,t:Date.now()};
-    const box=document.querySelector("#app .q.end.win");if(!box)return r;
+    const box=document.querySelector("#app .q.end.win");if(!box)return;
     const alive=()=>box.isConnected;
     /* B3 : l'anneau de précision se remplit pendant que le score se compte */
     const big=box.querySelector(".big");
@@ -12522,7 +12544,7 @@ W("end",e0=>function(){
       if(dx0<g&&dxp()>=g&&!box.querySelector(".rtg")){const n=nvToday(),c=document.createElement("div");c.className="rtg";c.style.cssText="text-align:left;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--card2,rgba(127,127,127,.08))";
         c.innerHTML=`<b>🌙 ${tr("Objectif du jour atteint !")}</b><p class="sub" style="margin:6px 0 10px">${n?tr("Tu as découvert {0} nouveautés aujourd'hui.",n)+" ":""}${gdPick("stop")}</p><button class="btn" onclick="home()">${tr("Terminer pour aujourd'hui")}</button>`;
         const bt=box.querySelector(".btn");if(bt)bt.parentNode.insertBefore(c,bt);else box.appendChild(c)}
-  }catch(x){}return r});
+  }catch(x){}};
 
 /* ---------- retour au parcours : D2 étape validée, E3 nouveau chapitre ---------- */
 W("home",h0=>function(){const r=h0.apply(this,arguments);try{
@@ -12643,21 +12665,23 @@ html body .smLt .pill{all:unset;display:inline-flex;align-items:center;gap:4px}
 @media (prefers-reduced-motion:reduce){.smLt>div{animation:none!important}.smLgo .bar0 b{transition:none!important}}
 </style>
 <script id="sm-endlite-js">
-(function(){const e0=window.end;if(typeof e0!=="function")return;
+(function(){
 const RM=()=>{try{return matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){return false}};
-window.end=function(){
+/* 5.1 (14/12) : appelée par end() en trois temps : liteIn (avant), liteOut (toujours, après le cœur), lite (après les autres couches) */
+ENDX.liteIn=function(){
   /* les notifications (quêtes, objectif, niveau…) attendent la fin du ticket au lieu de s'afficher par-dessus */
   const on=typeof R!=="undefined"&&R&&R.mode!=="test",lv0=on?myLv():0,n0=window.notes;let nt=[];
   if(on&&typeof n0==="function")window.notes=function(){const n=S.nt||[];if(n.length){nt=nt.concat(n);S.nt=[];save()}return ""};
   /* lot 2 (05/12) : « Unité débloquée » attend aussi la fin du ticket ; puis les notifications, une fois la fenêtre fermée */
-  let cel=null;const ca0=window.celAfter;if(on)window.celAfter=f=>{cel=f};
-  let x;try{x=e0.apply(this,arguments)}finally{if(on){window.notes=n0;window.celAfter=ca0}}let T=0;try{T=smLite()}catch(e){}
+  const c={on,lv0,n0,nt:()=>nt,cel:null,ca0:window.celAfter};if(on)window.celAfter=f=>{c.cel=f};
+  return c};
+ENDX.liteOut=function(c){if(c.on){window.notes=c.n0;window.celAfter=c.ca0}};
+ENDX.lite=function(c){const on=c.on,lv0=c.lv0,nt=c.nt(),cel=c.cel;let T=0;try{T=smLite()}catch(e){}
   if(on){const n=nt,q=document.querySelector("#app .q.end.smL");let uDone=!cel;
     const unit=()=>{if(uDone)return;uDone=1;try{cel()}catch(e){}};
     let go=unit;if(n.length){const up=myLv()>lv0;let done=0;
     go=()=>{unit();if(done)return;done=1;try{FX.play("level");if(up)FX.confetti();toasts(n)}catch(e){}}}
-    if(n.length||cel){if(q)q._smNt=go;else if(cel)unit();setTimeout(go,RM()?250:T+100)}}
-  return x};window.end._sm0=e0;
+    if(n.length||cel){if(q)q._smNt=go;else if(cel)unit();setTimeout(go,RM()?250:T+100)}}};
 function smLite(){const q=document.querySelector("#app .q.end.win");if(!q||q.classList.contains("smL"))return 0;q.classList.add("smL");
   const rm=RM(),wm=q.querySelector(".wm"),st=q.querySelector(".stars"),sc=q.querySelector(".smSc")||q.querySelector(".big"),ch=q.querySelector(".chips2");
   /* en-tête : mascotte à gauche, étoiles et score à droite */

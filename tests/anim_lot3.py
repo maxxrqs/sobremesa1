@@ -22,7 +22,7 @@ def run(rm):
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(BASE+"index.html");pg.wait_for_timeout(2500);ev=pg.evaluate;ev(H);T=" (réduit)" if rm else ""
     if not rm:
-      r=ev("""()=>({css:!!document.getElementById('sm-anim3'),js:!!document.getElementById('sm-anim3-js'),w:['end','home','pstart','tend','prog'].every(k=>window[k]&&window[k]._sm0),lv:typeof SMAO.lvUp})""")
+      r=ev("""()=>({css:!!document.getElementById('sm-anim3'),js:!!document.getElementById('sm-anim3-js'),w:['home','pstart','tend','prog'].every(k=>window[k]&&window[k]._sm0)&&typeof ENDX.p3==='function'&&typeof ENDX.a3==='function',lv:typeof SMAO.lvUp})""")
       ck("présence : styles, script et enveloppes du lot 3",r["css"] and r["js"] and r["w"] and r["lv"]=="function",r)
     # ---------- fin de leçon, première du jour, objectif presque atteint ----------
     r=ev("""async()=>{const o=END_(8,true,40);const box=document.querySelector('#app .q.end.win');const t0={
