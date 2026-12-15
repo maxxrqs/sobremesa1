@@ -1024,7 +1024,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=75").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=76").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -5187,7 +5187,7 @@ function ctxMap(){const l=lg();if(CTXL===l)return CTX;CTXL=l;CTX=new Map();const
   RX.trim().split("\n").forEach(z=>{const c=z.split("|"),s=c[1+k];if(s&&/\[[^\]]+\]/.test(s))ex[c[0]]={s,fr:c[6]}});
   const add=(w,fr)=>{const e=ex[fr];if(w&&e&&!CTX.has(w))CTX.set(w,e)};
   RW.trim().split("\n").forEach(z=>{const c=z.split("|");add(c[3+k],c[2])});REF.forEach(r=>add(r.t[k],r.fr));return CTX}
-const ctxTxt=s=>String(s).replace(/[\[\]]/g,""),ctxParts=s=>{const m=/^(.*?)\[([^\]]+)\](.*)$/.exec(s);return m?[m[1],m[2],m[3]]:[s,"",""]};
+const ctxTxt=s=>String(s).replace(/[\[\]]/g,""),ctxParts=s=>{const m=/^(.*?)\[([^\]]+)\](.*)$/.exec(s);if(!m)return[s,"",""];/* ¿ ¡ d'ouverture et ? ! de fermeture restent hors du mot repéré (trou, gras, options) */const o=/^[¿¡]+/.exec(m[2]),c=/[?!]+$/.exec(m[2]),w=m[2].slice(o?o[0].length:0,m[2].length-(c?c[0].length:0));return w.trim()?[m[1]+(o?o[0]:""),w,(c?c[0]:"")+m[3]]:[m[1],m[2],m[3]]};
 const ctxOf=w=>w&&w[0]?ctxMap().get(w[0])||null:null;
 const XCATS=a=>[...new Set(a.map(x=>x.c))];
 let XS={c:"",l:0,q:""},ES={c:"",l:0,q:""};
@@ -5967,6 +5967,10 @@ function ctxCand(l){const ws=nxWs(l);if(ws&&ws.length)return ws;if(!l&&R&&(R.t==
 const nxOk=ty=>{try{return!!NX[ty].mk(0)}catch(e){return false}};
 /* rendu */
 const nxDots=(n,res,i)=>`<div class="nxdots">${Array.from({length:n},(_,k)=>`<i class="${res[k]===1?"ok":res[k]===0?"ko":k===i?"cur":""}"></i>`).join("")}</div>`;
+/* phrase repérée en entier (pas de mot à mettre en gras ni de trou) ; consigne du sens en contexte selon ce qui est repéré : phrase, expression ou mot */
+const ctxWh=p=>!!p&&!String(p[0]).replace(/[\s¿¡"«(]+/g,"")&&!String(p[2]).replace(/[\s.,;:!?…»")]+/g,""),
+  ctxCH=q=>ctxWh(q.p)?tr("Que veut dire cette phrase ?"):/^e:/.test(q.key||"")||/\s/.test(String(q.p[1]).trim())?tr("Dans cette phrase, que veut dire l'expression en gras ?"):tr("Dans cette phrase, que veut dire le mot en gras ?"),
+  ctxCT=q=>`<div class="txt" translate="no">${ctxWh(q.p)?esc(q.p.join("")):`${esc(q.p[0])}<b class="w">${esc(q.p[1])}</b>${esc(q.p[2])}`}</div>`;
 const NXD={
   pair:q=>`<h2>${tr("Associe les paires")}</h2><div class="nxp"><div>${q.L.map(i=>`<button class="opt nxb${q.ok.includes(i)?" dn ok":q.sel&&q.sel.s==="l"&&q.sel.i===i?" on":""}" id="pl${i}" translate="no" onclick="pairT('l',${i})">${esc(q.it[i].es)}</button>`).join("")}</div><div>${q.Rr.map(i=>`<button class="opt nxb${q.ok.includes(i)?" dn ok":q.sel&&q.sel.s==="r"&&q.sel.i===i?" on":""}" id="pr${i}" onclick="pairT('r',${i})">${esc(q.it[i].fr)}</button>`).join("")}</div></div>`,
   pic:(q,sp)=>`<h2>${tr("Écoute, puis touche la bonne image")}${sp}</h2><div class="nxg">${q.o.map((e,i)=>`<button class="opt nxi" onclick="ans(${i})" aria-label="${i+1}">${e}</button>`).join("")}</div>`,
@@ -5975,11 +5979,13 @@ const NXD={
   ord:q=>`<h2>${tr("Remets le dialogue dans l'ordre")}</h2><p class="skl">🎭 ${esc(tr(q.cx))}</p><div class="chat nxc nxo" id="nxo" translate="no">${q.cur.map((j,k)=>`<button class="bub ${k%2?"me":"npc"} nxpl${q.res?q.res[k]?" ok":" ko":""}" onclick="ordT(${j})">${esc(q.lines[j])}</button>`).join("")||`<p class="sub" style="margin:4px 0">${tr("Touche les répliques dans l'ordre de la conversation.")}</p>`}</div><div class="nxr" translate="no">${q.sh.filter(j=>!q.cur.includes(j)).map(j=>`<button class="opt" onclick="ordT(${j})">${esc(q.lines[j])}</button>`).join("")}</div>`,
   gen:q=>{const x=q.it[Math.min(q.i,q.it.length-1)],dn=q.res.length>q.i;return`<h2>${tr("Masculin ou féminin ?")}</h2>${nxDots(q.it.length,q.res,q.i)}<div class="nxn" translate="no">${dn?esc(x.w[0]):esc(x.n)}</div><p class="sub" style="text-align:center">${esc(x.w[1])}</p><div class="nxa" translate="no">${q.opts.map((o,k)=>`<button class="opt${dn?(o===x.a?" ok":q.pk===k?" ko":""):""}" onclick="genA(${k})">${o}</button>`).join("")}</div>`},
   tfL:(q,sp)=>`<h2>${tr("Écoute : la phrase veut-elle dire ça ?")}${sp}</h2><div class="txt">« ${esc(q.m)} »</div>`+q.o.map((o,i)=>`<button class="opt" onclick="ans(${i})">${o}</button>`).join(""),
-  ctxC:(q,sp)=>`<h2>${tr("Dans cette phrase, que veut dire le mot en gras ?")}${sp}</h2><div class="txt" translate="no">${esc(q.p[0])}<b class="w">${esc(q.p[1])}</b>${esc(q.p[2])}</div>`+q.o.map((o,i)=>`<button class="opt" onclick="ans(${i})">${esc(o)}</button>`).join(""),
-  ctxP:q=>`<h2>${tr("Complète la phrase")}</h2><div class="txt" translate="no">${esc(q.p[0])}<b class="w">_____</b>${esc(q.p[2])}</div><p class="sub">${esc(q.xf)} · <i>${esc(q.hint)}</i></p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button>${R.mode==="test"?"":`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`}`,
+  ctxC:(q,sp)=>`<h2>${ctxCH(q)}${sp}</h2>${ctxCT(q)}`+q.o.map((o,i)=>`<button class="opt" onclick="ans(${i})">${esc(o)}</button>`).join(""),
+  ctxP:q=>`${ctxWh(q.p)?`<h2>${tr("Écris en {0} : {1}",tr(LFR[lg()]),`<span class="w">${esc(q.xf||q.hint)}</span>`)}</h2>`:`<h2>${tr("Complète la phrase")}</h2><div class="txt" translate="no">${esc(q.p[0])}<b class="w">_____</b>${esc(q.p[2])}</div><p class="sub">${esc(q.xf)}${hintOk(q.xf,q.hint)?` · <i>${esc(q.hint)}</i>`:""}</p>`}<input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button>${R.mode==="test"?"":`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`}`,
   sep:q=>{const x=q.it[Math.min(q.i,q.it.length-1)],dn=q.res.length>q.i;return`<h2>${q.md==="pp"?tr("Por ou para ?"):tr("Ser ou estar ?")}</h2>${nxDots(q.it.length,q.res,q.i)}<div class="txt nxs" translate="no">${x.toks.map((w,k)=>k===x.bi?(dn?`<b class="w">${esc(w)}</b>`:esc(w.replace(x.raw,"_____"))):esc(w)).join(" ")}</div><p class="sub">${esc(x.fr)}</p><div class="nxa" translate="no">${x.o.map((o,k)=>`<button class="opt${dn?(o===x.g?" ok":q.pk===k?" ko":""):""}" onclick="sepA(${k})">${esc(o)}</button>`).join("")}</div>`}
 };
-const zsInp=q=>`<p class="sub">${esc(q.xf)} · <i>${esc(q.hint)}</i></p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button><button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`,
+/* aide (sens du mot manquant) affichée seulement si la traduction de la phrase ne la contient pas déjà */
+const hintOk=(xf,h)=>{const n=x=>String(x||"").toLowerCase().replace(/[\s.,;:!?¡¿«»"()]+/g," ").trim();return!!n(h)&&!n(xf).includes(n(h))};
+const zsInp=q=>`<p class="sub">${esc(q.xf)}${hintOk(q.xf,q.hint)?` · <i>${esc(q.hint)}</i>`:""}</p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button><button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`,
   zsOpt=q=>q.o.map((o,i)=>`<button class="opt" translate="no" onclick="ans(${i})">${esc(o)}</button>`).join(""),
   zsDl=q=>`<h2>${q.h}</h2><div class="chat nxc" translate="no">${q.hist.map((x,k)=>`<div class="bub ${x.me?"me":"npc"}">${x.me?"":`<button class="spk sm" onclick="speak(R.q.hist[${k}].t)" aria-label="Écouter">🔊</button>`}${esc(x.t)}</div>`).join("")}<div class="bub ${q.me?"me":"npc"}">${q.me?"":`<button class="spk sm" onclick="speak(R.q.say)" aria-label="Écouter">🔊</button>`}${q.ty==="zdL"?"…":q.wh?esc(q.say):`${esc(q.p[0])}<b class="w">${q.ty==="zdC"?esc(q.p[1]):"_____"}</b>${esc(q.p[2])}`}</div></div>${q.ty==="zdT"?zsInp(q):(q.ty==="zdP"?`<p class="sub">${esc(q.xf)}</p>`:"")+zsOpt(q)}`,
   zsMs=q=>`<h2>${q.h}</h2><div class="txt zmsg" translate="no">${q.mi.map((p,k)=>`${esc(p[0])}<b class="w">${k<q.gi?esc(p[1]):k===q.gi?"_____":"…"}</b>${esc(p[2])}`).join(" ")}</div>${q.ty==="ztT"?zsInp(q):`<p class="sub">${esc(q.xf)}</p>`+zsOpt(q)}`;
@@ -6669,8 +6675,19 @@ function show(){stopSp();R.qt0=performance.now();R.done=false;R.idk=0;R.mf=0;dra
 var ADVB=0;
 function qOut(f){const e=document.querySelector('.q');if(!e||ADVB){f();return}ADVB=1;if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){try{f()}finally{setTimeout(()=>{ADVB=0},120)}return}e.classList.remove('qin');e.classList.add('qout');setTimeout(()=>{ADVB=0;f()},120)}
 function adv(){if(ADVB)return;if(R.mode==="test"){qOut(()=>{T.i++;tnext()})}else{qOut(()=>{R.n++;next()})}}
+/* options de même forme : un point final présent sur certaines options seulement désignerait la bonne (ou une mauvaise) ; on l'ôte partout */
+const punOpt=o=>{if(!Array.isArray(o)||o.length<2||o.some(x=>typeof x!=="string"))return null;const e=o.map(x=>/[^.]\.$/.test(x.trim()));if(!e.some(Boolean)||e.every(Boolean))return null;return o.map(x=>/[^.]\.$/.test(x.trim())?x.trim().slice(0,-1):x)};
+/* même casse pour toutes les options : sens (langue de l'interface) avec majuscule ; mots de la langue étudiée en minuscule (sauf noms propres), phrases avec majuscule.
+   Les questions d'orthographe (majuscules, exceptions, conjugaison) ne sont jamais touchées. */
+const CASEUI=["es2fr","listenP","readP","exM","exL","ctxC","zdC","zdL","zl","read","listenT","dlgF"],CASETL=["fr2es","listen","exE","fr2P","zt","zdP","dlg","odd","sitR"];
+function caseOpt(o,ty){if(!Array.isArray(o)||o.length<2||o.some(x=>typeof x!=="string"))return null;const fl=x=>{const m=/^([¿¡«"(\s]*)(\p{L})/u.exec(x);return m?m[2]:""},up=o.map(x=>/\p{Lu}/u.test(fl(x))),lo=o.map(x=>/\p{Ll}/u.test(fl(x)));
+  if(!up.some(Boolean)||!lo.some(Boolean))return null;const cap=x=>x.replace(/^([¿¡«"(\s]*)(\p{L})/u,(m,a,c)=>a+c.toUpperCase());
+  if(CASEUI.includes(ty))return o.map(cap);
+  if(CASETL.includes(ty)){const ph=o.some(x=>x.trim().split(/\s+/).length>=3||/[.!?]$/.test(x.trim()));return ph?o.map(cap):o.map(x=>/^\p{Lu}/u.test(x)?zsCase(["",x,""]):x)}
+  return null}
+function qPun(q){if(!q||q.pun)return;q.pun=1;const i=Array.isArray(q.o)?q.o.indexOf(q.g):-1;let n=punOpt(q.o);if(n)q.o=n;n=caseOpt(q.o,q.ty);if(n)q.o=n;if(i>=0)q.g=q.o[i]}
 function draw(){
-  const q=R.q,t=R.mode==="test",sp=`<button class="spk" data-a="q" onclick="aud('q',R.q.sa||[R.q.say])" aria-label="Écouter ou arrêter">🔊</button>`;let b="";
+  qPun(R.q);const q=R.q,t=R.mode==="test",sp=`<button class="spk" data-a="q" onclick="aud('q',R.q.sa||[R.q.say])" aria-label="Écouter ou arrêter">🔊</button>`;let b="";
   if(q.rc)b=rcHtml(q,sp);
   else if(NXD[q.ty])b=NXD[q.ty](q,sp);
   else if(q.ty==="build")b=`<h2>Traduis : <span class="w">${q.fr}</span></h2><div class="line" id="bl" translate="no">${q.cur.map(i=>`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${q.toks[i]}</button>`).join("")}</div><div class="chips" id="bc" translate="no">${q.toks.map((x,i)=>`<span class="sl" data-i="${i}">${q.cur.includes(i)?"":`<button class="chip wk" data-i="${i}" onclick="tk(${i})">${x}</button>`}</span>`).join("")}</div><button class="btn" id="chk" onclick="chk()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
@@ -6683,7 +6700,7 @@ function draw(){
   else if(q.ty==="excT"||q.ty==="conjT")b=`<h2>${q.ty==="excT"?tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`:XH(Object.assign({},q,{ty:"conj"}),sp)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkX()"><button class="btn" id="chk" onclick="chkX()">Vérifier</button>`;
   else if(q.ty==="type"||q.ty==="dict")b=`<h2>${q.ty==="dict"?"Écoute, puis écris ce que tu entends"+sp:q.pr?String(q.pr).replace(/</g,"&lt;"):tr("Écris en {0} : {1}",tr(LFR[lg()]),`<span class="w">${q.fr}</span>`)}</h2><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button>${t?`<button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`:""}`;
   else{
-    let h=q.ty==="tf"?tr("Vrai ou faux : {0} veut dire « {1} »",`<span class="w" translate="no">${q.txt}</span>`,q.m)+sp:q.ty==="odd"?tr("Quel mot n'appartient pas au même groupe ?"):q.ty==="fr2P"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.fr}</span>`,tr(LFR[lg()])):q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="listen"?`Écoute, puis choisis le mot${sp}`:q.ty==="listenP"?`Écoute la phrase, puis choisis sa traduction${sp}`:q.ty==="listenT"?`Écoute le texte, puis réponds à la question${sp}<p class="sub" style="margin:8px 0 0">${q.p}</p>`:q.ty==="cloze"?`${tr("Complète la phrase :")} <span class="w" translate="no">${q.txt}</span><p class="sub" style="margin:6px 0 0">${q.fr}</p>`:`<div class="txt" translate="no">${q.txt}</div>${q.p}`;
+    let h=q.ty==="tf"?tr("Vrai ou faux : {0} veut dire « {1} »",`<span class="w" translate="no">${q.txt}</span>`,q.m)+sp:q.ty==="odd"?tr("Quel mot n'appartient pas au même groupe ?"):q.ty==="fr2P"?tr("Comment dit-on « {0} » en {1} ?",`<span class="w">${q.fr}</span>`,tr(LFR[lg()])):q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="listen"?(q.o.some(o=>/\s/.test(String(o).trim()))?tr("Écoute, puis choisis ce que tu entends"):"Écoute, puis choisis le mot")+sp:q.ty==="listenP"?`Écoute la phrase, puis choisis sa traduction${sp}`:q.ty==="listenT"?`Écoute le texte, puis réponds à la question${sp}<p class="sub" style="margin:8px 0 0">${q.p}</p>`:q.ty==="cloze"?`${tr("Complète la phrase :")} <span class="w" translate="no">${q.txt}</span><p class="sub" style="margin:6px 0 0">${q.fr}</p>`:`<div class="txt" translate="no">${q.txt}</div>${q.p}`;
     const xh=XH(q,sp);if(xh)h=xh;if(q.rev)h=`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`+h;if(q.rcN)h+=`<p class="sub rcm">${tr("Pas tout à fait. Choisis parmi les propositions.")}</p>`;
     b=`<h2>${h}</h2>`+q.o.map((o,i)=>`<button class="opt"${["cloze","conj","fr2es","listen","odd","fr2P"].includes(q.ty)?' translate="no"':""} onclick="ans(${i})">${o}</button>`).join("")+(t?`<button class="opt" onclick="ans(-1)">${tr("Je ne sais pas")}</button>`:"");
   }
@@ -6756,8 +6773,8 @@ function rcOk(q){return rcRate(q)>=1}
 function rcPrep(q){const r=rcRate(q);if(r>=1||(r>0&&Math.random()<r)){q.rc=1;q.rcA=0}return q}
 /* sens écrit de mémoire : une des traductions affichées (française ou de l'interface), sans article ni accent ; petite faute tolérée */
 function rcSens(v,q){const f=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[.!?¡¿«»"]/g," ").replace(/\s+/g," ").trim(),
-    art=/^(le|la|les|l'|un|une|des|du|de la|the|a|an|to|der|die|das|ein|eine|il|lo|gli|i|uno|una|o|os|as|um|uma|se|s')\s*/,
-    c=x=>{let y=f(x);for(let k=0;k<2;k++)y=y.replace(art,"");return y.trim()},a=c(v);if(!a)return false;
+    art=/^(?:(?:le|la|les|un|une|des|du|de la|the|a|an|to|der|die|das|ein|eine|il|lo|gli|i|uno|una|o|os|as|um|uma|se)\s+|[ls]['’]\s*)/,
+    c=x=>{let y=f(x);for(let k=0;k<2;k++)y=y.replace(art,"");return y.trim()||f(x)},a=c(v);if(!a)return false;
   const G=[q.g,(q.w||[])[1]].filter(Boolean),C=new Set();G.forEach(g=>{[g,gl(g)].forEach(t=>{const t2=String(t||"");C.add(c(t2));t2.split(/[,;\/]|\s+(?:ou|or|oder|o)\s+/).forEach(z=>{const y=c(z);if(y)C.add(y)})})});
   for(const t of C){if(!t)continue;if(t===a)return true;const m=Math.max(t.length,a.length),tol=m>=9?2:m>=5?1:0;if(tol&&mkLev(t,a)<=tol)return true}return false}
 /* même notion, version à écrire (champs des formats existants) */
@@ -6765,7 +6782,7 @@ function rcTyped(q){if(q.ty==="fr2es"){const ac=synAcc(q.w);return{ty:"type",fr:
   if(q.ty==="conj")return Object.assign({},q,{ty:"conjT",o:null,acc:String(q.g).split("|").map(x=>x.trim()).filter(Boolean),rc:0,rcd:1});
   return{ty:"excT",key:q.key,g:q.g,acc:[q.g],h:q.h,sol:q.sol,rcd:1}}
 function rcHtml(q,sp){
-  const h=q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="ctxC"?tr("Dans cette phrase, que veut dire le mot en gras ?")+sp+`<div class="txt" translate="no">${esc(q.p[0])}<b class="w">${esc(q.p[1])}</b>${esc(q.p[2])}</div>`:q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="conj"?XH(q,sp):tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`;
+  const h=q.ty==="es2fr"?tr("Que veut dire {0} ?",`<span class="w" translate="no">${q.w[0]}</span>`)+sp:q.ty==="ctxC"?ctxCH(q)+sp+ctxCT(q):q.ty==="fr2es"?tr("Comment dit-on {0} en {1} ?",`<span class="w">${q.w[1]}</span>`,tr(LFR[lg()])):q.ty==="conj"?XH(q,sp):tr("Écris le mot manquant :")+`<div class="txt" translate="no">${esc(q.h)}</div>`;
   return `<h2>${q.rev?`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`:""}${h}</h2><p class="sub rcm">✍️ ${tr("Écris-le de mémoire.")}</p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')rcChk()"><button class="btn" id="chk" onclick="rcChk()">Vérifier</button> <button class="btn ghost" id="rch" onclick="rcHelp(0)">💡 ${tr("Voir les propositions")}</button>`}
 function rcChk(){const q=R.q,i=document.getElementById("ti");if(R.done||!q||!q.rc||!i||!i.value.trim())return;
   const v=i.value.trim();
@@ -9877,7 +9894,7 @@ const sitAud=st=>!!(IM&&IM.rec.has(st.n))&&sitP(st.kn)>=2;
 function imShow(){
   stopSp();const s0=IM.s.st[IM.i];if(!s0)return imEnd();
   if(s0.k==="T"){const md=sitMode(s0);IM.cur=Object.assign({},s0,{k:md,g:s0.m,a:md==="R"&&sitAud(s0),src:s0})}else IM.cur=s0;
-  const st=IM.cur;IM.done=false;IM.rev=false;IM.typed=false;if(st.k==="R")IM.opts=shuf([st.g,...st.o]);
+  const st=IM.cur;IM.done=false;IM.rev=false;IM.typed=false;if(st.k==="R"){const o=[st.g,...st.o],n=caseOpt(punOpt(o)||o,"sitR")||punOpt(o);if(n)IM.cur=Object.assign({},st,{g:n[0]});IM.opts=shuf(n||o)}
   imDraw();if(!(st.k==="R"&&!st.a))aud("q",[st.n]);
   setTimeout(()=>{const e=document.getElementById("ti");if(e)e.focus()},60);
 }
@@ -10050,30 +10067,41 @@ function zsItems(st){const cap=CTXW[lvC()]||99,o=[],seen=new Set(),add=(k,s,fr,w
   if(o.length<ZSCFG.min)shuf((st.uw||[]).filter(w=>adIn(w[0]))).forEach(w=>{if(o.length<ZSCFG.min+2)ww(w)});
   if(o.length<ZSCFG.min)shuf((st.dp||[]).filter(w=>adIn(w[0]))).slice(0,60).forEach(w=>{if(o.length<ZSCFG.min+2)ww(w)});
   o.forEach(x=>{if(x.nt)return;x.nt=0});return o}
+/* mot repéré en début de phrase : sa majuscule ne doit pas désigner la bonne option (« Ayer » parmi « a menudo », « ahora »…) ; minuscule si le mot est connu en minuscule (pas un nom propre) */
+let ZSLC=null;function zsCase(p){const w=String(p[1]),pre=String(p[0]).replace(/[\s¿¡"«(—–-]+$/g,"");if(!/^\p{Lu}/u.test(w)||(pre&&!/[.!?…:]$/.test(pre)))return w;
+  /* noms propres : mots écrits avec majuscule au milieu d'une phrase du cours */
+  if(!ZSLC||ZSLC.l!==lg()){ZSLC={l:lg(),s:new Set()};const sc=t=>{const k=String(t||"").replace(/[\[\]]/g,"").split(/\s+/);k.forEach((x,i)=>{if(i&&!/[.!?…:—–]$/.test(k[i-1])&&!/^[—–-]$/.test(k[i-1])){const c=x.replace(/^[¿¡"«(]+|[^\p{L}'’]+$/gu,"");if(/^\p{Lu}/u.test(c))ZSLC.s.add(c)}})};
+    (typeof PH!=="undefined"?PH:[]).forEach(x=>sc(x&&x[0]));XP.forEach(x=>sc(x&&x.x));try{immP(lg()).forEach(z=>z.st.forEach(y=>{sc(y.n);sc(y.m)}))}catch(e){}}
+  const f=w.split(/\s+/)[0],c=f.replace(/[^\p{L}'’]+$/gu,"");if(ZSLC.s.has(c)||/^\p{Lu}{2,}/u.test(c))return w;return f.charAt(0).toLowerCase()+f.slice(1)+w.slice(f.length)}
+/* intrus à la même casse que la bonne réponse (sauf noms propres) */
+const zsLo=(w,g)=>/^\p{Ll}/u.test(String(g))?zsCase(["",String(w),""]):w;
 function zsQs(it,ch){const n=ch[0],av=ch[1],nt=it.filter(x=>x.nt),rest=it.filter(x=>!x.nt),ord=[...shuf(nt),...shuf(rest)],I=k=>ord[k%ord.length];
-  const sols=x=>`${ctxTxt(x.s)} = ${x.fr}`,lo=v=>String(v).toLowerCase().replace(/\s*\(.*?\)/g,"").trim(),whl=x=>{const p=ctxParts(x.s);return !p[0].trim()&&!p[2].replace(/[\s.,;:!?…»")]+/g,"")},kd=x=>(/^e:/.test(x.k)?"e":"w")+(whl(x)?"W":""),
+  const sols=x=>`${ctxTxt(x.s)} = ${x.fr}`,lo=v=>String(v).toLowerCase().replace(/\s*\(.*?\)/g,"").trim(),whl=x=>{const p=ctxParts(x.s);return !p[0].replace(/[\s¿¡"«(]+/g,"")&&!p[2].replace(/[\s.,;:!?…»")]+/g,"")},kd=x=>(/^e:/.test(x.k)?"e":"w")+(whl(x)?"W":""),
     oth=(x,f,k)=>{const c=nxUq(shuf(it.filter(y=>y!==x&&lo(f(y))!==lo(f(x))&&nzI(y.w)!==nzI(x.w))),v=>lo(f(v))),s=c.filter(y=>kd(y)===kd(x)).map(f);/* intrus du même genre (mot, expression, phrase entière) ; une expression trop seule dans la situation est complétée par d'autres expressions du cours */
       if(s.length<k&&/^e/.test(kd(x))&&f!==fFr){const ok=y=>!/\.\.\.|…/.test(y.e);const v=f(x),t=f===fM?y=>gl(y.m):y=>y.e;const X0=XP.find(y=>y.e===x.w)||{},rk=y=>(y.c===X0.c?0:2)+Math.abs((y.l||1)-(X0.l||1))+(/\(.{12,}\)/.test(y.m)?9:0);/* même thème et même niveau d'abord, pas de définitions longues */
         nxUq(shuf(XP.filter(y=>ok(y)&&y.e!==x.w&&t(y)&&lo(t(y))!==lo(v)&&!s.some(z=>lo(z)===lo(t(y))))).sort((a,b)=>rk(a)-rk(b)),y=>lo(t(y))).slice(0,k-s.length).forEach(y=>s.push(t(y)))}
-      return (s.length>=2?s:c.map(f)).slice(0,k)},fM=y=>y.m,fFr=y=>y.fr,fW=y=>ctxParts(y.s)[1];
+      /* mot seul : intrus complétés par des mots du vocabulaire (même niveau), jamais par des expressions ou des phrases */
+      if(s.length<k&&kd(x)==="w"&&(f===fM||f===fW)){const v=lo(f(x)),wx=(ALL.find(w=>nzI(w[0])===nzI(x.w))||[x.w,x.m,lvC()]),t=f===fM?w=>w[1]:w=>w[0];
+        nxUq(dsNear(nxPool(0).filter(w=>w&&!/\s/.test(String(w[0]).trim())&&nzI(w[0])!==nzI(x.w)&&lo(t(w))!==v&&!s.some(z=>lo(z)===lo(t(w)))&&!sameW(w,wx)),wx),w=>lo(t(w))).slice(0,k-s.length).forEach(w=>s.push(t(w)))}
+      return (s.length>=2?s:c.map(f)).slice(0,k)},fM=y=>y.m,fFr=y=>y.fr,fW=y=>zsCase(ctxParts(y.s));
   const ph={d:`${av} ${tr("Dialogue avec {0}",n)}`,m:`📩 ${tr("Le message de {0}",n)}`,r:`✍️ ${tr("À toi de répondre à {0}",n)}`,l:`🎧 ${tr("{0} te parle",n)}`};
   const Q=[],hist=[];let qd=0;
   const dl=(x,me,ty)=>{const p=ctxParts(x.s),b={ty,key:x.k,zh:ph.d,hist:hist.slice(),me,p,say:ctxTxt(x.s),es:p[1].replace(/^[¿¡"«(]+|[?!.,;:"»)]+$/g,"")||p[1],xf:x.fr,hint:x.m,sol:sols(x),nm:n};
-    if(ty==="zdC"){const ds=oth(x,fM,3);b.g=x.m;b.o=shuf([x.m,...ds]);b.wh=whl(x);b.h=b.wh?tr("Que veut dire ce que dit {0} ?",n):/^e:/.test(x.k)?tr("Que veut dire l'expression en gras dans ce que dit {0} ?",n):tr("Que veut dire le mot en gras dans ce que dit {0} ?",n);if(ds.length<2)return null}
+    if(ty==="zdC"){const ds=oth(x,fM,3);b.g=x.m;b.o=shuf([x.m,...ds]);b.wh=whl(x);b.h=b.wh?tr("Que veut dire ce que dit {0} ?",n):/^e:/.test(x.k)||/\s/.test(String(p[1]).trim())?tr("Que veut dire l'expression en gras dans ce que dit {0} ?",n):tr("Que veut dire le mot en gras dans ce que dit {0} ?",n);if(ds.length<2)return null}
     else if(ty==="zdL"){const ds=oth(x,fFr,3);b.g=x.fr;b.o=shuf([x.fr,...ds]);b.h=tr("Écoute ce que dit {0} : qu'est-ce que ça veut dire ?",n);if(ds.length<2)return null}
-    else if(ty==="zdP"){const ds=oth(x,fW,3);b.g=p[1];b.o=shuf([p[1],...ds]);b.h=whl(x)?tr("Choisis ta réponse"):/\s/.test(p[1].trim())?tr("Choisis ce qui complète ta réponse"):tr("Choisis le mot qui complète ta réponse");if(ds.length<2)return null}
-    else b.h=/\s/.test(p[1].trim())?tr("Écris ce qui manque dans ta réponse"):tr("Écris le mot qui manque dans ta réponse");
+    else if(ty==="zdP"){b.g=zsCase(p);const ds=oth(x,fW,3).map(w=>zsLo(w,b.g));b.o=shuf([b.g,...ds]);b.h=whl(x)?tr("Choisis ta réponse"):b.o.some(w=>/\s/.test(String(w).trim()))?tr("Choisis ce qui complète ta réponse"):tr("Choisis le mot qui complète ta réponse");if(ds.length<2)return null}
+    else b.h=whl(x)?tr("Écris ta réponse"):/\s/.test(p[1].trim())?tr("Écris ce qui manque dans ta réponse"):tr("Écris le mot qui manque dans ta réponse");
     hist.push({t:ctxTxt(x.s),me});return b};
   ["zdC","zdP","zdL","zdT"].forEach((ty,k)=>{const q=dl(I(qd++),k%2===1,ty);if(q)Q.push(q)});
   const mi=[I(qd++),I(qd++),I(qd++)];
-  mi.forEach((x,g)=>{const ty=g<2?"zt":"ztT",ws=mi.map(y=>ctxParts(y.s)[1]),b={ty,key:x.k,zh:ph.m,mi:mi.map(y=>ctxParts(y.s)),gi:g,say:ctxTxt(x.s),es:ws[g].replace(/^[¿¡"«(]+|[?!.,;:"»)]+$/g,"")||ws[g],xf:x.fr,hint:x.m,sol:sols(x),nm:n};
-    if(ty==="zt"){const ds=nxUq([...ws.filter((w,k)=>k!==g&&w!==ws[g]),...oth(x,y=>ctxParts(y.s)[1],3)],w=>w).slice(0,3);b.g=ws[g];b.o=shuf([ws[g],...ds]);b.h=/\s/.test(ws[g].trim())?tr("Complète le message"):tr("Complète le message avec le bon mot");if(ds.length<2)return}else b.h=/\s/.test(ws[g].trim())?tr("Écris ce qui manque dans le message"):tr("Écris le mot qui manque dans le message");Q.push(b)});
+  mi.forEach((x,g)=>{const ty=g<2?"zt":"ztT",ws=mi.map(y=>zsCase(ctxParts(y.s))),b={ty,key:x.k,zh:ph.m,mi:mi.map(y=>ctxParts(y.s)),gi:g,say:ctxTxt(x.s),es:ws[g].replace(/^[¿¡"«(]+|[?!.,;:"»)]+$/g,"")||ws[g],xf:x.fr,hint:x.m,sol:sols(x),nm:n};
+    if(ty==="zt"){const one=w=>!/\s/.test(String(w).trim()),gk=one(ws[g]),ds=nxUq([...ws.filter((w,k)=>k!==g&&w!==ws[g]),...oth(x,fW,3)],w=>lo(w)).filter(w=>lo(w)!==lo(ws[g])).map((w,i)=>[w,(one(w)===gk?0:10)+i]).sort((a,c)=>a[1]-c[1]).map(z=>z[0]).slice(0,3);b.g=ws[g];b.o=shuf([ws[g],...ds.map(w=>zsLo(w,b.g))]);b.h=b.o.every(one)?tr("Complète le message avec le bon mot"):tr("Complète le message");if(ds.length<2)return}else b.h=/\s/.test(ws[g].trim())?tr("Écris ce qui manque dans le message"):tr("Écris le mot qui manque dans le message");Q.push(b)});
   {const x=[...ord].sort((a,b)=>nwd([ctxTxt(a.s)])-nwd([ctxTxt(b.s)])).find(y=>{const t=ctxTxt(y.s).split(" ");return t.length>=3&&t.length<=9})||I(qd);const es=ctxTxt(x.s);
     if(es.split(" ").length>=3)Q.push({ty:"build",key:null,zh:ph.r,es,fr:x.fr,say:es,sol:sols(x),toks:shuf(es.split(" ")),cur:[]})}
   {const x=I(qd++),ds=oth(x,y=>y.fr,3);if(ds.length>=2)Q.push({ty:"zl",key:x.k,zh:ph.l,say:ctxTxt(x.s),es:ctxTxt(x.s),g:x.fr,o:shuf([x.fr,...ds]),h:tr("Écoute {0} : qu'est-ce que ça veut dire ?",n),sol:sols(x),nm:n})}
   hist.length=0;{const y=I(qd++);hist.push({t:ctxTxt(y.s),me:false});const q=dl(I(qd++),true,"zdT");if(q){q.zh=ph.r;q.hist=[{t:ctxTxt(y.s),me:false}];Q.push(q)}}
   /* expression orale : avec la reconnaissance vocale, 2 répliques de l'apprenant se disent à voix haute (sinon elles restent écrites) */
-  if(typeof SR!=="undefined"&&SR)[1,Q.length-1].forEach(i=>{const q=Q[i];if(!q||!q.p||!q.me)return;Q[i]={ty:"speakC",txt:q.p[0]+"_____"+q.p[2],fr:q.xf,es:q.say,g:q.es,say:q.say,key:q.key,sol:q.sol,zh:`🎤 ${tr("Réponds à voix haute à {0}",n)}`}});
+  if(typeof SR!=="undefined"&&SR)[1,Q.length-1].forEach(i=>{const q=Q[i];if(!q||!q.p||!q.me)return;Q[i]=ctxWh(q.p)?{ty:"speakF",fr:q.xf,es:q.say,say:q.say,key:q.key,sol:q.sol,zh:`🎤 ${tr("Réponds à voix haute à {0}",n)}`}:{ty:"speakC",txt:q.p[0]+"_____"+q.p[2],fr:q.xf,es:q.say,g:q.es,say:q.say,key:q.key,sol:q.sol,zh:`🎤 ${tr("Réponds à voix haute à {0}",n)}`}});
   return Q.slice(0,10)}
 function zsStart(id,st){LK2=1;FXS=0;xens();SCR="home";INL=1;const ch=zsChar(id),it=zsItems(st),nt=it.filter(x=>x.nt);
   R={mode:"lesson",t:"Situation",n:0,ok:0,xp:0,cat:null,pid:id,pt:["ctxC","ctxP","es2fr","fr2es","listen"],ws:(st.ws||[]).filter(w=>adIn(w[0])).length?(st.ws||[]).filter(w=>adIn(w[0])):(st.uw||st.dp||null),xs:st.xs||null,dp:st.dp,gp:st.gp,go:st.go,kn:st.kn||null,zs:{ch,ut:st.ut},zq:it.length>=3?zsQs(it,ch):[]};R.p2=null;

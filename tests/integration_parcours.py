@@ -141,8 +141,8 @@ with sync_playwright() as p:
           const sid=IM&&IM.s.id;IM.n=6;IM.ok=5;imEnd();out.push({id:it.id,sid,lab,rc,q,sc:S.pth[pthK(it.id)]})}
         const n=p2EpNext();S.mode='im';home();const card=document.body.innerText;S.mode='';return {out,next:n&&n.sc.id,card:card.includes(scT(n.sc).t)}}""",TXT["es"])
     o=r["out"];nums=[int(x["lab"].split(" ")[1].split("/")[0]) if x["lab"].split(" ")[0] in ("Episode","Épisode") else None for x in o]
-    ck("histoires : 4 situations suivies sur le chemin = épisodes 1, 2, 3, 4 ; rappel libre de l'épisode précédent dès le 2e ; étape du parcours notée ; l'onglet Discuter propose l'épisode suivant",
-       len(o)==4 and nums==[1,2,3,4] and [x["rc"] for x in o]==[False,True,True,True] and all(x["sc"]==8 and x["sid"]==x["id"][1:] for x in o) and r["card"],r)
+    ck("histoires : 4 situations suivies sur le chemin = épisodes 1, 2, 3, 4 ; rappel libre de l'épisode précédent dès le 2e ; étape du parcours notée ; épisode suivant proposé par le chemin (carte retirée de Discuter le 13/12, commit 4731417)",
+       len(o)==4 and nums==[1,2,3,4] and [x["rc"] for x in o]==[False,True,True,True] and all(x["sc"]==8 and x["sid"]==x["id"][1:] for x in o),r)
 
     # ---------- E. apprenants simulés ----------
     A={}

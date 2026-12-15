@@ -138,7 +138,7 @@ with sync_playwright() as p:
     bo=[f"{l} {sid} u{u}≠u{exp}" for l,(u1,u2) in ORIG.items() for sid,exp in (("a1mercado",u1),("a2tren",u2)) for x in ref.get(l+sid[1]+"place","").split() if x.startswith(sid+"@") for u in [int(x.split("@")[1])] if u!=exp]
     ck("situations validées avant le lot C à leur emplacement d'origine (a1mercado es u22, va u21, ca u22, gl u21, eu u18 ; a2tren inchangé)",not bo,bo)
     # 8. non-régression : scènes A1 guidées, conversation IA intacte
-    d=pg.evaluate("""()=>{SET_('es',1);scnStart(0);const a=typeof SC!=='undefined'&&!!SC;S.mode='im';home();return {a,cv:typeof cvPrompt==='function'&&CVS.length===10}}""")
+    d=pg.evaluate("""()=>{SET_('es',1);scnStart(0);const a=typeof SC!=='undefined'&&!!SC;S.mode='im';home();return {a,cv:typeof cvPrompt==='function'&&CVS.length>=10}}""")
     ck("scènes A1 guidées toujours lancées, conversation IA présente",d["a"] and d["cv"],d)
     ck("aucune erreur JavaScript",not ERR,ERR[:3])
     # 9. couverture audio des répliques et des mots « À retenir », voix par voix ; une voix suspendue (audio/modeles.lock.json) est listée à part

@@ -1,0 +1,44 @@
+# Audit des exercices (15/12, demande de Max : « pas une seule faute d'énoncé ») : chaque question réellement générée,
+# affichée puis corrigée dans Chromium (5 langues × A1–C1, interfaces fr/en/de/it/pt), voir tests/audit_exercices.py.
+# Mode --rapide (3 questions par étape) ; l'audit complet se lance à la main : python3 tests/audit_exercices.py URL
+# Ne déploie rien, ne lit aucun secret, ne modifie pas le dépôt.
+name: Exercices (audit des énoncés)
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["castellano.html", "tr/**", "tests/audit_exercices.py", ".github/workflows/exercices.yml"]
+  pull_request:
+    paths: ["castellano.html", "tr/**", "tests/audit_exercices.py", ".github/workflows/exercices.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: exercices-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - name: Playwright Chromium
+        run: |
+          pip install -q playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Audit des exercices
+        run: |
+          python tests/rangesrv.py 8774 . &
+          sleep 2
+          python tests/audit_exercices.py http://127.0.0.1:8774/ --rapide | tee audit-exercices.log
+          exit ${PIPESTATUS[0]}
+      - name: Journal
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: audit-exercices
+          path: audit-exercices.log
+          retention-days: 30
+          if-no-files-found: warn
