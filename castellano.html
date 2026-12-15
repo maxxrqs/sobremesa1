@@ -12094,9 +12094,20 @@ const rpB64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-"
 async function rpOff(){try{const s=await rpSub();if(s){rpPost("/unsub",{sub:s.toJSON()}).catch(()=>{});await s.unsubscribe()}}catch(e){}delete S.rp;save();rpRe()}
 addEventListener("keydown",e=>{if(e.key=="Tab")document.documentElement.classList.add("kb")},true);addEventListener("pointerdown",()=>document.documentElement.classList.remove("kb"),true);
 function rpRe(){const b=document.getElementById("rpbox");if(b)b.innerHTML=rpUI()}
-async function rpHour(v){try{S.rp={h:+v};save();const s=await rpSub();if(s)await rpPost("/sub",{sub:s.toJSON(),h:+v,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""})}catch(e){}}
+/* resynchronise l'abonnement avec le relais (une fois par jour à l'ouverture, ou forcé) : réabonne si le navigateur l'a perdu
+   ou si la clé du relais a changé, et renvoie l'heure et le fuseau ; sans cela une heure changée ou un abonnement renouvelé était perdu sans bruit */
+async function rpSync(force){try{if(!S.rp||!window.SOB_PUSH||!rpOK()||Notification.permission!=="granted")return false;const d=rpDay();if(!force&&S.rp.sy===d)return true;
+  const reg=await navigator.serviceWorker.ready,base=window.SOB_PUSH.replace(/\/$/,""),k=await (await fetch(base+"/key",{cache:"no-store"})).json();let s=await reg.pushManager.getSubscription();
+  if(s){const o=s.options&&s.options.applicationServerKey;if(o&&rpB64(o)!==k.key){await s.unsubscribe();s=null}}
+  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:rpU8(k.key)});
+  const r=await rpPost("/sub",{sub:s.toJSON(),h:S.rp.h,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:rpDone()?rpDay():""});if(!r.ok)return false;S.rp.sy=d;save();return true}catch(e){return false}}
+async function rpHour(v){S.rp={h:+v};save();const st=document.getElementById("rpst");const ok=await rpSync(true);if(st)st.textContent=ok?tr("Rappel réglé sur {0} h.",+v):tr("Impossible d'activer le rappel pour l'instant. Vérifie ta connexion et réessaie.")}
+/* diagnostic affiché après un essai : dernier passage du relais (cron horaire) et dernier rappel envoyé */
+async function rpEtat(){try{const s=await rpSub();if(!s)return "";const e=await (await rpPost("/etat",{sub:s.toJSON()})).json();const f=t=>new Date(t).toLocaleString(document.documentElement.lang||undefined,{weekday:"short",hour:"2-digit",minute:"2-digit"});
+  let m=tr("Dernier passage du relais : {0}. Dernier rappel envoyé : {1}.",e.tick?f(e.tick):"—",e.st&&e.st.t?f(e.st.t)+(e.st.s===201||e.st.s===200?"":" ("+e.st.s+")"):"—");
+  if(!e.tick||Date.now()-e.tick>2*3600e3)m+=" "+tr("⚠️ Le relais ne passe plus toutes les heures : son déclencheur Cron est à vérifier.");return m}catch(e){return ""}}
 async function rpSeen(){try{if(!S.rp||!window.SOB_PUSH||!rpOK())return;rpPrefs();if(!rpDone())return;const s=await rpSub();if(s)rpPost("/seen",{sub:s.toJSON(),d:rpDay()}).catch(()=>{})}catch(e){}}
-async function rpTest(){const st=document.getElementById("rpst");try{await rpPrefs();const h=S.rp&&S.rp.h||19;await caches.open("sobprefs").then(c=>c.put("rt.json",new Response(JSON.stringify({t:Date.now(),msg:tr("C'est réglé ✅ Chaque jour vers {0} h, si ton objectif n'est pas atteint, {1} te le rappellera.",h,FX.A[S.mas||"gecko"].n)}),{headers:{"content-type":"application/json"}})));const s=await rpSub();const r=s&&await rpPost("/test",{sub:s.toJSON()});if(st)st.textContent=r&&r.ok?tr("Essai envoyé : la notification arrive dans quelques secondes."):tr("Impossible d'envoyer l'essai pour l'instant. Vérifie ta connexion et réessaie.")}catch(e){if(st)st.textContent=tr("Impossible d'envoyer l'essai pour l'instant. Vérifie ta connexion et réessaie.")}}
+async function rpTest(){const st=document.getElementById("rpst");try{await rpPrefs();const h=S.rp&&S.rp.h||19;await caches.open("sobprefs").then(c=>c.put("rt.json",new Response(JSON.stringify({t:Date.now(),msg:tr("C'est réglé ✅ Chaque jour vers {0} h, si ton objectif n'est pas atteint, {1} te le rappellera.",h,FX.A[S.mas||"gecko"].n)}),{headers:{"content-type":"application/json"}})));const s=await rpSub();const r=s&&await rpPost("/test",{sub:s.toJSON()});if(st)st.textContent=r&&r.ok?tr("Essai envoyé : la notification arrive dans quelques secondes.")+" "+await rpEtat():tr("Impossible d'envoyer l'essai pour l'instant. Vérifie ta connexion et réessaie.")}catch(e){if(st)st.textContent=tr("Impossible d'envoyer l'essai pour l'instant. Vérifie ta connexion et réessaie.")}}
 function rpUI(){if(!window.SOB_PUSH)return "";
   const hs=Array.from({length:18},(_,i)=>i+6).map(h=>`<option value="${h}"${(S.rp?S.rp.h:19)===h?" selected":""}>${h} h</option>`).join("");
   let body;
@@ -12107,7 +12118,7 @@ function rpUI(){if(!window.SOB_PUSH)return "";
   return `<h3>${tr("Rappel quotidien")}</h3><div class="mb">${body}<p class="skl" id="rpst" role="status"></p></div>`}
 (function(){
   const sm=window.setMas;if(typeof sm==="function")window.setMas=function(){const r=sm.apply(this,arguments);if(S.rp)rpPrefs();return r};
-  addEventListener("load",()=>setTimeout(()=>{try{if(S.rp&&window.SOB_PUSH&&rpOK())rpPrefs()}catch(e){}},3000))})();
+  addEventListener("load",()=>setTimeout(()=>{try{if(S.rp&&window.SOB_PUSH&&rpOK()){rpPrefs();rpSync()}}catch(e){}},3000))})();
 </script>
 <style id="n8-mobile">/*N8-BEGIN — affichage mobile des exercices (audit n°8). Écrans bas : on resserre l'habillage (marges, mascotte, espacements) sans masquer de contenu
  ni descendre sous 15 px de texte ni sous 44 px de cible tactile ; textes longs lisibles (17 px) avec défilement vertical propre à l'encadré si besoin.*/

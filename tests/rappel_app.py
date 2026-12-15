@@ -51,6 +51,20 @@ with sync_playwright() as p:
     ck("objectif déjà atteint : jamais « Encore 0 XP »",not any("0 XP" in m for m in P0["auj"]) and any("atteint" in m for m in P0["auj"]),P0["auj"])
     ev("async()=>{await (await caches.open('sobprefs')).delete('rp.json')}")
     n=ev(SWRUN,sw);ck("sw.js : sans préférences, message de secours",n and "leçon" in n["o"]["body"],n)
+    # ---------- resynchronisation avec le relais (15/12 : rappel de 17 h non reçu) ----------
+    r=ev("""async()=>{const K='BBBB',SUB={options:{applicationServerKey:rpU8(K)},toJSON:()=>({endpoint:'https://fcm.googleapis.com/x'})};let subs=0;
+      Object.defineProperty(Notification,'permission',{get:()=>'granted',configurable:true});
+      Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>window.NOSUB?null:SUB,subscribe:async()=>{subs++;return SUB}}})},configurable:true});
+      const f0=window.fetch;window.fetch=async(u,o)=>String(u).endsWith('/key')?new Response(JSON.stringify({key:K})):f0(u,o);
+      const B=[];window.rpPost=async(p,b)=>{B.push([p,b]);return{ok:true,json:async()=>({tick:Date.now()-3*3600e3,st:{t:Date.now(),s:201}})}};
+      S.rp={h:17};const a=await rpSync(),n1=B.length,b2=await rpSync(),n2=B.length;window.NOSUB=1;const c=await rpSync(true);window.NOSUB=0;
+      await rpHour(18);const st=document.getElementById('rpst');const e=await rpEtat();
+      return{a,b2,n1,n2,subs,h:B.filter(x=>x[0]=='/sub').map(x=>x[1].h),sy:S.rp.sy===rpDay(),c,e,st:st?st.textContent:null}}""")
+    ck("ouverture : abonnement renvoyé au relais avec l'heure choisie (17 h)",r["a"] and r["n1"]==1 and r["h"][0]==17,r)
+    ck("une seule resynchronisation par jour",r["b2"] and r["n2"]==1,r)
+    ck("abonnement perdu par le navigateur : réabonnement puis envoi",r["c"] and r["subs"]==1,r)
+    ck("heure changée : envoyée au relais et confirmée à l'écran",r["h"][-1]==18 and r["sy"] and (r["st"] is None or "18 h" in r["st"]),r)
+    ck("diagnostic : relais muet depuis plus de 2 h signalé (Cron)","Cron" in r["e"] and "Dernier passage" in r["e"],r["e"])
     # ---------- interface traduite ----------
     for l,w in [("en","goal"),("de","Tagesziel"),("it","obiettivo"),("pt","objetivo")]:
         ev(f"()=>new Promise(r=>trLoad('{l}').then(()=>{{UI='{l}';r()}}))")

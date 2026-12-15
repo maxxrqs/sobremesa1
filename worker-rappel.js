@@ -17,16 +17,18 @@ async function jwt(aud,k){
   return h+"."+p+"."+b64u(sig)}
 async function push(sub,k){
   const u=new URL(sub.endpoint),t=await jwt(u.origin,k);
-  return fetch(sub.endpoint,{method:"POST",headers:{authorization:`vapid t=${t}, k=${k.pub}`,ttl:"43200",urgency:"normal","content-length":"0"}})}
+  return fetch(sub.endpoint,{method:"POST",headers:{authorization:`vapid t=${t}, k=${k.pub}`,ttl:"10800",urgency:"high","content-length":"0"}})}
 const id=async s=>b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))).slice(0,32);
 function local(tz){try{const f=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date()),g=t=>f.find(x=>x.type===t).value;return{d:`${g("year")}-${g("month")}-${g("day")}`,h:+g("hour")}}catch(e){return null}}
 async function tick(env){
   const k=await keys(env);let cur;const out={sent:0,gone:0};
   do{const l=await env.SUBS.list({prefix:"s:",cursor:cur});cur=l.list_complete?null:l.cursor;
     for(const it of l.keys){const r=await env.SUBS.get(it.name,{type:"json"});if(!r)continue;const L=local(r.tz||"Europe/Madrid");if(!L)continue;
-      if(L.h!==r.h||r.seen===L.d||r.sent===L.d)continue;
-      try{const x=await push(r.sub,k);if(x.status===404||x.status===410){await env.SUBS.delete(it.name);out.gone++}else if(x.ok){r.sent=L.d;await env.SUBS.put(it.name,JSON.stringify(r));out.sent++}}catch(e){}}
+      /* rattrapage : un passage du cron manqué ou une heure changée juste après coup ne fait plus sauter le rappel (fenêtre de 3 h) */
+      if(L.h<r.h||L.h>r.h+2||r.seen===L.d||r.sent===L.d)continue;
+      try{const x=await push(r.sub,k);r.st={d:L.d,t:Date.now(),s:x.status};if(x.status===404||x.status===410){await env.SUBS.delete(it.name);out.gone++}else{if(x.ok){r.sent=L.d;out.sent++}await env.SUBS.put(it.name,JSON.stringify(r))}}catch(e){r.st={d:L.d,t:Date.now(),s:"err "+String(e&&e.message||e).slice(0,60)};await env.SUBS.put(it.name,JSON.stringify(r)).catch(()=>{})}}
   }while(cur);
+  await env.SUBS.put("tick",String(Date.now()));
   return out}
 export default{
   async fetch(req,env){
@@ -42,7 +44,9 @@ export default{
     if(!b||!b.sub||!b.sub.endpoint||!/^https:\/\//.test(b.sub.endpoint))return js(400,{err:"sub"});
     const name="s:"+await id(b.sub.endpoint);
     if(p==="/sub"){const old=await env.SUBS.get(name,{type:"json"})||{};
-      await env.SUBS.put(name,JSON.stringify({sub:b.sub,h:Math.max(0,Math.min(23,+b.h|0)),tz:String(b.tz||"Europe/Madrid").slice(0,60),seen:b.seen||old.seen||"",sent:old.sent||""}));return js(200,{ok:1})}
+      await env.SUBS.put(name,JSON.stringify({sub:b.sub,h:Math.max(0,Math.min(23,+b.h|0)),tz:String(b.tz||"Europe/Madrid").slice(0,60),seen:b.seen||old.seen||"",sent:old.sent||"",st:old.st||null}));return js(200,{ok:1})}
+    /* état pour le diagnostic dans l'appli : heure, fuseau, dernier passage du cron, dernier envoi */
+    if(p==="/etat"){const r=await env.SUBS.get(name,{type:"json"});const t=+(await env.SUBS.get("tick"))||0;return js(r?200:404,{tick:t,now:Date.now(),...(r?{h:r.h,tz:r.tz,seen:r.seen,sent:r.sent,st:r.st||null}:{err:"inconnu"})})}
     if(p==="/seen"){const r=await env.SUBS.get(name,{type:"json"});if(r){r.seen=String(b.d||"").slice(0,10);await env.SUBS.put(name,JSON.stringify(r))}return js(200,{ok:1})}
     if(p==="/unsub"){await env.SUBS.delete(name);return js(200,{ok:1})}
     if(p==="/test"){const r=await env.SUBS.get(name,{type:"json"});if(!r)return js(404,{err:"inconnu"});const x=await push(r.sub,await keys(env));return js(x.ok?200:502,{status:x.status})}

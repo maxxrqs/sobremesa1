@@ -25,4 +25,11 @@ await W.scheduled({},env,{waitUntil:p=>p});await new Promise(r=>setTimeout(r,50)
 const s4={endpoint:"https://fcm.googleapis.com/fcm/send/other"};await W.fetch(req("/sub",{sub:s4,h:(h+5)%24,tz}),env);status=201;pushes=[];
 await W.scheduled({},env,{waitUntil:p=>p});await new Promise(r=>setTimeout(r,50));ck("autre heure choisie : pas de rappel maintenant",!pushes.some(p=>p.u.includes("other")));
 await W.fetch(req("/unsub",{sub:s4}),env);ck("désabonnement",![...kv.values()].some(v=>v.includes("/other")));
+if(h>=1){const s5={endpoint:"https://fcm.googleapis.com/fcm/send/rattrape"};await W.fetch(req("/sub",{sub:s5,h:h-1,tz}),env);pushes=[];
+ await W.scheduled({},env,{waitUntil:p=>p});await new Promise(r=>setTimeout(r,50));ck("passage du cron manqué : rappel rattrapé l'heure suivante",pushes.some(p=>p.u.includes("rattrape")),pushes.length);
+ ck("urgence haute, durée de vie 3 h",pushes[0]&&pushes[0].o.headers.urgency==="high"&&pushes[0].o.headers.ttl==="10800",pushes[0]&&pushes[0].o.headers);
+ const e=await (await W.fetch(req("/etat",{sub:s5}),env)).json();ck("état : dernier envoi et dernier passage du cron",e.sent===today&&e.st&&e.st.s===201&&e.tick>0&&e.h===h-1,e)}
+if(h<=20){const s6={endpoint:"https://fcm.googleapis.com/fcm/send/tard"};await W.fetch(req("/sub",{sub:s6,h:(h+21)%24,tz}),env);pushes=[];
+ await W.scheduled({},env,{waitUntil:p=>p});await new Promise(r=>setTimeout(r,50));ck("heure passée de plus de 2 h : pas de rappel",!pushes.some(p=>p.u.includes("tard")))}
+ck("état d'un abonnement inconnu : 404",(await W.fetch(req("/etat",{sub:{endpoint:"https://x.example/none"}}),env)).status===404);
 console.log(`\n${ok} OK, ${fail} échec(s)`);process.exit(fail?1:0);
