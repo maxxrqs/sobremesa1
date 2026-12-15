@@ -5981,7 +5981,7 @@ const NXD={
 };
 const zsInp=q=>`<p class="sub">${esc(q.xf)} · <i>${esc(q.hint)}</i></p><input class="in" id="ti" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" id="chk" onclick="chkT()">Vérifier</button><button class="btn ghost" onclick="tidk()">${tr("Je ne sais pas")}</button>`,
   zsOpt=q=>q.o.map((o,i)=>`<button class="opt" translate="no" onclick="ans(${i})">${esc(o)}</button>`).join(""),
-  zsDl=q=>`<h2>${q.h}</h2><div class="chat nxc" translate="no">${q.hist.map((x,k)=>`<div class="bub ${x.me?"me":"npc"}">${x.me?"":`<button class="spk sm" onclick="speak(R.q.hist[${k}].t)" aria-label="Écouter">🔊</button>`}${esc(x.t)}</div>`).join("")}<div class="bub ${q.me?"me":"npc"}">${q.me?"":`<button class="spk sm" onclick="speak(R.q.say)" aria-label="Écouter">🔊</button>`}${q.ty==="zdL"?"…":`${esc(q.p[0])}<b class="w">${q.ty==="zdC"?esc(q.p[1]):"_____"}</b>${esc(q.p[2])}`}</div></div>${q.ty==="zdT"?zsInp(q):(q.ty==="zdP"?`<p class="sub">${esc(q.xf)}</p>`:"")+zsOpt(q)}`,
+  zsDl=q=>`<h2>${q.h}</h2><div class="chat nxc" translate="no">${q.hist.map((x,k)=>`<div class="bub ${x.me?"me":"npc"}">${x.me?"":`<button class="spk sm" onclick="speak(R.q.hist[${k}].t)" aria-label="Écouter">🔊</button>`}${esc(x.t)}</div>`).join("")}<div class="bub ${q.me?"me":"npc"}">${q.me?"":`<button class="spk sm" onclick="speak(R.q.say)" aria-label="Écouter">🔊</button>`}${q.ty==="zdL"?"…":q.wh?esc(q.say):`${esc(q.p[0])}<b class="w">${q.ty==="zdC"?esc(q.p[1]):"_____"}</b>${esc(q.p[2])}`}</div></div>${q.ty==="zdT"?zsInp(q):(q.ty==="zdP"?`<p class="sub">${esc(q.xf)}</p>`:"")+zsOpt(q)}`,
   zsMs=q=>`<h2>${q.h}</h2><div class="txt zmsg" translate="no">${q.mi.map((p,k)=>`${esc(p[0])}<b class="w">${k<q.gi?esc(p[1]):k===q.gi?"_____":"…"}</b>${esc(p[2])}`).join(" ")}</div>${q.ty==="ztT"?zsInp(q):`<p class="sub">${esc(q.xf)}</p>`+zsOpt(q)}`;
 Object.assign(NXD,{zdL:zsDl,zdC:zsDl,zdP:zsDl,zdT:zsDl,zt:zsMs,ztT:zsMs,zl:(q,sp)=>`<h2>${q.h}${sp}</h2>`+q.o.map((o,i)=>`<button class="opt" onclick="ans(${i})">${esc(o)}</button>`).join("")});
 function nxRe(){const q=R.q,e=document.querySelector(".q");if(!e||!NXD[q.ty])return;const fb=document.getElementById("fb"),keep=fb?fb.outerHTML:'<div id="fb" role="status" aria-live="polite"></div>',sp=`<button class="spk" data-a="q" onclick="aud('q',R.q.sa||[R.q.say])" aria-label="Écouter ou arrêter">🔊</button>`;e.innerHTML=NXD[q.ty](q,sp)+keep}
@@ -10045,24 +10045,29 @@ function zsChar(id){const a=ZSN[lg()]||ZSN.es;let h=0;for(const c of id)h=(h*31+
 function zsItems(st){const cap=CTXW[lvC()]||99,o=[],seen=new Set(),add=(k,s,fr,w,m,nt)=>{const z="w:"+nzI(w);if(!s||seen.has(k)||seen.has(z)||nwd([ctxTxt(s)])>cap)return;seen.add(k);seen.add(z);o.push({k,s,fr,w,m,nt})};
   const ww=w=>{const e=ctxOf(w);if(e&&!/^-|suffixe|…|\.\.\./.test(w[0]))add(w[0],e.s,gl(e.fr),ctxParts(e.s)[1],w[1],1)};
   (st.ws||[]).filter(w=>adIn(w[0])).forEach(ww);
-  if(st.xs)XP.filter(x=>st.xs.has(x.e)&&adIn("e:"+x.e)).forEach(x=>{const i=x.x?x.x.indexOf(x.e):-1;add("e:"+x.e,i>=0?x.x.slice(0,i)+"["+x.e+"]"+x.x.slice(i+x.e.length):"["+x.e+"]",i>=0?gl(x.xf):gl(x.m),x.e,gl(x.m),1)});
+  if(st.xs)XP.filter(x=>st.xs.has(x.e)&&adIn("e:"+x.e)).forEach(x=>{/* l'expression est repérée dans l'exemple sans tenir compte de la casse ni des ¡¿ ?! qui l'entourent, pour être mise en gras dans la phrase */
+    const c=x.e.replace(/^[¡¿"«(]+|[?!.,;:"»)…]+$/g,"").trim(),i0=x.x&&c?x.x.toLowerCase().indexOf(c.toLowerCase()):-1,i=i0>0&&/[¡¿]/.test(x.x[i0-1])?i0-1:i0,j=i0<0?-1:i0+c.length+(/[?!]/.test(x.x[i0+c.length]||"")&&i<i0?1:0);add("e:"+x.e,i>=0?x.x.slice(0,i)+"["+x.x.slice(i,j)+"]"+x.x.slice(j):"["+x.e+"]",i>=0?gl(x.xf):gl(x.m),x.e,gl(x.m),1)});
   if(o.length<ZSCFG.min)shuf((st.uw||[]).filter(w=>adIn(w[0]))).forEach(w=>{if(o.length<ZSCFG.min+2)ww(w)});
   if(o.length<ZSCFG.min)shuf((st.dp||[]).filter(w=>adIn(w[0]))).slice(0,60).forEach(w=>{if(o.length<ZSCFG.min+2)ww(w)});
   o.forEach(x=>{if(x.nt)return;x.nt=0});return o}
 function zsQs(it,ch){const n=ch[0],av=ch[1],nt=it.filter(x=>x.nt),rest=it.filter(x=>!x.nt),ord=[...shuf(nt),...shuf(rest)],I=k=>ord[k%ord.length];
-  const sols=x=>`${ctxTxt(x.s)} = ${x.fr}`,lo=v=>String(v).toLowerCase().replace(/\s*\(.*?\)/g,"").trim(),oth=(x,f,k)=>nxUq(shuf(it.filter(y=>y!==x&&lo(f(y))!==lo(f(x))&&nzI(y.w)!==nzI(x.w))),v=>lo(f(v))).slice(0,k).map(f);
+  const sols=x=>`${ctxTxt(x.s)} = ${x.fr}`,lo=v=>String(v).toLowerCase().replace(/\s*\(.*?\)/g,"").trim(),whl=x=>{const p=ctxParts(x.s);return !p[0].trim()&&!p[2].replace(/[\s.,;:!?…»")]+/g,"")},kd=x=>(/^e:/.test(x.k)?"e":"w")+(whl(x)?"W":""),
+    oth=(x,f,k)=>{const c=nxUq(shuf(it.filter(y=>y!==x&&lo(f(y))!==lo(f(x))&&nzI(y.w)!==nzI(x.w))),v=>lo(f(v))),s=c.filter(y=>kd(y)===kd(x)).map(f);/* intrus du même genre (mot, expression, phrase entière) ; une expression trop seule dans la situation est complétée par d'autres expressions du cours */
+      if(s.length<k&&/^e/.test(kd(x))&&f!==fFr){const ok=y=>!/\.\.\.|…/.test(y.e);const v=f(x),t=f===fM?y=>gl(y.m):y=>y.e;const X0=XP.find(y=>y.e===x.w)||{},rk=y=>(y.c===X0.c?0:2)+Math.abs((y.l||1)-(X0.l||1))+(/\(.{12,}\)/.test(y.m)?9:0);/* même thème et même niveau d'abord, pas de définitions longues */
+        nxUq(shuf(XP.filter(y=>ok(y)&&y.e!==x.w&&t(y)&&lo(t(y))!==lo(v)&&!s.some(z=>lo(z)===lo(t(y))))).sort((a,b)=>rk(a)-rk(b)),y=>lo(t(y))).slice(0,k-s.length).forEach(y=>s.push(t(y)))}
+      return (s.length>=2?s:c.map(f)).slice(0,k)},fM=y=>y.m,fFr=y=>y.fr,fW=y=>ctxParts(y.s)[1];
   const ph={d:`${av} ${tr("Dialogue avec {0}",n)}`,m:`📩 ${tr("Le message de {0}",n)}`,r:`✍️ ${tr("À toi de répondre à {0}",n)}`,l:`🎧 ${tr("{0} te parle",n)}`};
   const Q=[],hist=[];let qd=0;
   const dl=(x,me,ty)=>{const p=ctxParts(x.s),b={ty,key:x.k,zh:ph.d,hist:hist.slice(),me,p,say:ctxTxt(x.s),es:p[1].replace(/^[¿¡"«(]+|[?!.,;:"»)]+$/g,"")||p[1],xf:x.fr,hint:x.m,sol:sols(x),nm:n};
-    if(ty==="zdC"){const ds=oth(x,y=>y.m,3);b.g=x.m;b.o=shuf([x.m,...ds]);b.h=tr("Que veut dire le mot en gras dans ce que dit {0} ?",n);if(ds.length<2)return null}
-    else if(ty==="zdL"){const ds=oth(x,y=>y.fr,3);b.g=x.fr;b.o=shuf([x.fr,...ds]);b.h=tr("Écoute ce que dit {0} : qu'est-ce que ça veut dire ?",n);if(ds.length<2)return null}
-    else if(ty==="zdP"){const ds=oth(x,y=>y.w,3);b.g=p[1];b.o=shuf([p[1],...ds]);b.h=tr("Choisis le mot qui complète ta réponse");if(ds.length<2)return null}
-    else b.h=tr("Écris le mot qui manque dans ta réponse");
+    if(ty==="zdC"){const ds=oth(x,fM,3);b.g=x.m;b.o=shuf([x.m,...ds]);b.wh=whl(x);b.h=b.wh?tr("Que veut dire ce que dit {0} ?",n):/^e:/.test(x.k)?tr("Que veut dire l'expression en gras dans ce que dit {0} ?",n):tr("Que veut dire le mot en gras dans ce que dit {0} ?",n);if(ds.length<2)return null}
+    else if(ty==="zdL"){const ds=oth(x,fFr,3);b.g=x.fr;b.o=shuf([x.fr,...ds]);b.h=tr("Écoute ce que dit {0} : qu'est-ce que ça veut dire ?",n);if(ds.length<2)return null}
+    else if(ty==="zdP"){const ds=oth(x,fW,3);b.g=p[1];b.o=shuf([p[1],...ds]);b.h=whl(x)?tr("Choisis ta réponse"):/\s/.test(p[1].trim())?tr("Choisis ce qui complète ta réponse"):tr("Choisis le mot qui complète ta réponse");if(ds.length<2)return null}
+    else b.h=/\s/.test(p[1].trim())?tr("Écris ce qui manque dans ta réponse"):tr("Écris le mot qui manque dans ta réponse");
     hist.push({t:ctxTxt(x.s),me});return b};
   ["zdC","zdP","zdL","zdT"].forEach((ty,k)=>{const q=dl(I(qd++),k%2===1,ty);if(q)Q.push(q)});
   const mi=[I(qd++),I(qd++),I(qd++)];
   mi.forEach((x,g)=>{const ty=g<2?"zt":"ztT",ws=mi.map(y=>ctxParts(y.s)[1]),b={ty,key:x.k,zh:ph.m,mi:mi.map(y=>ctxParts(y.s)),gi:g,say:ctxTxt(x.s),es:ws[g].replace(/^[¿¡"«(]+|[?!.,;:"»)]+$/g,"")||ws[g],xf:x.fr,hint:x.m,sol:sols(x),nm:n};
-    if(ty==="zt"){const ds=nxUq([...ws.filter((w,k)=>k!==g&&w!==ws[g]),...oth(x,y=>ctxParts(y.s)[1],3)],w=>w).slice(0,3);b.g=ws[g];b.o=shuf([ws[g],...ds]);b.h=tr("Complète le message avec le bon mot");if(ds.length<2)return}else b.h=tr("Écris le mot qui manque dans le message");Q.push(b)});
+    if(ty==="zt"){const ds=nxUq([...ws.filter((w,k)=>k!==g&&w!==ws[g]),...oth(x,y=>ctxParts(y.s)[1],3)],w=>w).slice(0,3);b.g=ws[g];b.o=shuf([ws[g],...ds]);b.h=/\s/.test(ws[g].trim())?tr("Complète le message"):tr("Complète le message avec le bon mot");if(ds.length<2)return}else b.h=/\s/.test(ws[g].trim())?tr("Écris ce qui manque dans le message"):tr("Écris le mot qui manque dans le message");Q.push(b)});
   {const x=[...ord].sort((a,b)=>nwd([ctxTxt(a.s)])-nwd([ctxTxt(b.s)])).find(y=>{const t=ctxTxt(y.s).split(" ");return t.length>=3&&t.length<=9})||I(qd);const es=ctxTxt(x.s);
     if(es.split(" ").length>=3)Q.push({ty:"build",key:null,zh:ph.r,es,fr:x.fr,say:es,sol:sols(x),toks:shuf(es.split(" ")),cur:[]})}
   {const x=I(qd++),ds=oth(x,y=>y.fr,3);if(ds.length>=2)Q.push({ty:"zl",key:x.k,zh:ph.l,say:ctxTxt(x.s),es:ctxTxt(x.s),g:x.fr,o:shuf([x.fr,...ds]),h:tr("Écoute {0} : qu'est-ce que ça veut dire ?",n),sol:sols(x),nm:n})}
