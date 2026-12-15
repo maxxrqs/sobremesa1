@@ -18,8 +18,8 @@ with sync_playwright() as p:
   pg.goto(BASE+PAGE);pg.wait_for_timeout(2500)
   pg.evaluate("()=>{try{FX.play=()=>{};FX.confetti=()=>{};speak=()=>{};aud=()=>{};axPre=()=>{};S.ob=0}catch(e){}}");pg.evaluate(H)
   # 1. objectifs recalés, anciens réglages convertis
-  r=pg.evaluate("()=>{const o={};for(const v of [30,60,100,150,null,900]){S.gv=undefined;S.goal=v;o[String(v)]=goal()}S.gv=undefined;S.goal=150;goal();const o2=goal();goalSet(150);const o3=goal();return {o,o2,o3,q:QU.find(x=>x.id==='xp80').g}}")
-  ck("objectifs : anciens réglages convertis (30→150, 60→300, 100→500, 150→800, défaut 500) ; quête XP à 300",r["o"]=={"30":150,"60":300,"100":500,"150":800,"null":500,"900":900} and r["q"]==300 and r["o2"]==800 and r["o3"]==150,r)
+  r=pg.evaluate("()=>{const o={};for(const v of [30,60,100,150,null,900]){S.gv=undefined;S.goal=v;o[String(v)]=goal()}S.gv=undefined;S.goal=150;goal();const o2=goal();goalSet(150);const o3=goal();return {o,o2,o3}}")
+  ck("objectifs : anciens réglages convertis (30→150, 60→300, 100→500, 150→800, défaut 500) (quête XP retirée le 14/12)",r["o"]=={"30":150,"60":300,"100":500,"150":800,"null":500,"900":900} and r["o2"]==800 and r["o3"]==150,r)
   # 2. XP réel par étape (A1 et B1, deux profils) : l'objectif « Sérieux » (15 min) demande 4 à 9 étapes
   xs=[]
   for L,pr in [(1,.7),(1,.9),(3,.7),(3,.9)]:
@@ -47,8 +47,39 @@ with sync_playwright() as p:
      return {nk:keys.length,p3,d3,pN,qk:qk.length,inLr,after,pLater,pL2}}""",STEP)
   ck("retour 3 h plus tard le même jour : pas de révision proposée",not r["p3"] and not r["d3"],r)
   ck("retour le lendemain : « Bon retour ! » et révision de la dernière séance proposée en premier",r["pN"],r)
-  ck("révision du retour : 10 questions, en majorité sur les notions de la dernière séance",r["qk"]==10 and r["inLr"]>=6,r)
+  ck("révision du retour : 10 questions, toutes les notions de la dernière séance d'abord (6 au moins si elle en a plus)",r["qk"]==10 and r["inLr"]>=min(6,r["nk"]),r)
   ck("après la révision, plus de proposition le même jour ; « Plus tard » la retire",not r["after"] and not r["pL2"],r)
+  # 6. (15/12) une révision proposée reste due tant qu'elle n'est pas faite
+  r=pg.evaluate("""(STEP)=>{SEED_(23);S.dsd={};CLR_('es',1);S.dx=null;S.gv=2;S.goal=900;S.lsn=null;const f=eval(STEP);
+     const base=new Date();base.setHours(10,0,0,0);OFF_=base.getTime()-window._dn();f(.8);f(.8);const keys=S.lsn.k.slice();
+     OFF_+=24*36e5;home();const j1=lsnDue();
+     OFF_+=24*36e5;home();const j2=lsnDue();
+     lsnLater();const lat=lsnDue();OFF_+=24*36e5;home();const j3=lsnDue();
+     lsnGo();R.done=false;fin(true,R.q.sol||'',R.q.key);R.n++;next();home();const quit=lsnDue(),left=lsnKeys().length;
+     OFF_+=2*36e5;f(.8);home();const nv=lsnDue(),old=keys.filter(k=>lsnKeys().includes(k)).length;
+     lsnGo();let g=0;while(R&&R.mode==='lesson'&&R.q&&R.n<10&&g++<15){R.done=false;fin(true,R.q.sol||'',R.q.key);R.n++;next()}
+     home();const done=lsnDue();
+     return {nk:keys.length,j1,j2,lat,j3,quit,left,nv,old,done}}""",STEP)
+  ck("sans rien faire, la révision reste proposée le surlendemain",r["j1"] and r["j2"],r)
+  ck("« Plus tard » la cache pour la journée seulement",not r["lat"] and r["j3"],r)
+  ck("ouvrir la révision puis la quitter : elle reste proposée",r["quit"] and r["left"]>=r["nk"]-1,r)
+  ck("une nouvelle séance n'efface pas la révision en attente (anciennes notions gardées)",r["nv"] and r["old"]>=r["nk"]-1,r)
+  ck("révision terminée : plus proposée le même jour",not r["done"],r)
+  # 7. (15/12) révision imposée avant l'étape suivante : 10 questions après une courte absence, 5 + « Passer » après 7 jours
+  G=r"""([STEP,days,skip])=>{SEED_(31);S.dsd={};CLR_('es',1);S.dx=null;S.gv=2;S.goal=900;S.lsn=null;const f=eval(STEP);
+     const base=new Date();base.setHours(10,0,0,0);OFF_=base.getTime()-window._dn();f(.8);f(.8);OFF_+=days*24*36e5;home();window.GDMAN_=1;
+     const it=()=>pathItems().find(x=>!x.done&&!x.lock&&!x.test&&!(x.opt&&x.last!=null)),id=it().id;R={mode:'x'};pstart(id);
+     const c=document.querySelector('.gdc'),card=c?c.innerText:'',sk=!!document.querySelector('.lsk');
+     if(skip){lsnSkip(id);window.GDMAN_=0;return {card,sk,pid:R&&R.pid,id}}
+     gdGo();const lr=!!(R&&R.lr),nq=R&&R.nq;let g=0,n=0;while(R&&R.mode==='lesson'&&R.q&&R.n<(R.nq||10)&&g++<15){R.done=false;fin(true,R.q.sol||'',R.q.key);R.n++;n++;next()}
+     const bg=document.querySelector('.big'),big=bg?bg.innerText.replace(/^\d+/,(bg.querySelector('.cu')||{dataset:{}}).dataset.to):'';R={mode:'x'};pstart(id);const again=!!document.querySelector('.gdc')&&!R.pid;
+     window.GDMAN_=0;return {card,sk,lr,nq,n,big,again}}"""
+  r=pg.evaluate(G,[STEP,1,False])
+  ck("absence courte : carte « petite révision » avant l'étape, sans « Passer », 10 questions puis l'étape s'ouvre (une fois par jour)",r["card"] and not r["sk"] and r["lr"] and r["n"]==10 and "/10" in r["big"] and not r["again"],r)
+  r=pg.evaluate(G,[STEP,8,False])
+  ck("absence de 7 jours ou plus : ton accueillant, « Passer » discret, 5 questions affichées sur 5",r["card"] and r["sk"] and r["nq"]==5 and r["n"]==5 and "/5" in r["big"] and not r["again"],r)
+  r=pg.evaluate(G,[STEP,8,True])
+  ck("« Passer » ouvre directement l'étape",r["pid"]==r["id"],r)
   ck("aucune erreur JS",not er,er)
   b.close()
 print(f"{sum(R)} / {len(R)} OK");sys.exit(0 if all(R) else 1)

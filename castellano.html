@@ -1915,15 +1915,28 @@ function mkMig(e,key){if(e.p!==undefined)return e;const sc=(S.sc||{})[key]||0,mi
 function mkGet(key){const e=(S.sr||{})[key];if(e)return mkMig(e,key);const sc=(S.sc||{})[key]||0;return sc?mkMig({b:0,d:0},key):null}
 /* enregistre une réponse : s entre 0 et 1, q = question (son type donne l'autonomie exigée) */
 /* 13/12 : notions travaillées lors de la dernière séance (S.lsn : jour « à 4 h du matin près », heure, clés) ; au retour après une nuit
-   (autre jour passé 4 h, ou au moins 8 h d'écart), l'accueil propose d'abord de les réviser (facultatif). */
-const LSCFG={gap:8*36e5,cut:4*36e5,min:3,max:40};
+   (autre jour passé 4 h, ou au moins 8 h d'écart), l'accueil propose d'abord de les réviser (facultatif).
+   15/12 : une révision proposée reste due tant qu'elle n'est pas faite. Une nouvelle séance ne l'efface plus (S.lsn.p = notions
+   des séances précédentes encore à réviser), ouvrir la révision puis la quitter ne l'annule plus, et « Plus tard » ne la cache
+   que pour la journée (S.lsn.sn). Une révision terminée retire ses notions de p. Ancien drapeau off (posé sans révision faite) ignoré. */
+const LSCFG={gap:8*36e5,cut:4*36e5,min:3,max:40,long:7*864e5};
 const dk4=()=>new Date(Date.now()-LSCFG.cut).toDateString();
-function lsnAdd(key){if(!key)return;const d=dk4(),l=lg();if(!S.lsn||S.lsn.d!==d||S.lsn.l!==l||Date.now()-(S.lsn.t||0)>=LSCFG.gap)S.lsn={d,l,t:0,k:[]};const k=S.lsn.k.filter(x=>x!==key);k.push(key);S.lsn.k=k.slice(-LSCFG.max);S.lsn.t=Date.now()}
-function lsnDue(){const z=S.lsn;if(!z||z.off||z.l!==lg()||(z.k||[]).length<LSCFG.min)return false;return z.d!==dk4()||Date.now()-(z.t||0)>=LSCFG.gap}
-function lsnGo(){const k=((S.lsn||{}).k||[]).slice();if(S.lsn)S.lsn.off=1;save();start("Révision",null,null,{lr:k})}
-function lsnLater(){if(S.lsn)S.lsn.off=1;save();home()}
+const lsnU=a=>[...new Set(a)].slice(-LSCFG.max);
+function lsnAdd(key){if(!key)return;const d=dk4(),l=lg(),o=S.lsn;if(!o||o.d!==d||o.l!==l||Date.now()-(o.t||0)>=LSCFG.gap){const same=o&&o.l===l;S.lsn={d,l,t:0,k:[],p:same?lsnU((o.p||[]).concat((o.k||[]).length>=LSCFG.min?o.k:[])):[]};if(same){if(o.sn)S.lsn.sn=o.sn;if(o.gd)S.lsn.gd=o.gd}}const k=S.lsn.k.filter(x=>x!==key);k.push(key);S.lsn.k=k.slice(-LSCFG.max);S.lsn.t=Date.now()}
+function lsnKeys(){const z=S.lsn;if(!z||z.l!==lg())return [];const k=z.k||[],due=k.length>=LSCFG.min&&(z.d!==dk4()||Date.now()-(z.t||0)>=LSCFG.gap);return lsnU((z.p||[]).concat(due?k:[]))}
+function lsnDue(){const z=S.lsn;if(!z||z.sn===dk4())return false;const n=lsnKeys().length;return n>=LSCFG.min||(n>0&&(z.p||[]).length>0)}
+function lsnGo(nq){const k=lsnKeys();if(S.lsn)S.lsn.gd=dk4();save();start("Révision",null,null,nq?{lr:k,nq}:{lr:k})}
+/* 15/12 (demande de Max) : révision imposée avant l'étape suivante du parcours quand des notions sont dues, une fois par jour au plus.
+   Absence courte : 10 questions, pas de bouton pour passer. Absence de LSCFG.long ou plus : 5 questions (les notions les plus
+   fragiles d'abord, tri mkPri), ton accueillant et « Passer » discret. Quitter la carte sans rien faire la remontre à l'étape suivante. */
+function lsnGate(id){const z=S.lsn;if(!lsnDue()||z.gd===dk4())return false;const lng=Date.now()-(z.t||0)>=LSCFG.long,n=lng?5:10;
+  gdCard(lng?"🌱":"✋",gdPick(lng?"gateL":"gate"),`<p class="sub">${lng?tr("{0} questions rapides sur les notions les plus fragiles de la dernière fois.",n):tr("{0} questions sur ce que tu as vu la dernière fois, puis on continue.",n)}</p>`,tr("On révise"),()=>lsnGo(n));
+  if(lng){const c=document.querySelector(".gdc");if(c)c.insertAdjacentHTML("beforeend",`<button class="btn ghost lsk" style="margin-top:10px;font-size:.9em" onclick="lsnSkip('${String(id).replace(/[^\w-]/g,"")}')">${tr("Passer")}</button>`)}
+  return true}
+function lsnSkip(id){if(S.lsn){S.lsn.gd=dk4();S.lsn.sn=dk4()}save();pstart(id)}
+function lsnLater(){if(S.lsn)S.lsn.sn=dk4();save();home()}
 function mkRec(key,q,s){
-  try{if(R&&R.mode==="lesson")lsnAdd(key)}catch(e){}
+  try{if(R&&R.mode==="lesson"){lsnAdd(key);if(R.lr&&S.lsn.p)S.lsn.p=S.lsn.p.filter(x=>x!==key)}}catch(e){}
   S.sr=S.sr||{};const t=dayN(),nw=!S.sr[key],dif=mkDif(key),a=Math.max(MKA[q&&q.ty]||2,q&&q.rcM?2:0);/* sens retrouvé de mémoire = compréhension */
   const e=nw?{b:0,d:0,p:0,m:1,c:[0,0,0,0],n:0,k:0}:mkMig(Object.assign({},S.sr[key]),key);
   e.c=(e.c||[0,0,0,0]).slice();if(dif===3)e.j=(e.j||[0,0,0,0]).slice();
@@ -5735,7 +5748,7 @@ function lkErr(el){
 function pstart(id){
   const st=pathPlan().map[id];if(!st)return;
   const it0=pathItems().find(x=>x.id===id);if(it0&&it0.lock)return;
-  try{if(xcOffer(id))return}catch(e){}
+  try{if(lsnGate(id))return}catch(e){}try{if(xcOffer(id))return}catch(e){}
   if(st.sit){sitGo(id,st);return}
   if(st.zs){zsStart(id,st);return}
   if(id[0]==="k"&&typeof pfFreeze==="function")pfFreeze(id);
@@ -5804,7 +5817,7 @@ function lvHdr(pl){
    objectif du jour atteint : conseil de s'arrêter, révision légère facultative, aucune nouveauté poussée (le parcours reste ouvert) */
 function nvToday(){const d=S.dsd||{},t=dayN(),pf=lg()+"|";return Object.keys(d).filter(k=>k.startsWith(pf)&&d[k]===t).length}
 function rtBanner(){try{const bx=(i,h,p,b)=>`<div class="q end lvg rtb" style="margin:0 0 14px;text-align:left"><b>${i} ${h}</b><p class="sub" style="margin:6px 0 10px">${p}</p>${b}</div>`;
-  if(lsnDue())return bx("👋",tr("Bon retour !"),gdPick("back",Math.min(10,S.lsn.k.length)),`<button class="btn" onclick="lsnGo()">${tr("Réviser (recommandé)")}</button> <button class="btn ghost" onclick="lsnLater()">${tr("Plus tard")}</button>`);
+  if(lsnDue())return bx("👋",tr("Bon retour !"),gdPick("back",Math.min(10,lsnKeys().length)),`<button class="btn" onclick="lsnGo()">${tr("Réviser (recommandé)")}</button> <button class="btn ghost" onclick="lsnLater()">${tr("Plus tard")}</button>`);
   if(dxp()>=goal())return bx("🌙",tr("Objectif du jour atteint !"),tr("La suite demain : c'est pendant la nuit que les notions du jour s'installent. Si tu veux, une révision légère suffit pour aujourd'hui."),`<button class="btn ghost" onclick="start('Révision')">${tr("Réviser un peu (facultatif)")}</button>`)}catch(e){}return ""}
 function pathHtml(){
   const it=pathItems();if(!it.length)return "";
@@ -6621,7 +6634,7 @@ function rpQ(u){if(!R||R.mode!=="lesson"||!R.rpq||!R.rpq.length||!u&&R.rvs&&R.rv
   const c=mkCand(it.k,mkIdx());if(!c)return rpQ(u);let q=null,alt=null;
   for(let i=0;i<4&&!q;i++){let z=null;try{z=mkRvQ(c,c.t==="w"?[c.w]:[])}catch(e){z=null}if(!z||z.key!==it.k)continue;if(z.ty!==it.ty)q=z;else alt=alt||z}
   q=q||alt;if(!q)return rpQ(u);q.rpz=1;q.rpl=smVar("rpz");return q}
-function next(){if(R.n>=10)return end();if(R.xq){const q=R.xq[R.n];if(q){R.q=q;show();return}}if(R.dsq&&R.n>=(R.rvp||[]).length){const d=R.dsq;R.dsq=null;if(d.sh){discShow(d.di,()=>{SCR="home";INL=1;try{adFix(d.st)}catch(e){}next()},d.di.intro);return}try{adFix(d.st)}catch(e){}}
+function next(){if(R.n>=(R.nq||10))return end();if(R.xq){const q=R.xq[R.n];if(q){R.q=q;show();return}}if(R.dsq&&R.n>=(R.rvp||[]).length){const d=R.dsq;R.dsq=null;if(d.sh){discShow(d.di,()=>{SCR="home";INL=1;try{adFix(d.st)}catch(e){}next()},d.di.intro);return}try{adFix(d.st)}catch(e){}}
   if(R.zs){const q=zsQ();if(q){R.q=q;show();return}}if(R.rvp&&R.n<R.rvp.length){const q=rvpQ();if(q){R.q=rcPrep(q);show();return}}if(R.p2&&R.n===P2PCFG.at){const q=p2LQ();if(q){R.q=q;show();return}}let q=null;try{q=rpQ(1)}catch(e){q=null}if(!q)try{q=apQ()}catch(e){q=null}if(!q)try{q=rpQ()}catch(e){q=null}if(!q)try{q=rvQ()}catch(e){q=null}for(let k=0;k<8&&(!q||R.sk&&!skAllow(R.sk).includes(q.ty));k++){const ty=pickType(),ad=typeof ADP!=="undefined";if(ad)ADP.cur=adpSk(ty);try{q=mkQ(ty,0)}finally{if(ad)ADP.cur=null}}R.q=rcPrep(q);show()}
 /* nouveautés ancrées en phrase : mot de l'étape reconnu dans une phrase (APCFG.c), puis écrit dans une phrase (APCFG.p) */
 function apQ(){if(!R||R.mode!=="lesson"||R.sk)return null;const sr=S.sr||{};
@@ -6674,7 +6687,7 @@ function draw(){
     const xh=XH(q,sp);if(xh)h=xh;if(q.rev)h=`<span class="skl" style="display:block;margin:0 0 6px">🔁 ${tr("Révision d'une étape précédente")}</span>`+h;if(q.rcN)h+=`<p class="sub rcm">${tr("Pas tout à fait. Choisis parmi les propositions.")}</p>`;
     b=`<h2>${h}</h2>`+q.o.map((o,i)=>`<button class="opt"${["cloze","conj","fr2es","listen","odd","fr2P"].includes(q.ty)?' translate="no"':""} onclick="ans(${i})">${o}</button>`).join("")+(t?`<button class="opt" onclick="ans(-1)">${tr("Je ne sais pas")}</button>`:"");
   }
-  const pct=t?T.i*100/Math.max(1,T.list.length):R.n*10,lab=t?`<p class="skl">${tr("Test de niveau · palier {0}",NL[T.l].split(" ")[0])}</p>`:(R.note&&R.n===0?`<p class="skl">🎤 ${tr("Reconnaissance vocale indisponible sur cet appareil : les exercices oraux sont remplacés par des exercices écrits.")}</p>`:"");
+  const pct=t?T.i*100/Math.max(1,T.list.length):R.n*100/(R.nq||10),lab=t?`<p class="skl">${tr("Test de niveau · palier {0}",NL[T.l].split(" ")[0])}</p>`:(R.note&&R.n===0?`<p class="skl">🎤 ${tr("Reconnaissance vocale indisponible sur cet appareil : les exercices oraux sont remplacés par des exercices écrits.")}</p>`:"");
   const nl=(q.say&&(q.ty==="pic"||q.ty==="tfL"||q.ty==="listen"||q.ty==="listenP"||q.ty==="listenT"||q.ty==="exL"||q.ty==="dict"))?`<p style="margin:10px 0 0"><button class="btn ghost" id="nol" onclick="${t?"tskip()":"noListen()"}">🔇 ${tr("Je n'arrive pas à écouter")}${t?" "+tr("(question ignorée)"):""}</button></p><div id="nolt"></div>`:"";
   $.innerHTML=head()+lab+`<div class="bar" style="margin:0 0 6px"><i style="width:${pct}%"></i></div><div class="lm">${mas("content",96)}${FXS>=3?cmbHtml(0):""}</div><div class="q">${b}${nl}<div id="fb" role="status" aria-live="polite"></div></div>`;
   if(q.ty==="build")bkInit();
@@ -6920,7 +6933,10 @@ function end(){
   const lc=ENDX.liteIn?ENDX.liteIn():null,c3=ENDX.p3?ENDX.p3():null,r0=R;
   try{if(typeof UNLQ!=="undefined"&&UNLQ&&R&&R.mode!=="test"&&SMAO.holdToasts)SMAO.holdToasts()}catch(e){}
   try{if(R&&R.mode!=="test"){dcAdd("s3",1);if(R.ok>=10)dcAdd("perf",1,1)}}catch(e){}
+  /* séance courte (R.nq questions) : score ramené sur 10 pour les seuils, affiché sur R.nq */
+  if(R&&R.nq&&R.okr==null){R.okr=R.ok;R.ok=Math.round(R.ok*10/R.nq)}
   let x;try{x=endCore.apply(this,arguments)}finally{if(lc)ENDX.liteOut(lc)}
+  try{if(r0&&r0.lr&&S.lsn&&S.lsn.p){S.lsn.p=S.lsn.p.filter(k=>!r0.lr.includes(k));save()}}catch(e){}
   if(ENDX.words)ENDX.words(r0);
   try{rpSeen()}catch(e){}
   if(ENDX.a3)ENDX.a3(c3);
@@ -6936,7 +6952,7 @@ function endCore(){
       if(pb<6&&S.fl[pk]>=2)mrv=`<p class="sub">${tr("Tu bloques sur cette étape ? Fais une mini-révision de tes erreurs, puis retente.")}</p><button class="btn ghost" onclick="miniRev('${R.pid}')">${tr("Mini-révision")}</button><br>`}}
   if(R.pid)try{p2Tick(!!(R.q&&R.q.p2))}catch(e){}
   if(R.pid){S.sh=S.sh||{};const hk=lg()+":"+lv();(S.sh[hk]=S.sh[hk]||[]).push(R.ok);if(S.sh[hk].length>12)S.sh[hk].shift()}const up=0;save();const rdy=lvReady(),nv=!!(R.pid&&R.ok<7&&((S.pth||{})[pthK(R.pid)]||0)<6);
-  $.innerHTML=head()+`<div class="q end win">${notes()}<div class="wm">${mas(R.ok>=7?"bravo":R.ok<=3?"triste":"content",150)}</div><div class="stars">${[1,2,3].map(n=>`<svg class="st${R.ok>=(n===1?4:n===2?7:9)?" on":""}" style="--d:${n*.22+.3}s" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.6 9.4l6.5-.8z"/></svg>`).join("")}</div><div class="big"><span class="cu" data-to="${R.ok}">0</span>/10</div><div class="chips2"><span class="pill xp">+<span class="cu" data-to="${R.xp+bonus}">0</span> XP</span><span class="pill fl">🔥 ${curStreak()}</span>${bonus?`<span class="pill">${tr("série parfaite !")}</span>`:""}</div>${up?`<p><b>${tr("Niveau supérieur débloqué : {0} 🎉",NL[lv()])}</b></p>`:""}${pm}${rdy?`<p><b>🎓 ${tr(CL.bt,NL[lv()].split(" ")[0])}</b></p><button class="btn" onclick="lvTest()">${gl(CL.bgo)}</button><br>`:""}${R.ok<7&&R.rec&&R.rec.length?`<button class="btn erb" onclick="erShow()">🔍 ${tr("Voir mes erreurs")}</button><br>`:""}${R.pid?(nv?`<button class="btn dis" aria-disabled="true" onclick="endErr()">${tr("Continuer le parcours")}</button><br>`:`<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button><br>`):""}<button class="btn${R.pid&&!nv?" ghost":""}" onclick="${R.pid||R.back?`pstart('${R.pid||R.back}')`:`start('${R.t}'${R.cat?","+JSON.stringify(R.cat).replace(/"/g,"&quot;"):""})`}">${R.back?(R.cons?tr("Passer à l'étape"):tr("Retenter l'étape")):nv?"🔁 "+tr("On ressaye"):"Encore une série"}</button><br>${mrv}<button class="btn ghost" onclick="home()">Changer de thème</button></div>`;try{stopSp()}catch(e){}setTimeout(()=>{try{FX.play(up?"level":R.ok>=7?"win":R.ok<=3?"bad":"good")}catch(e){}},180);if(up||R.ok>=10)FX.confetti();cuRun();if(UNLQ){const u=UNLQ;UNLQ=null;/* lot 2 (05/12) : la fin allégée la montre après le ticket */if(typeof window.celAfter==="function")window.celAfter(()=>unitCelebrate(u));else setTimeout(()=>unitCelebrate(u),900)}
+  $.innerHTML=head()+`<div class="q end win">${notes()}<div class="wm">${mas(R.ok>=7?"bravo":R.ok<=3?"triste":"content",150)}</div><div class="stars">${[1,2,3].map(n=>`<svg class="st${R.ok>=(n===1?4:n===2?7:9)?" on":""}" style="--d:${n*.22+.3}s" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.6 9.4l6.5-.8z"/></svg>`).join("")}</div><div class="big"><span class="cu" data-to="${R.nq?R.okr:R.ok}">0</span>/${R.nq||10}</div><div class="chips2"><span class="pill xp">+<span class="cu" data-to="${R.xp+bonus}">0</span> XP</span><span class="pill fl">🔥 ${curStreak()}</span>${bonus?`<span class="pill">${tr("série parfaite !")}</span>`:""}</div>${up?`<p><b>${tr("Niveau supérieur débloqué : {0} 🎉",NL[lv()])}</b></p>`:""}${pm}${rdy?`<p><b>🎓 ${tr(CL.bt,NL[lv()].split(" ")[0])}</b></p><button class="btn" onclick="lvTest()">${gl(CL.bgo)}</button><br>`:""}${R.ok<7&&R.rec&&R.rec.length?`<button class="btn erb" onclick="erShow()">🔍 ${tr("Voir mes erreurs")}</button><br>`:""}${R.pid?(nv?`<button class="btn dis" aria-disabled="true" onclick="endErr()">${tr("Continuer le parcours")}</button><br>`:`<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button><br>`):""}<button class="btn${R.pid&&!nv?" ghost":""}" onclick="${R.pid||R.back?`pstart('${R.pid||R.back}')`:`start('${R.t}'${R.cat?","+JSON.stringify(R.cat).replace(/"/g,"&quot;"):""})`}">${R.back?(R.cons?tr("Passer à l'étape"):tr("Retenter l'étape")):nv?"🔁 "+tr("On ressaye"):"Encore une série"}</button><br>${mrv}<button class="btn ghost" onclick="home()">Changer de thème</button></div>`;try{stopSp()}catch(e){}setTimeout(()=>{try{FX.play(up?"level":R.ok>=7?"win":R.ok<=3?"bad":"good")}catch(e){}},180);if(up||R.ok>=10)FX.confetti();cuRun();if(UNLQ){const u=UNLQ;UNLQ=null;/* lot 2 (05/12) : la fin allégée la montre après le ticket */if(typeof window.celAfter==="function")window.celAfter(()=>unitCelebrate(u));else setTimeout(()=>unitCelebrate(u),900)}
 }
 /* Test de niveau : banque rédigée sur le modèle des épreuves DELE / Instituto Cervantes (A1 → B1).
    c = phrase à compléter (grammaire/lexique), r = compréhension écrite, l = compréhension orale, y = production écrite, d = dictée.
@@ -10003,6 +10019,8 @@ const GD={
   okS:["Situation réussie : tu sais t'en servir pour de vrai !","Bravo, {0} t'a parfaitement compris !","Conversation réussie, bien joué !","Tu as su te débrouiller, bravo !","Mission accomplie avec {0} !","Ces notions sont bien en place : tu peux passer à la suite."],
   ko:["On ressaye ? Tu y es presque.","Pas encore tout à fait. On ressaye ensemble ?","Ce n'est pas grave : chaque essai t'aide à retenir. On ressaye ?","Encore un petit effort et ce sera bon. On ressaye ?","Un deuxième essai, c'est normal. On y retourne ?","Regarde tes erreurs, puis on ressaye : tu vas y arriver."],
   stop:["Conseil : arrête-toi là pour aujourd'hui. Pendant la nuit, ton cerveau consolide ce que tu viens d'apprendre ; demain, une courte révision le fixera mieux que de nouvelles notions ce soir.","Le mieux maintenant : faire une pause. C'est pendant la nuit que les notions du jour s'installent ; on reprend demain ?","Tu as bien travaillé. Laisse la nuit faire son effet et reviens demain : tu retiendras bien mieux.","Belle séance ! Arrête-toi là : la nuit va consolider tout ça, et demain on continue avec une petite révision."],
+  gate:["Hop hop hop, petite révision avant de continuer !","Minute ! Petite révision avant la suite.","Avant d'avancer, on vérifie que tout est bien en place !"],
+  gateL:["Ça fait un moment ! Tu te souviens de ce qu'on a vu ?","Te revoilà ! Voyons ce qu'il te reste de la dernière fois.","Ça fait longtemps ! On vérifie ce dont tu te souviens ?"],
   back:["Avant de continuer, révise ce que tu as vu la dernière fois : {0} notions, environ 3 minutes.","Content de te revoir ! Révisons un peu ce qu'on a vu la dernière fois : {0} notions, environ 3 minutes.","Avant la suite, on réveille ce que tu as appris la dernière fois : {0} notions, environ 3 minutes."]};
 function gdPick(k,...a){const L=GD[k];S.gdl=S.gdl||{};let i=Math.floor(Math.random()*L.length);if(L.length>1&&i===S.gdl[k])i=(i+1+Math.floor(Math.random()*(L.length-1)))%L.length;S.gdl[k]=i;return tr(L[i],...a)}
 function gdList(a){a=a.filter(Boolean).map(x=>`<b translate="no">${esc(x)}</b>`);return a.length<2?a.join(""):tr("{0} et {1}",a.slice(0,-1).join(", "),a[a.length-1])}
