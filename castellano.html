@@ -13497,8 +13497,8 @@ function pigeons(y,n,seed){const r=rng(seed);for(let i=0;i<n;i++){const x=40+r()
 function bunting(y,cols){let d=`M-20 ${y}`;const pts=[];for(let i=0;i<=14;i++){const x=-20+i*31,yy=y+Math.sin(i/14*Math.PI)*16+Math.sin(AT*1.3+i)*1.2;pts.push([x,yy]);d+=` L${x} ${yy.toFixed(1)}`}
   put(`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="2"/>`);pts.slice(0,-1).forEach(([x,yy],i)=>{const a=Math.sin(AT*2.2+i*.9)*8;G(`translate(${x+15} ${yy}) rotate(${a.toFixed(1)})`,()=>path('M-9 0 L9 0 L0 16Z',cols[i%cols.length],2))})}
 function beams(o=.16){for(let i=0;i<3;i++){const a=o*(.75+.25*Math.sin(AT*.7+i*2));put(`<path d="M${40+i*120} -60 L${90+i*120} -60 L${150+i*120} 230 L${70+i*120} 230Z" fill="#FFF6DC" opacity="${a.toFixed(2)}"/>`)}}
-function awningW(y,col,off=0){const n=14;let d=`M-20 ${y} L410 ${y} L410 ${y+28}`;for(let s=0;s<n;s++){const a=12+Math.sin(AT*2.1+s*.8)*2.5;d+=` q-15.4 ${a.toFixed(1)} -30.7 0`}d+=' Z';
-  put(`<g transform="translate(${off} 0)">`);path(d,C.card,2.5);put(`<clipPath id="cnAw${y}"><path d="${d}"/></clipPath><g clip-path="url(#cnAw${y})">`);for(let s=0;s<7;s++)rect(-20+s*61.4,y-2,30.7,50,col,0,0);put('</g>');path(d,'none',2.5);put('</g>')}
+function awningW(y,col,off=0){const n=42;let d=`M-450 ${y} L839 ${y} L839 ${y+28}`;for(let s=0;s<n;s++){const a=12+Math.sin(AT*2.1+s*.8)*2.5;d+=` q-15.4 ${a.toFixed(1)} -30.7 0`}d+=' Z';
+  put(`<g transform="translate(${off} 0)">`);path(d,C.card,2.5);put(`<clipPath id="cnAw${y}"><path d="${d}"/></clipPath><g clip-path="url(#cnAw${y})">`);for(let s=0;s<21;s++)rect(-450+s*61.4,y-2,30.7,50,col,0,0);put('</g>');path(d,'none',2.5);put('</g>')}
 function passer(lt,period=9,y=236){const f=((AT+4)%period)/1.5;if(f>1||lt<2.6)return;const x=lerp(-140,540,f);G(`translate(${x.toFixed(0)} ${y}) scale(2.6)`,()=>{path('M-14 0 Q-16 -46 0 -48 Q16 -46 14 0 Z','#6E5A70',0);circ(0,-60,11,'#6E5A70',0)},'opacity=".85" style="filter:blur(3px)"')}
 /* étals : le décor change selon l'aliment (fruits, poissonnerie, boulangerie, crémerie, boucherie) */
 const STALL={fruta:{aw:C.or,v:'lora',bg:C.wall},pescado:{aw:C.te,v:'gecko',bg:'#DCEBEF'},pan:{aw:C.sol,v:'lora',bg:'#F6E2C0'},queso:{aw:C.az,v:'gecko',bg:'#EFE4CC'},carne:{aw:C.pu,v:'gecko',bg:'#F1DCC9'}};
@@ -13529,6 +13529,9 @@ SH.obj=(lt,ph,d)=>{const k=d.stk||ITST[d.it]||'fruta',S=STALL[k],p=ph==='post'?l
       const ang=!land?-70:-70+110*(1-Math.exp(-(p-.7)*3)*Math.cos((p-.7)*10));G(`rotate(${ang.toFixed(1)} ${ix} 132)`,()=>line(ix,132,ix,120,2.5,C.or));
       const bump=land?Math.sin(clamp((p-.7)/.3)*Math.PI)*3:0;ell(ix,106+bump,46,7,'#C9D2DE',2.5);line(ix,108+bump,ix,112,3);
       if(ph==='post'&&u>0)G(`translate(0 ${(lerp(-170,0,u*u)+bump).toFixed(1)})`,()=>(ITEM[d.it]||ITEM.naranja)(ix,78,32))}
+    else if(v==='show'){/* le marchand sort l'aliment de sous le comptoir et le présente */const u=ph==='post'?back(clamp((p-.2)/.7)):0;
+      if(u>0)G(`translate(0 ${lerp(90,0,u).toFixed(1)}) rotate(${(Math.sin(AT*2)*4).toFixed(1)} 228 96)`,()=>(ITEM[d.it]||ITEM.naranja)(228,96,30));
+      if(ph==='post'&&p>.9)for(let i=0;i<3;i++){const a=clamp((p-.9-i*.12)/.5);line(228+Math.cos(i*2.1-1.6)*(36+a*12),96+Math.sin(i*2.1-1.6)*(36+a*12),228+Math.cos(i*2.1-1.6)*(44+a*12),96+Math.sin(i*2.1-1.6)*(44+a*12),3,C.sol,`opacity="${(1-a).toFixed(2)}"`)}}
     else{const u=ph==='post'?clamp((p-.15)/.85):0,bx=92,by=180;
       G(`translate(0 ${Math.sin(AT*2)*1.2})`,()=>{comp('toro',p>1.1?'rire':'content',72,128,112);});
       if(ph==='post'&&u>0&&u<1){const x=lerp(262,bx,io(u)),y=lerp(118,by-14,io(u))-Math.sin(u*Math.PI)*90;G(`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(u*360).toFixed(0)}) scale(.62)`,()=>(ITEM[d.it]||ITEM.naranja)(0,0,30))}
@@ -13536,7 +13539,7 @@ SH.obj=(lt,ph,d)=>{const k=d.stk||ITST[d.it]||'fruta',S=STALL[k],p=ph==='post'?l
       if(ph==="post"&&u>=1)G(`translate(${bx} ${by-24+bb}) scale(.55)`,()=>(ITEM[d.it]||ITEM.naranja)(0,0,30));
       G(`translate(0 ${bb})`,()=>{path(`M${bx-34} ${by-10} Q${bx} ${by-70} ${bx+34} ${by-10}`,'none',0,`stroke="${C.woodD}" stroke-width="5"`);path(`M${bx-38} ${by-12} L${bx+38} ${by-12} L${bx+30} ${by+16} L${bx-30} ${by+16}Z`,C.kraft,3);line(bx-34,by,bx+34,by,2,C.woodD)})}
     passer(lt)});
-  slate(v==='basket'?140:v==='weigh'?30:52,v==='weigh'?18:26,d.word,ph==='post'?clamp((p-(v==='basket'?1:.8))/.9):0,v==='basket'?3:-4)};
+  slate(v==='basket'?140:v==='weigh'||v==='show'?30:52,v==='weigh'?18:26,d.word,ph==='post'?clamp((p-(v==='basket'?1:.8))/.9):0,v==='basket'?3:-4)};
 /* plans neutres pendant la question (ils ne donnent jamais la réponse) : la foule de la halle, la liste de courses, les auvents dans le ciel */
 SH.crowd=(lt,ph,d)=>{const e=io(clamp(lt/3));cam(195,120,1.02+Math.sin(AT*.3)*.015,()=>{rect(-700,-1400,1790,2900,C.wall2,0,0);
   for(let i=-1;i<5;i++){const x=i*110+20;path(`M${x} 200 L${x} 30 A55 40 0 0 1 ${x+110} 30`,'none',0,`stroke="${C.az}" stroke-width="6"`)}beams(.2);
@@ -13584,14 +13587,16 @@ function plan(q,th){const d={title:th.title};const key=String(q.key||''),say=Str
 /* ---------- montage ---------- */
 const ST={q:null,el:null,shot:null,d:null,ph:'pre',t0:0,raf:0,prev:null,ko:0,g:null,k:0,u:{}};
 /* choix sans répétition : l'option utilisée le moins récemment (au hasard entre égales) */
+const pick2=a=>a[Math.floor(Math.random()*a.length)];
 function lru(n,opts){const u=ST.u[n]=ST.u[n]||{};let b=null,bv=1e9;for(const o of opts){const v=(u[o]||0)+Math.random()*.5;if(v<bv){bv=v;b=o}}u[b]=++ST.k;return b}
 const RM=()=>{try{return SMAO.rm()}catch(e){return false}};
 function dur(){return ST.ph==='pre'?(ST.shot==='open'?OPEN:PRE):ST.shot==='crane'?CRANE:POST}
 /* géométrie : le cadre de la scène (390 × 220) est agrandi et posé juste au-dessus de la carte ; le décor déborde jusqu'aux bords de l'écran */
 function geo(){const W=innerWidth||390,H=innerHeight||844,u=VW/W,vbH=H*u;let top=0,bot=H;
-  if(!ST.end){const b=document.querySelector('#app .bar'),q=document.querySelector('#app .q');if(b)top=Math.max(0,b.getBoundingClientRect().bottom);if(q)bot=Math.min(H,Math.max(H*.45,q.getBoundingClientRect().top))}
-  const reg=Math.max(120,(bot-top)*u),k=ST.end?clamp(vbH*.7/VH,1,2.6):clamp(reg/VH,1,1.3),fx=ST.d&&ST.d.fx||195;
-  const ty=ST.end?vbH-VH*k:Math.min(bot*u+28,vbH)-VH*k;return ST.g={vbH,k,tx:195-fx*k,ty}}
+  if(!ST.end){const b=document.querySelector('#app .bar'),q=document.querySelector('#app .q');if(b)top=Math.max(0,b.getBoundingClientRect().bottom);if(q)bot=Math.min(H,Math.max(top+90,q.getBoundingClientRect().top))}
+  /* cadre entier visible entre la barre et la carte : agrandi jusqu'à 1,3, réduit au besoin (jamais caché par la carte) */
+  const reg=Math.max(60,(bot-top)*u-6),k=ST.end?clamp(vbH*.7/VH,1,2.6):clamp(reg/(VH-14),.45,1.3),fx=ST.d&&ST.d.fx||195;
+  const ty=ST.end?vbH-VH*k:Math.min(bot*u+12*k,vbH)-VH*k;return ST.g={vbH,k,tx:195-fx*k,ty}}
 function frame(t){if(!ST.el||!ST.el.isConnected){stop();return}AT=(performance.now()-(ST.m0||0))/1000;
   const f=SH[ST.shot]||SH.walk;OUT='';try{f(t,ST.ph,ST.d)}catch(e){OUT=''}const g=ST.g||geo(),sc=OUT;OUT='';
   if(ST.shot==='crane')craneCard(t,g);if(ST.shot==='open'&&ST.ph==='pre')openCard(t,g);const ov=OUT;
@@ -13615,7 +13620,8 @@ function mount(cls){if(ST.el)ST.el.remove();ST.m0=performance.now();const el=doc
 function unmount(){stop();if(ST.el)ST.el.remove();ST.el=null;ST.q=null;document.documentElement.classList.remove('cnP')}
 /* hauteur de l'espace laissé à la scène au-dessus de la carte : la carte descend en bas de l'écran */
 function space(lm){const q=document.querySelector('#app .q'),b=document.querySelector('#app .bar');if(!q)return;const H=innerHeight||844,bt=b?b.getBoundingClientRect().bottom+scrollY:80;
-  lm.style.height=Math.round(Math.max(H*.34,H-q.offsetHeight-bt-14))+'px'}
+  /* hauteur naturelle de la carte (scrollHeight : la carte peut défiler à l'intérieur, qsc) */const qh=Math.max(q.offsetHeight,q.scrollHeight+6),h=Math.round(Math.max(H*.24,H-qh-bt-14))+'px';if(lm.style.height!==h)lm.style.height=h;
+  if(!q._cnRO&&typeof ResizeObserver!=='undefined'){q._cnRO=new ResizeObserver(()=>{try{if(lm.isConnected){space(lm);if(ST.el){geo();if(!ST.raf)frame(dur())}}}catch(e){}});q._cnRO.observe(q)}}
 function onDraw(){const r=typeof R!=='undefined'?R:null;const th=r&&r.mode==='lesson'&&r.q?theme(r):null;
   const lm=document.querySelector('#app .lm');if(!th||!lm){if(ST.el&&!ST.end)unmount();return}
   lm.classList.add('cnOn');document.documentElement.classList.add('cnP');lm.onclick=skip;space(lm);
@@ -13623,12 +13629,18 @@ function onDraw(){const r=typeof R!=='undefined'?R:null;const th=r&&r.mode==='le
   const q=r.q;let [shot,d]=plan(q,th);d.cap=(CAPL[lg()]||CAPL.es)[0];d.num=th.u||'';d.title=th.title;
   /* règles de montage : ouverture en plan large ; jamais deux fois de suite le même cadrage (variante en miroir ou plan voisin) */
   let pre=shot;if(shot==='open2'){shot='open';pre='open'}
-  if(shot==='obj'){d.v=lru('v',['bag','weigh','basket']);d.stk=ITST[d.it]||'fruta'}else d.stk=lru('s',Object.keys(STALL));
+  if(shot==='obj'){d.v=lru('v',['bag','weigh','basket','show']);d.stk=ITST[d.it]||'fruta'}else d.stk=lru('s',Object.keys(STALL));
   d.seed=++ST.k;
-  if(r.n===0){pre='open';ST.prev=null}
+  if(r.n===0){pre='open';ST.prev=null;ST.h=[]}
   else{if(ST.prev&&ST.prev===shot&&shot==='walk'){shot='dlg';d.text=d.text||d.word||''}
     /* pendant la question : plan neutre qui ne montre pas la réponse, jamais le même que les précédents */
     pre=shot==='dlg'||shot==='num'?lru('p',[shot,shot,'crowd','list','sky','walk']):lru('p',['crowd','list','sky','walk'])}
+  if(r.n>0){const H3=ST.h||[],sig=x=>x.join('|');let tries=0;
+    const L=H3[H3.length-1]||[],bad=()=>H3.slice(-2).some(h=>h[0]===pre)||pre===shot&&pre==='walk'||L[1]===shot&&(shot==='obj'?L[2]===d.v:L[3]===d.stk)||tries<14&&H3.slice(-3).some(h=>sig(h.slice(1))===sig([shot,d.v||'',d.stk||'']));
+    while(tries++<30&&bad()){
+      pre=shot==='dlg'||shot==='num'?pick2([shot,'crowd','list','sky','walk']):pick2(['crowd','list','sky','walk']);
+      if(shot==='obj')d.v=pick2(['bag','weigh','basket','show']);else d.stk=pick2(Object.keys(STALL))}}
+  (ST.h=ST.h||[]).push([pre,shot,d.v||'',d.stk||'']);if(ST.h.length>6)ST.h.shift();
   ST.prev=shot;ST.end=0;
   ST.q=q;ST.shot=pre;ST.post=shot;ST.d=d;ST.ph='pre';ST.ko=0;ST.cut=1;ST.el=mount();play()}
 function onFin(good){const r=typeof R!=='undefined'?R:null;if(!r||!ST.el||ST.q!==r.q||!ST.el.isConnected||r.q._cnF)return;r.q._cnF=1;

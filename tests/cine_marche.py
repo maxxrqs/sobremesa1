@@ -44,6 +44,12 @@ with sync_playwright() as p:
   sig=[(q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in allq]
   rep=sum(1 for a,b in zip(allq,allq[1:]) if a["n"]+1==b["n"] and (a["shot"]==b["shot"] or (a["post"]=="obj" and b["post"]=="obj" and a["d"].get("v")==b["d"].get("v"))))
   ck("pas deux fois de suite la même scène",rep==0,rep)
+  rep3=0
+  for s0 in [allq[i:i+10] for i in range(0,len(allq),10)]:
+    for i,q in enumerate(s0):
+      for o in s0[max(0,i-3):i]:
+        if o["n"]<q["n"] and (o["post"],o["d"].get("v"),o["d"].get("stk"))==(q["post"],q["d"].get("v"),q["d"].get("stk")):rep3+=1
+  ck("scène de réponse différente des 3 précédentes",rep3==0,rep3)
   steps=[allq[i:i+10] for i in range(0,len(allq),10)]
   ck("au moins 6 scènes différentes sur 10 questions",all(len(set((q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in s))>=6 for s in steps if len(s)==10),[len(set((q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in s)) for s in steps])
   kinds={};[kinds.__setitem__(q["post"],kinds.get(q["post"],0)+1) for q in allq]
@@ -81,6 +87,11 @@ with sync_playwright() as p:
     const o={w:r.width,h:r.height,W:innerWidth,H:innerHeight,qBot:q.bottom,z};home();return new Promise(res=>setTimeout(()=>{o.after=!!document.querySelector("body>.cnFull");res(o)},80))}""")
   ck("scène en plein écran derrière la carte, carte en bas de l'écran",fs["w"]==fs["W"] and fs["h"]==fs["H"] and fs["z"]>=1 and fs["qBot"]>=fs["H"]-60,fs)
   ck("retour à l'accueil : la scène disparaît",not fs["after"],fs)
+  # la scène tient entière au-dessus de la carte, avant et après la réponse (carte agrandie)
+  vis=pg.evaluate("""()=>{SEED_(9);CLR_('es',1);S.pthAll=1;const M=pathPlan().map,it=pathItems(),u=it.find(x=>M[x.id]&&M[x.id].lk==='V:Comida').u,id=it.find(x=>x.u===u&&/^v/.test(x.id)).id;DISC=null;R={mode:"x"};pstart(id);if(DISC)discGo();if(document.querySelector(".cns"))consStart(id);
+    const chk=()=>{const g=CINE.geo(),W=innerWidth,q=document.querySelector('#app .q').getBoundingClientRect().top,bot=(g.ty+220*g.k)*W/390;return bot<=q+14*g.k*W/390+1&&g.ty>=-1};const a=chk();R.done=false;fin(1,R.q.sol||'',R.q.key||null);
+    return new Promise(res=>setTimeout(()=>res({a,b:chk(),sy:scrollY}),150))}""")
+  ck("scène entière visible au-dessus de la carte, avant et après la réponse",vis["a"] and vis["b"],vis)
   ck("aucune erreur JavaScript",not pe,pe[:3])
   b.close()
 print(f"{sum(R)}/{len(R)}");sys.exit(0 if all(R) else 1)
