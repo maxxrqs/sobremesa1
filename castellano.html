@@ -9425,7 +9425,19 @@ const EV={
       for(let i=0;i+fm.length<=fa.length;i++){if(fm.every((w,k)=>fa[i+k]===w)){g.forEach(o=>{if(o!==m)out.push(ta.slice(0,i).concat(EV.raw(o).split(" "),ta.slice(i+fm.length)))})}}}));
     return out.slice(0,60);
   },
+  /* « Complète la phrase » : article répété ou ajouté devant le mot attendu (« la esquina » pour « en la ___ », « el castellano » pour « Aprendo ___ ») ;
+     admis s'il reprend l'article déjà écrit avant le trou, ou, sans article avant le trou, s'il s'accorde (genre connu du nom, nombre) ; sinon la réponse reste entière */
+  ART:{es:"el la los las un una unos unas",ca:"el la l els les un una uns unes",gl:"o a os as un unha uns unhas"},
+  dropArt(v,q){const L=lg(),A=(EV.ART[L==="va"?"ca":L]||"").split(" ").filter(Boolean),tv=EV.raw(v).split(" ").filter(Boolean),te=EV.raw(q.es).split(" ").filter(Boolean);
+    if(!A.length||tv.length<2||!te.length||A.includes(te[0])||!A.includes(tv[0]))return v;
+    const a=tv[0],pv=EV.raw((q.p&&q.p[0])||"").split(" ").filter(Boolean).pop(),rest=()=>String(v).trim().replace(/^\S+\s+/,"");
+    if(pv&&A.includes(pv))return a===pv?rest():v;
+    if(te.length>1||a==="l")return v;
+    xens();const G=nxNounG(L),n=EV.fold(te[0]),PL=new Set(["los","las","unos","unas","els","les","uns","unes","os","as","uns","unhas"]),ms=new Set([...EMAS,"los","unos","els","uns","os"]);
+    let g=G[n],pl=false;if(!g){const sg=[n.replace(/es$/,""),n.replace(/s$/,"")].find(x=>x!==n&&G[x]);if(sg){g=G[sg];pl=true}}
+    return g&&PL.has(a)===pl&&ms.has(a)===(g==="m")?rest():v},
   grade(v,q){
+    if(q.ty==="ctxP")v=EV.dropArt(v,q);
     const L=lg(),dict=q.ty==="dict",lvl=q.lv||lv(),strict=!!q.strict&&lvl>=2,a1=lvl===1;
     const tv=EV.raw(v).split(" ").filter(Boolean);if(!tv.length)return{s:0,m:""};
     const na=x=>(String(x).toLowerCase().match(/[áéíóúüñàèòçïíı]/g)||[]).length,c={L,dict,strict,a1,noPartial:!!q.pr,lenient:na(v)===0&&Math.max(...(q.acc||[q.es]).map(x=>EV.raw(x).split(" ").length))>=3};
