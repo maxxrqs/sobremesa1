@@ -2470,10 +2470,12 @@ const lrw=l=>{const p=[],r=RL[l]||{};if(TIT[l])p.push(tr("titre {0}",TIT[l]));if
 const srw=m=>{const r=RS[m];return tr("badge {0}",r.b)+", +"+r.xp+" XP"+(r.av?", "+tr("avatar {0}",r.av):"")};
 function curStreak(){const t=new Date().toDateString(),y=new Date(Date.now()-864e5).toDateString();return S.last===t||S.last===y?(S.streak||0):0}
 function xpInfo(){const x=S.xp||0,L=myLv(),f=xlfMig()[S.lang||"es"];let lo=XPC[L-1];const hi=L>=50?lo:XPC[L];if(x<lo)lo=Math.min(x,f?f.x:x);return{x,L,lo,hi,pc:L>=50?100:Math.max(0,Math.min(100,Math.round(100*(x-lo)/Math.max(1,hi-lo))))}}
-const dayK=()=>new Date().toDateString(),dxp=()=>S.dx&&S.dx.d===dayK()?S.dx.x:0,goal=()=>{if(S.gv!==2){if(S.goal!=null)S.goal=GOLD[+S.goal]||+S.goal;S.gv=2}return +S.goal||500};
+const dayK=()=>new Date().toDateString(),dxp=()=>S.dx&&S.dx.d===dayK()?S.dx.x:0,goal=()=>{if(S.gv!==3){if(S.goal!=null){let g=+S.goal;if(S.gv!==2)g=GOLD[g]||g;S.goal=GNEW[g]||g}S.gv=3}return +S.goal||650};
 /* 13/12 : objectifs du jour recalés sur l'XP réel (une étape du parcours rapporte 50 à 115 XP, ≈ 80, en 2 à 3 minutes) ;
    anciens réglages (30, 60, 100, 150 XP = une à deux étapes) convertis une fois (S.gv = 2) */
 const GOLD={30:150,60:300,100:500,150:800};
+/* 16/12 (Max) : paliers relevés, 150/300/500/800 → 250/400/650/1000 (≈ 3, 5, 8 et 12 étapes), convertis une fois (S.gv = 3) */
+const GNEW={150:250,300:400,500:650,800:1000};
 const dk2=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function coin(n){S.co=(S.co||0)+n}
 function addXp(n){mig();xlfMig();const b=myLv();S.xp=(S.xp||0)+n;coin(Math.max(1,Math.round(n/10)));const k=dk2();S.xh=S.xh||{};S.xh[k]=(S.xh[k]||0)+n;Object.keys(S.xh).sort().slice(0,-42).forEach(z=>delete S.xh[z]);try{const q=qd();q.xp=(q.xp||0)+n;qChk()}catch(e){}const d0=dxp();S.dx={d:dayK(),x:d0+n};if(d0<goal()&&S.dx.x>=goal()){S.nt=S.nt||[];coin(10);S.nt.push(tr("Objectif du jour atteint !")+" +10 🪙")}const a=myLv();S.nt=S.nt||[];for(let l=b+1;l<=a;l++){const r=lrw(l);coin(10+l);S.nt.push(tr("Niveau {0} atteint",l)+(r?" : "+r:"")+" · +"+(10+l)+" 🪙")}}
@@ -12880,7 +12882,7 @@ html body .obgs .chip b,html body .stile span,html body .seg button,.sthero>b{ov
    Rien n'avance tout seul : on choisit une carte, puis « Continuer ». L'objectif choisi (S.goal, en XP) se modifie ensuite dans le Profil. */
 (function(){
 const OBL=[["es","¡Hola!","Espagnol, parlé dans tout le pays"],["ca","Bon dia","Catalogne, Baléares"],["va","Bon dia","Communauté valencienne"],["gl","Ola!","Galice"],["eu","Kaixo!","Pays basque, Navarre"]];
-const OBG=[["☕","Tranquille",5,150],["🚶","Régulier",10,300],["🏃","Sérieux",15,500],["🔥","Intensif",25,800]];
+const OBG=[["☕","Tranquille",10,250],["🚶","Régulier",15,400],["🏃","Sérieux",20,650],["🔥","Intensif",35,1000]];
 let sel=null;
 const card=(on,i,a,b,c,tn)=>`<button class="${on?"on":""}" aria-pressed="${on?"true":"false"}" onclick="obPick(${i})">${a}<span><b${tn?' translate="no"':""}>${b}</b><small>${c}</small></span></button>`;
 const scr=(n,body)=>{SCR="home";$.innerHTML=head()+`<div class="q end obq">${S.ob?obSteps(n):""}${body}</div>`;try{window.scrollTo(0,0)}catch(e){}};
@@ -12901,11 +12903,11 @@ window.obLevel=function(){cur="lv";sel=null;const O=[["🌱","Je débute","On co
 window.obLevelOk=function(){if(sel===1){test();return}S.lvl=1;save();obNext()};
 window.obGoal=function(){cur="go";sel=null;
   scr(5,`<h2>${tr("Ton objectif chaque jour ?")}</h2><p class="skl">${tr("Modifiable plus tard dans ton profil.")}</p><div class="obc">${OBG.map((x,i)=>card(0,i,`<i aria-hidden="true">${x[0]}</i>`,tr(x[1]),tr("{0} min par jour · {1} XP",x[2],x[3]))).join("")}</div><button class="btn" disabled onclick="obGoalOk()">${tr("C'est parti !")}</button>`)};
-window.obGoalOk=function(){S.goal=(OBG[sel]||OBG[2])[3];S.gv=2;save();obNext()};
+window.obGoalOk=function(){S.goal=(OBG[sel]||OBG[2])[3];S.gv=3;save();obNext()};
 window.welcome=function(){obChar()};
 window.obNext=function(){if(S.ob&&S.goal==null)obGoal();else if(S.ob)obTips();else home()};
 window.OBG=OBG;/* lu par l'écran Paramètres */
-window.goalSet=function(v,el){S.goal=v;S.gv=2;save();document.querySelectorAll(".obgs .chip").forEach(b=>{const on=+b.dataset.g===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});try{FX.play("tap")}catch(e){}};
+window.goalSet=function(v,el){S.goal=v;S.gv=3;save();document.querySelectorAll(".obgs .chip").forEach(b=>{const on=+b.dataset.g===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});try{FX.play("tap")}catch(e){}};
 })();
 </script>
 </body>

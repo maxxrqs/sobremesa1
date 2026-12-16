@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ck("activé : heure choisie affichée, « Envoyer un essai » et « Désactiver »",r["h"]==8 and "Envoyer un essai" in r["t"] and "Désactiver" in r["t"],r)
     ck("sans relais configuré : pas de réglage du rappel",ev("()=>{const s=SOB_PUSH;SOB_PUSH='';document.getElementById('app').innerHTML='';setg('obj');const x=!document.getElementById('rpbox');SOB_PUSH=s;return x}"))
     # ---------- jour fait = objectif atteint ----------
-    r=ev("""async()=>{S.rp={h:19};S.goal=100;S.gv=2;S.last=dayK();S.dx={d:dayK(),x:40};POSTS.length=0;await rpSeen();await new Promise(r=>setTimeout(r,50));const a=POSTS.slice(),d1=rpDone();
+    r=ev("""async()=>{S.rp={h:19};S.goal=100;S.gv=3;S.last=dayK();S.dx={d:dayK(),x:40};POSTS.length=0;await rpSeen();await new Promise(r=>setTimeout(r,50));const a=POSTS.slice(),d1=rpDone();
       S.dx.x=120;POSTS.length=0;await rpSeen();await new Promise(r=>setTimeout(r,50));return{a,d1,b:POSTS.slice(),d2:rpDone()}}""")
     ck("objectif non atteint : pas de « vu » envoyé (le rappel partira)",r["a"]==[] and r["d1"] is False,r)
     ck("objectif atteint : « vu » envoyé (pas de rappel aujourd'hui)",r["b"]==["/seen"] and r["d2"] is True,r)

@@ -18,26 +18,26 @@ with sync_playwright() as p:
   pg.goto(BASE+PAGE);pg.wait_for_timeout(2500)
   pg.evaluate("()=>{try{FX.play=()=>{};FX.confetti=()=>{};speak=()=>{};aud=()=>{};axPre=()=>{};S.ob=0}catch(e){}}");pg.evaluate(H)
   # 1. objectifs recalés, anciens réglages convertis
-  r=pg.evaluate("()=>{const o={};for(const v of [30,60,100,150,null,900]){S.gv=undefined;S.goal=v;o[String(v)]=goal()}S.gv=undefined;S.goal=150;goal();const o2=goal();goalSet(150);const o3=goal();return {o,o2,o3}}")
-  ck("objectifs : anciens réglages convertis (30→150, 60→300, 100→500, 150→800, défaut 500) (quête XP retirée le 14/12)",r["o"]=={"30":150,"60":300,"100":500,"150":800,"null":500,"900":900} and r["o2"]==800 and r["o3"]==150,r)
+  r=pg.evaluate("()=>{const o={};for(const v of [30,60,100,150,null,900]){S.gv=undefined;S.goal=v;o[String(v)]=goal()}const o4={};for(const v of [150,300,500,800,900]){S.gv=2;S.goal=v;o4[String(v)]=goal()}S.gv=undefined;S.goal=150;goal();const o2=goal();goalSet(250);const o3=goal();return {o,o2,o3,o4}}")
+  ck("objectifs : anciens réglages convertis une fois (16/12 : 150→250, 300→400, 500→650, 800→1000, défaut 650 ; avant 13/12 : 30→250, 150→1000)",r["o"]=={"30":250,"60":400,"100":650,"150":1000,"null":650,"900":900} and r["o4"]=={"150":250,"300":400,"500":650,"800":1000,"900":900} and r["o2"]==1000 and r["o3"]==250,r)
   # 2. XP réel par étape (A1 et B1, deux profils) : l'objectif « Sérieux » (15 min) demande 4 à 9 étapes
   xs=[]
   for L,pr in [(1,.7),(1,.9),(3,.7),(3,.9)]:
-    pg.evaluate("([L])=>{SEED_(3+L);S.dsd={};CLR_('es',L);S.dx=null;S.gv=2;S.goal=900}",[L])
+    pg.evaluate("([L])=>{SEED_(3+L);S.dsd={};CLR_('es',L);S.dx=null;S.gv=3;S.goal=900}",[L])
     for _ in range(8):
       v=pg.evaluate(STEP,pr)
       if "xp" in v:xs.append(v["xp"])
-  med=st.median(xs);ck(f"une étape rapporte en médiane {med:.0f} XP : « Sérieux » (500 XP, 15 min) = {500/med:.1f} étapes, « Tranquille » (150 XP, 5 min) = {150/med:.1f}",4.5<=500/med<=8 and 1.3<=150/med<=3,xs)
+  med=st.median(xs);ck(f"une étape rapporte en médiane {med:.0f} XP : « Sérieux » (650 XP, 20 min) = {650/med:.1f} étapes, « Tranquille » (250 XP, 10 min) = {250/med:.1f}, « Intensif » (1000 XP, 35 min) = {1000/med:.1f}",6<=650/med<=11 and 2<=250/med<=4.5 and 9<=1000/med<=17,xs)
   # 3. fin d'étape qui fait franchir l'objectif : conseil de s'arrêter, les boutons pour continuer restent
-  r=pg.evaluate("(STEP)=>{SEED_(9);S.dsd={};CLR_('es',1);S.gv=2;S.goal=150;S.dx={d:new Date().toDateString(),x:140};const f=eval(STEP);f(.9);const b=document.querySelector('#app .q.end.win');return {card:!!document.querySelector('.rtg'),txt:(document.querySelector('.rtg')||{}).innerText||'',btns:[...document.querySelectorAll('#app .q.end button')].map(x=>x.innerText.trim()),scr:R&&R.mode}}",STEP)
+  r=pg.evaluate("(STEP)=>{SEED_(9);S.dsd={};CLR_('es',1);S.gv=3;S.goal=250;S.dx={d:new Date().toDateString(),x:240};const f=eval(STEP);f(.9);const b=document.querySelector('#app .q.end.win');return {card:!!document.querySelector('.rtg'),txt:(document.querySelector('.rtg')||{}).innerText||'',btns:[...document.querySelectorAll('#app .q.end button')].map(x=>x.innerText.trim()),scr:R&&R.mode}}",STEP)
   ck("objectif franchi en fin d'étape : conseil de s'arrêter pour aujourd'hui (sommeil), « Terminer pour aujourd'hui » + boutons pour continuer",r["card"] and "nuit" in r["txt"] and "Terminer pour aujourd'hui" in r["btns"] and len(r["btns"])>=2,r)
-  r=pg.evaluate("(STEP)=>{S.dx={d:new Date().toDateString(),x:20};S.gv=2;S.goal=300;const f=eval(STEP);f(.9);return !!document.querySelector('.rtg')}",STEP)
+  r=pg.evaluate("(STEP)=>{S.dx={d:new Date().toDateString(),x:20};S.gv=3;S.goal=400;const f=eval(STEP);f(.9);return !!document.querySelector('.rtg')}",STEP)
   ck("objectif non atteint : pas de conseil d'arrêt",not r)
   # 4. accueil, objectif atteint : bandeau de repos, révision facultative, parcours toujours ouvert
-  r=pg.evaluate("()=>{S.gv=2;S.goal=150;S.dx={d:new Date().toDateString(),x:200};S.lsn=null;home();const t=(document.querySelector('.rtb')||{}).innerText||'';return {t,cur:!!document.querySelector('.pn.cur'),mode:R&&R.mode}}")
+  r=pg.evaluate("()=>{S.gv=3;S.goal=250;S.dx={d:new Date().toDateString(),x:300};S.lsn=null;home();const t=(document.querySelector('.rtb')||{}).innerText||'';return {t,cur:!!document.querySelector('.pn.cur'),mode:R&&R.mode}}")
   ck("accueil après l'objectif : rappel de s'arrêter, révision légère facultative, parcours toujours accessible, rien ne démarre seul",("demain" in r["t"]) and "facultatif" in r["t"] and r["cur"],r)
   # 5. retour : pas 3 h plus tard le même jour, oui après une nuit ; « Plus tard » respecté ; la révision reprend la dernière séance
-  r=pg.evaluate("""(STEP)=>{SEED_(21);S.dsd={};CLR_('es',1);S.dx=null;S.gv=2;S.goal=900;const f=eval(STEP);OFF_=0;
+  r=pg.evaluate("""(STEP)=>{SEED_(21);S.dsd={};CLR_('es',1);S.dx=null;S.gv=3;S.goal=900;const f=eval(STEP);OFF_=0;
      const base=new Date();base.setHours(10,0,0,0);OFF_=base.getTime()-window._dn();f(.8);f(.8);const keys=S.lsn.k.slice();
      OFF_+=3*36e5;home();const p3=!!document.querySelector('.rtb')&&/Bon retour/.test(document.querySelector('.rtb').innerText),d3=lsnDue();
      OFF_+=21*36e5;home();const pN=!!document.querySelector('.rtb')&&/Bon retour/.test(document.querySelector('.rtb').innerText);
@@ -50,7 +50,7 @@ with sync_playwright() as p:
   ck("révision du retour : 10 questions, toutes les notions de la dernière séance d'abord (6 au moins si elle en a plus)",r["qk"]==10 and r["inLr"]>=min(6,r["nk"]),r)
   ck("après la révision, plus de proposition le même jour ; « Plus tard » la retire",not r["after"] and not r["pL2"],r)
   # 6. (15/12) une révision proposée reste due tant qu'elle n'est pas faite
-  r=pg.evaluate("""(STEP)=>{SEED_(23);S.dsd={};CLR_('es',1);S.dx=null;S.gv=2;S.goal=900;S.lsn=null;const f=eval(STEP);
+  r=pg.evaluate("""(STEP)=>{SEED_(23);S.dsd={};CLR_('es',1);S.dx=null;S.gv=3;S.goal=900;S.lsn=null;const f=eval(STEP);
      const base=new Date();base.setHours(10,0,0,0);OFF_=base.getTime()-window._dn();f(.8);f(.8);const keys=S.lsn.k.slice();
      OFF_+=24*36e5;home();const j1=lsnDue();
      OFF_+=24*36e5;home();const j2=lsnDue();
@@ -66,7 +66,7 @@ with sync_playwright() as p:
   ck("une nouvelle séance n'efface pas la révision en attente (anciennes notions gardées)",r["nv"] and r["old"]>=r["nk"]-1,r)
   ck("révision terminée : plus proposée le même jour",not r["done"],r)
   # 7. (15/12) révision imposée avant l'étape suivante : 10 questions après une courte absence, 5 + « Passer » après 7 jours
-  G=r"""([STEP,days,skip])=>{SEED_(31);S.dsd={};CLR_('es',1);S.dx=null;S.gv=2;S.goal=900;S.lsn=null;const f=eval(STEP);
+  G=r"""([STEP,days,skip])=>{SEED_(31);S.dsd={};CLR_('es',1);S.dx=null;S.gv=3;S.goal=900;S.lsn=null;const f=eval(STEP);
      const base=new Date();base.setHours(10,0,0,0);OFF_=base.getTime()-window._dn();f(.8);f(.8);OFF_+=days*24*36e5;home();window.GDMAN_=1;
      const it=()=>pathItems().find(x=>!x.done&&!x.lock&&!x.test&&!(x.opt&&x.last!=null)),id=it().id;R={mode:'x'};pstart(id);
      const c=document.querySelector('.gdc'),card=c?c.innerText:'',sk=!!document.querySelector('.lsk');
