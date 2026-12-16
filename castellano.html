@@ -13197,3 +13197,91 @@ window.menu=function(){const o=document.getElementById("mn");if(o){o.remove();re
   document.querySelector("header").appendChild(d)};
 })();
 </script>
+<style id="sm-vif">
+/* ===== Exercices plus vivants (16/12, choix de Max : A à H). Chargé en dernier : prend le pas sur sm-pro pour ces seuls effets. ===== */
+/* A : le compagnon de la leçon réagit franchement (saut avec écrasement, ou tête basse tenue jusqu'à la question suivante) */
+html body .lm .mas{transform-origin:50% 100%}
+html body .lm.mlok .mas{animation:vHop .56s cubic-bezier(.3,1.3,.5,1)}
+html body .lm.mlwow .mas{animation:vWow .8s cubic-bezier(.3,1.3,.5,1)}
+html body .lm.mlko .mas{animation:vSad .5s var(--mo) forwards}
+@keyframes vHop{0%{transform:none}14%{transform:scale(1.08,.9)}42%{transform:translate3d(0,-20px,0) scale(.95,1.06) rotate(-5deg)}70%{transform:scale(1.06,.94)}100%{transform:none}}
+@keyframes vWow{0%{transform:none}10%{transform:scale(1.1,.88)}35%{transform:translate3d(0,-26px,0) rotate(-12deg)}55%{transform:translate3d(0,-26px,0) rotate(12deg)}78%{transform:scale(1.07,.93)}100%{transform:none}}
+@keyframes vSad{0%{transform:none}100%{transform:translate3d(0,4px,0) rotate(-6deg)}}
+/* B : la bonne réponse s'enfonce puis rebondit ; une fausse frissonne deux fois ; après une erreur, la bonne s'éclaire */
+html body .opt.ok{animation:vOk .42s cubic-bezier(.3,1.3,.5,1)}
+html body .q .opt.ko.smKo,html body .opt.ko{animation:vNo .42s var(--mio) both,smDim var(--mb) linear .42s forwards}
+html body .q .opt.ok.smSol{animation:vSol .7s var(--mo) .35s both}
+@keyframes vOk{0%{transform:none}22%{transform:scale(.95)}58%{transform:scale(1.04)}100%{transform:none}}
+@keyframes vNo{0%,100%{transform:none}15%{transform:translate3d(-6px,0,0)}35%{transform:translate3d(6px,0,0)}55%{transform:translate3d(-4px,0,0)}75%{transform:translate3d(3px,0,0)}}
+@keyframes vSol{0%{transform:none;box-shadow:0 0 0 0 rgba(30,125,107,0)}40%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(30,125,107,.22)}100%{transform:none;box-shadow:0 0 0 0 rgba(30,125,107,0)}}
+/* C : badge « ×N » qui jaillit du bout de la barre aux paliers, puis y retourne par le même chemin */
+.smX{position:absolute;top:50%;z-index:3;pointer-events:none;margin:-14px 0 0 -22px;min-width:44px;height:28px;box-sizing:border-box;padding:0 9px;border-radius:14px;background:var(--az,#1E7D6B);color:#fff;font:600 15px/28px DynaPuff,"Baloo 2",system-ui,sans-serif;text-align:center;border:2px solid var(--sk,#1B2A4A);opacity:0}
+.smX.go{animation:vX 1.5s cubic-bezier(.3,1.25,.5,1) forwards}
+@keyframes vX{0%{opacity:0;transform:translate3d(0,0,0) scale(.4)}16%{opacity:1;transform:translate3d(0,-34px,0) scale(1.1)}24%,72%{opacity:1;transform:translate3d(0,-30px,0) scale(1)}100%{opacity:0;transform:translate3d(0,0,0) scale(.4)}}
+html body .smBarW>.bar i.vTick{animation:vTick .5s var(--mo)}
+@keyframes vTick{0%,100%{filter:none}35%{filter:brightness(1.25) saturate(1.2)}}
+/* D : série chaude (5 d'affilée et plus) : la barre se réchauffe vers l'or, un reflet la parcourt, sans flamme */
+html body .smBarW>.bar i.smFire{background:linear-gradient(90deg,var(--az,#1E7D6B),#E8A33A)!important;overflow:hidden;position:relative}
+html body .smBarW>.bar i.smFire::before{content:"";position:absolute;left:0;top:0;bottom:0;width:40%;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:vShine 2.6s var(--mio) .2s infinite;will-change:transform}
+@keyframes vShine{0%{transform:translate3d(-110%,0,0)}55%,100%{transform:translate3d(260%,0,0)}}
+/* E : au « Continuer », la carte part à gauche et la suivante arrive de la droite */
+html body .qout,html body .q.qout{animation:vQOut .12s cubic-bezier(.4,0,1,1) forwards!important}
+html body .qin,html body .q.qin,html body #app .q.qin.smIn{animation:vQIn .38s var(--mo) both!important}
+@keyframes vQOut{to{opacity:0;transform:translate3d(-38%,0,0)}}
+@keyframes vQIn{from{opacity:0;transform:translate3d(42%,0,0)}to{opacity:1;transform:none}}
+#app{overflow-x:clip}
+/* F : découverte, chaque mot est une carte qui se retourne (recto : le mot ; verso : le sens et l'exemple) */
+.dc.vF{cursor:pointer;position:relative;transform-style:preserve-3d}
+.dc.vF:not(.vOn) .dm,.dc.vF:not(.vOn) .dx{visibility:hidden}
+.dc.vF .vH{position:absolute;left:0;right:0;top:34px;font-size:14px;font-weight:700;color:var(--mut,#4A5872);display:flex;align-items:center;gap:6px}
+.dc.vF .dt{position:relative;flex:1;min-width:0}
+.dc.vF.vOn .vH{display:none}
+/* G : les deux mots d'une paire se teintent de vert en se rejoignant */
+.smPr{transition:background .2s,border-color .2s}.smPr.vG{background:#DDF3E4!important;border-color:var(--ok,#1E7D6B)!important}
+/* H : fin d'étape, une fête propre à chaque compagnon (plus longue à 10/10) */
+html body .q.end.win .wm.dance .mas{transform-origin:50% 100%;animation:vGeco .9s var(--mio) .3s 1}
+html[data-mas=toro] body .q.end.win .wm.dance .mas{animation:vToro .9s var(--mio) .3s 1}
+html[data-mas=lora] body .q.end.win .wm.dance .mas{animation:vLora 1s var(--mio) .3s 1}
+html body .q.end.win .wm.dance.vP .mas{animation-iteration-count:2}
+@keyframes vGeco{0%,100%{transform:none}15%{transform:rotate(-11deg)}35%{transform:rotate(10deg)}55%{transform:rotate(-7deg)}75%{transform:rotate(4deg)}}
+@keyframes vToro{0%,100%{transform:none}14%{transform:translate3d(0,-12px,0)}26%{transform:scale(1.07,.92)}40%{transform:translate3d(0,-12px,0)}52%{transform:scale(1.07,.92)}64%{transform:none}}
+@keyframes vLora{0%,100%{transform:none}12%{transform:scale(1.06,.92)}38%{transform:translate3d(0,-30px,0) scale(.94,1.06)}52%{transform:translate3d(0,-34px,0) scale(1.05,.95)}66%{transform:translate3d(0,-30px,0) scale(.95,1.05)}88%{transform:scale(1.04,.96)}}
+@media (prefers-reduced-motion:reduce){html body .lm .mas,html body .opt.ok,html body .opt.ko,html body .q .opt.ok.smSol,.smX.go,html body .smBarW>.bar i.vTick,html body .smBarW>.bar i.smFire::before,html body .qout,html body .qin,html body #app .q.qin.smIn,html body .q.end.win .wm.dance .mas{animation:none!important}}
+</style>
+<script id="sm-vif-js">
+/* ===== Exercices plus vivants (16/12), partie script : C (badge des paliers, éclat de la barre), D (pose rieuse en série), F (cartes de découverte), G (paires vertes), H (10/10) ===== */
+(function(){
+const RM=SMAO.rm,on=()=>typeof R!=="undefined"&&R&&R.mode!=="test";
+const W=(n,f)=>{const o=window[n];if(typeof o==="function"){const g=f(o);g._sm0=o;window[n]=g}};
+/* C : après une bonne réponse, le bout de la barre s'éclaire ; à 3, 5, 10, 15… d'affilée, un badge « ×N » en sort puis y retourne */
+function badge(n){const w=document.querySelector("#app .smBarW"),i=w&&w.querySelector(".bar i");if(!w||!i)return;
+  w.querySelectorAll(".smX").forEach(e=>e.remove());if(RM())return;
+  const x=document.createElement("span");x.className="smX";x.setAttribute("aria-hidden","true");x.textContent="×"+n;
+  const br=w.getBoundingClientRect(),ir=i.getBoundingClientRect();x.style.left=Math.max(22,Math.min(br.width-22,ir.right-br.left))+"px";
+  w.appendChild(x);void x.offsetWidth;x.classList.add("go");setTimeout(()=>x.remove(),1600)}
+W("fin",f0=>function(good){const q=typeof R!=="undefined"&&R?R.q:null,done=q&&q._vif;const r=f0.apply(this,arguments);try{
+  if(!on()||!q||done||q.void)return r;q._vif=1;const s=good===true?1:good===false?0:+good||0;
+  if(s>=1){const i=document.querySelector("#app .smBarW .bar i");if(i&&!RM()){i.classList.remove("vTick");void i.offsetWidth;i.classList.add("vTick")}
+    if(FXS===3||(FXS>=5&&FXS%5===0))setTimeout(()=>badge(FXS),380);/* après l'avancée de la barre (420 ms) */
+    /* D : en série chaude, le compagnon rit au lieu du simple « bravo » */
+    if(FXS>=5){const m=document.querySelector("#app .lm .mas");if(m&&m.dataset.st==="bravo"){m.dataset.st="rire";m.innerHTML=FX.svg(S.mas||"gecko","rire",m.dataset.ax)}}}
+}catch(e){}return r});
+/* F : cartes de découverte qui se retournent (mots et expressions seulement ; règles et tableaux de conjugaison restent ouverts) */
+function flip(c){const o=!c.classList.contains("vOn");c.setAttribute("aria-expanded",o?"true":"false");
+  if(RM()||!c.animate){c.classList.toggle("vOn",o);return}
+  const a=c.animate([{transform:"perspective(700px) rotateY(0)"},{transform:"perspective(700px) rotateY(90deg)"}],{duration:150,easing:"cubic-bezier(.4,0,1,1)"});
+  a.onfinish=()=>{c.classList.toggle("vOn",o);c.animate([{transform:"perspective(700px) rotateY(-90deg)"},{transform:"none"}],{duration:230,easing:"cubic-bezier(.16,1,.3,1)"})}}
+W("discShow",d0=>function(items){const r=d0.apply(this,arguments);try{
+  const D=typeof DISC!=="undefined"&&DISC?DISC.items:[];
+  document.querySelectorAll("#app .dsc .dc").forEach((c,i)=>{const x=D[i];if(!x||x.ti||/^[tr]:/.test(x.k||"")||!c.querySelector(".dm"))return;
+    c.classList.add("vF");c.tabIndex=0;c.setAttribute("role","button");c.setAttribute("aria-expanded","false");
+    const h=document.createElement("span");h.className="vH";h.textContent=tr("Touche pour voir le sens");c.querySelector(".dt").appendChild(h);
+    c.addEventListener("click",e=>{if(e.target.closest(".spk,button,a"))return;flip(c)});
+    c.addEventListener("keydown",e=>{if(e.target!==c||(e.key!=="Enter"&&e.key!==" "))return;e.preventDefault();flip(c)})});
+}catch(e){}return r});
+/* G : la paire trouvée se teinte de vert pendant qu'elle se rejoint */
+W("pairT",p0=>function(){const r=p0.apply(this,arguments);try{document.querySelectorAll(".smPr:not(.vG)").forEach(e=>e.classList.add("vG"))}catch(e){}return r});
+/* H : 10/10, la fête du compagnon dure deux fois plus */
+if(typeof ENDX!=="undefined"){const w0=ENDX.words;ENDX.words=function(r){const x=w0?w0.apply(this,arguments):undefined;try{const wm=document.querySelector(".q.end.win .wm.dance");if(wm&&r&&(+r.ok||0)>=10)wm.classList.add("vP")}catch(e){}return x}}
+})();
+</script>
