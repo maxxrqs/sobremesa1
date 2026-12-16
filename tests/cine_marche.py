@@ -17,7 +17,7 @@ RUN=r"""(a)=>{const [lang,lvl,seed,want,pk,ix]=a;SEED_(seed);CLR_(lang,lvl);S.pt
  const out={u,ids:ids.slice(0,3),qs:[],er:[]};const id=ids[ix||0];out.id=id;if(!id)return out;
  DISC=null;R={mode:"x"};try{pstart(id);if(DISC)discGo();if(document.querySelector('.cns'))consStart(id)}catch(e){out.er.push(String(e))}
  let g=0;while(R&&R.mode==="lesson"&&R.q&&R.n<10&&g++<12){const q=R.q,st=document.querySelector('#app .lm.cnOn')&&document.querySelector('body>.cnFull:not(.cnEnd)'),mas=document.querySelector('#app .lm>.mas');
-   const x={n:R.n,ty:q.ty,key:q.key||null,st:!!st,masVis:mas?getComputedStyle(mas).display!=='none':false,shot:CINE.ST.shot,post:CINE.ST.post,ph:CINE.ST.ph,d:Object.assign({},CINE.ST.d)};
+   const x={n:R.n,ty:q.ty,mod:MODL[q.ty]||'ce',cmb:[...document.querySelectorAll('#app .lm .cmb')].some(e=>getComputedStyle(e).display!=='none'),key:q.key||null,st:!!st,masVis:mas?getComputedStyle(mas).display!=='none':false,shot:CINE.ST.shot,post:CINE.ST.post,ph:CINE.ST.ph,d:Object.assign({},CINE.ST.d)};
    try{if(q.p2){p2LSkip()}else{R.done=false;const ko=Math.random()<pk;x.ko=ko;fin(ko?0:1,q.sol||"",q.key||null);x.ph2=CINE.ST.ph;x.shot2=CINE.ST.shot;x.frozen=!!(st&&st.classList.contains('cnKo'))}R.n++;next()}catch(e){out.er.push(String(e));break}
    out.qs.push(x)}
  const e=document.querySelector('#app .q.end');out.end=!!e;out.endSt=!!(e&&document.querySelector('body>.cnFull.cnEnd'));out.endShot=CINE.ST.shot;out.ok=R&&R.ok;return out}"""
@@ -38,7 +38,11 @@ with sync_playwright() as p:
   for ix in range(1,9):
     r=pg.evaluate(RUN,["es",1,20+ix,"in",.2,ix])
     if r.get("id"):allq+=r["qs"];print(r["id"],[(q["n"],q["st"]) for q in r["qs"]],r["endSt"],r["end"]) if not all(q["st"] for q in r["qs"]) or not r["endSt"] else None;ck(f"es : étape {r['id']} de l'unité, film sans erreur",r["qs"] and not r["er"] and all(q["st"] for q in r["qs"]) and r["endSt"],r["er"])
-  pre_ok=all(q["shot"] in ("open","dlg","num","crowd","list","sky","walk") for q in allq)
+  pre_ok=all(q["shot"] in ("open","dlg","num","crowd","sky","ear","earB","mic","micB","chalk","list","read","walk") for q in allq)
+  MP={"co":("ear","earB"),"eo":("mic","micB"),"ee":("chalk","list"),"ce":("read","walk")}
+  coh=[(q["ty"],q["mod"],q["shot"]) for q in allq if q["shot"] not in ("open","dlg","num") and q["shot"] not in MP.get(q["mod"],())]
+  ck("plan de la question conforme à la compétence (écoute, parole, écriture, lecture) dans au moins 95 % des cas",len(coh)<=len(allq)*.05,coh[:8])
+  ck("flamme de série masquée pendant le film",all(not q["cmb"] for q in allq),[q["n"] for q in allq if q["cmb"]][:5])
   ck("pendant la question, jamais de plan qui montre la réponse (révélation après la bonne réponse)",pre_ok and all(not q["d"].get("_rev") for q in allq))
   # variété : jamais deux fois de suite le même plan neutre ni la même mise en scène d'objet ; au moins 6 scènes différentes sur 10 questions
   sig=[(q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in allq]
@@ -92,6 +96,11 @@ with sync_playwright() as p:
     const chk=()=>{const g=CINE.geo(),W=innerWidth,q=document.querySelector('#app .q').getBoundingClientRect().top,bot=(g.ty+220*g.k)*W/390;return bot<=q+14*g.k*W/390+1&&g.ty>=-1};const a=chk();R.done=false;fin(1,R.q.sol||'',R.q.key||null);
     return new Promise(res=>setTimeout(()=>res({a,b:chk(),sy:scrollY}),150))}""")
   ck("scène entière visible au-dessus de la carte, avant et après la réponse",vis["a"] and vis["b"],vis)
+  # le compagnon choisi dans l'appli est le personnage principal ; les deux autres tiennent les étals
+  ro=pg.evaluate("""()=>{const o={};for(const m of ['gecko','toro','lora']){S.mas=m;const el=document.querySelector('.cnFull')||document.body.appendChild(Object.assign(document.createElement('div'),{className:'cnFull',innerHTML:'<svg></svg>'}));
+    CINE.ST.el=el;CINE.ST.shot='obj';CINE.ST.ph='post';CINE.ST.d={title:'x',word:'el pan',it:'pan',v:'basket',stk:'pescado'};CINE.ST.g={vbH:400,k:1,tx:0,ty:0};CINE.frame(2);
+    o[m]=[...el.querySelectorAll('g.cnC')].map(g=>g.getAttribute('data-c').split('|')[0])}return o}""")
+  ck("compagnon choisi = personnage principal (panier), les autres au comptoir",all(ro[m][-1]==m and m not in ro[m][:-1] for m in ro),ro)
   ck("aucune erreur JavaScript",not pe,pe[:3])
   b.close()
 print(f"{sum(R)}/{len(R)}");sys.exit(0 if all(R) else 1)
