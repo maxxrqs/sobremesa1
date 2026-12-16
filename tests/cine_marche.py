@@ -16,11 +16,11 @@ RUN=r"""(a)=>{const [lang,lvl,seed,want,pk,ix]=a;SEED_(seed);CLR_(lang,lvl);S.pt
  const u=(it.find(x=>M[x.id]&&M[x.id].lk==='V:Comida')||{}).u;let ids=it.filter(x=>want==='in'?x.u===u:x.u!==u).map(x=>x.id).filter(id=>M[id]&&!M[id].sit&&/^[vzk]/.test(id));
  const out={u,ids:ids.slice(0,3),qs:[],er:[]};const id=ids[ix||0];out.id=id;if(!id)return out;
  DISC=null;R={mode:"x"};try{pstart(id);if(DISC)discGo();if(document.querySelector('.cns'))consStart(id)}catch(e){out.er.push(String(e))}
- let g=0;while(R&&R.mode==="lesson"&&R.q&&R.n<10&&g++<12){const q=R.q,st=document.querySelector('#app .lm .cnSt'),mas=document.querySelector('#app .lm>.mas');
+ let g=0;while(R&&R.mode==="lesson"&&R.q&&R.n<10&&g++<12){const q=R.q,st=document.querySelector('#app .lm.cnOn')&&document.querySelector('body>.cnFull:not(.cnEnd)'),mas=document.querySelector('#app .lm>.mas');
    const x={n:R.n,ty:q.ty,key:q.key||null,st:!!st,masVis:mas?getComputedStyle(mas).display!=='none':false,shot:CINE.ST.shot,post:CINE.ST.post,ph:CINE.ST.ph,d:Object.assign({},CINE.ST.d)};
    try{if(q.p2){p2LSkip()}else{R.done=false;const ko=Math.random()<pk;x.ko=ko;fin(ko?0:1,q.sol||"",q.key||null);x.ph2=CINE.ST.ph;x.shot2=CINE.ST.shot;x.frozen=!!(st&&st.classList.contains('cnKo'))}R.n++;next()}catch(e){out.er.push(String(e));break}
    out.qs.push(x)}
- const e=document.querySelector('#app .q.end');out.end=!!e;out.endSt=!!(e&&e.querySelector('.cnSt'));out.endShot=CINE.ST.shot;out.ok=R&&R.ok;return out}"""
+ const e=document.querySelector('#app .q.end');out.end=!!e;out.endSt=!!(e&&document.querySelector('body>.cnFull.cnEnd'));out.endShot=CINE.ST.shot;out.ok=R&&R.ok;return out}"""
 with sync_playwright() as p:
   b=p.chromium.launch();c=b.new_context(service_workers="block",locale="fr-FR",viewport={"width":390,"height":844});pg=c.new_page();pe=[];pg.on("pageerror",lambda e:pe.append(str(e)))
   pg.goto(BASE+PAGE);pg.wait_for_timeout(2500)
@@ -58,17 +58,23 @@ with sync_playwright() as p:
   c2=b.new_context(service_workers="block",locale="fr-FR",viewport={"width":390,"height":844},reduced_motion="reduce");p2=c2.new_page();p2.goto(BASE+PAGE);p2.wait_for_timeout(2500)
   p2.evaluate("()=>{try{FX.play=()=>{};speak=()=>{};aud=()=>{};axPre=()=>{};S.ob=0}catch(e){}}");p2.evaluate(H)
   rm=p2.evaluate("""()=>{SEED_(3);CLR_('es',1);S.pthAll=1;const M=pathPlan().map,it=pathItems(),u=it.find(x=>M[x.id]&&M[x.id].lk==='V:Comida').u,id=it.find(x=>x.u===u&&/^v/.test(x.id)).id;DISC=null;pstart(id);if(DISC)discGo();
-    const st=document.querySelector('#app .lm .cnSt');return {st:!!st,raf:CINE.ST.raf,drawn:st?st.querySelectorAll('svg *').length:0}}""")
+    const st=document.querySelector('body>.cnFull');return {st:!!st,raf:CINE.ST.raf,drawn:st?st.querySelectorAll('svg *').length:0}}""")
   ck("mouvement réduit : image fixe dessinée, sans boucle",rm["st"] and rm["raf"]==0 and rm["drawn"]>20,rm)
   # toucher le plan : passe à la fin du plan
   sk=pg.evaluate("""()=>{SEED_(5);CLR_('es',1);S.pthAll=1;const M=pathPlan().map,it=pathItems(),u=it.find(x=>M[x.id]&&M[x.id].lk==='V:Comida').u,id=it.find(x=>x.u===u&&/^v/.test(x.id)).id;DISC=null;R={mode:"x"};pstart(id);if(DISC)discGo();if(document.querySelector(".cns"))consStart(id);
-    const st=document.querySelector('#app .lm .cnSt');st.click();return {raf:CINE.ST.raf}}""")
+    const st=document.querySelector('#app .lm.cnOn');st.click();return {raf:CINE.ST.raf}}""")
   ck("un toucher sur le plan le termine (toujours passable)",sk["raf"]==0,sk)
   # coût d'une image (rendu complet du plan le plus chargé)
-  ms=pg.evaluate("""()=>{const el=document.querySelector('.cnSt');if(!el)return 99;CINE.ST.el=el;const sh=['open','obj','dlg','act','num','place','walk','crane'],t0=performance.now();let n=0;
+  ms=pg.evaluate("""()=>{const el=document.querySelector('.cnFull');if(!el)return 99;CINE.ST.el=el;const sh=['open','obj','dlg','act','num','place','walk','crane'],t0=performance.now();let n=0;
     for(let k=0;k<6;k++)for(const s of sh){CINE.ST.shot=s;CINE.ST.ph='post';CINE.ST.d={title:'El mercado',word:'la naranja',it:'naranja',text:'¿Cuánto cuesta?',vb:'pay'};CINE.frame(1.1);n++}return (performance.now()-t0)/n}""")
   print(f"  coût moyen d'une image : {ms:.2f} ms")
   ck("une image coûte moins de 8 ms (24 i/s)",ms<8,ms)
+  # plein écran : la scène couvre tout l'écran, derrière la carte ; on quitte la leçon → la scène disparaît
+  fs=pg.evaluate("""()=>{SEED_(6);CLR_('es',1);S.pthAll=1;const M=pathPlan().map,it=pathItems(),u=it.find(x=>M[x.id]&&M[x.id].lk==='V:Comida').u,id=it.find(x=>x.u===u&&/^v/.test(x.id)).id;DISC=null;R={mode:"x"};pstart(id);if(DISC)discGo();if(document.querySelector(".cns"))consStart(id);
+    const f=document.querySelector('body>.cnFull'),r=f.getBoundingClientRect(),q=document.querySelector('#app .q').getBoundingClientRect(),z=+getComputedStyle(document.getElementById('app')).zIndex;
+    const o={w:r.width,h:r.height,W:innerWidth,H:innerHeight,qBot:q.bottom,z};home();return new Promise(res=>setTimeout(()=>{o.after=!!document.querySelector("body>.cnFull");res(o)},80))}""")
+  ck("scène en plein écran derrière la carte, carte en bas de l'écran",fs["w"]==fs["W"] and fs["h"]==fs["H"] and fs["z"]>=1 and fs["qBot"]>=fs["H"]-60,fs)
+  ck("retour à l'accueil : la scène disparaît",not fs["after"],fs)
   ck("aucune erreur JavaScript",not pe,pe[:3])
   b.close()
 print(f"{sum(R)}/{len(R)}");sys.exit(0 if all(R) else 1)
