@@ -25,7 +25,7 @@ with sync_playwright() as p:
     nn.sort((a,b)=>a-b);o[l+L]={ok,z:nn.length,med:nn[nn.length>>1],nw:pl.flat.filter(x=>x.nw).length}}return o}""")
   ck("placement : 1 mise en situation obligatoire toutes les 2 étapes de nouveautés (3 si moins de 6 notions), dans les 5 langues (A1, B1), 6 à 8 notions en médiane",all(v["ok"] and v["z"]>=v["nw"]//3 and 6<=v["med"]<=8 for v in r.values()),r)
   # 2. jouer le début du parcours A1 : annonce des notions, rappel, situation, verrou
-  pg.evaluate("()=>{SEED_(11);CLR_('es',1);S.dsd={};S.gv=2;S.goal=900;S.dx=null}")
+  pg.evaluate("()=>{SEED_(11);CLR_('es',1);S.dsd={};S.gv=3;S.goal=900;S.dx=null}")
   st=[pg.evaluate(STEP,1) for _ in range(3)]
   a,b2,z=st
   ck("étape 1 : l'écran de découverte annonce les notions à apprendre",any(c.startswith("D:") and any(w in c for w in ["apprendre","programme","Nouvelles notions","découvre","place à","ajoute","nouveauté"]) for c in a["cards"]),a["cards"])
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     return {z,done:it[i].done,nextLock:it[i+1].lock,btn,again:!!document.querySelector('.gdc')&&R.pid===z.id}}""",STEP)
   ck("situation ratée : non validée, message « On ressaye ? », suite verrouillée, le bouton relance la même situation",(not r["done"]) and r["nextLock"] and "ressaye" in r["z"]["end"] and any("On ressaye" in x for x in r["btn"]) and r["again"],r)
   # 5. objectif du jour atteint en fin de situation : conseil de s'arrêter (sommeil), sans rien imposer
-  r=pg.evaluate("""(STEP)=>{SEED_(14);CLR_('es',1);S.dsd={};S.gv=2;S.goal=900;const f=eval(STEP);f(1);f(1);S.goal=150;S.dx={d:new Date().toDateString(),x:140};const z=f(1);return {z:z.id,t:(document.querySelector('.rtg')||{}).innerText||'',btns:[...document.querySelectorAll('#app .q.end button')].length}}""",STEP)
+  r=pg.evaluate("""(STEP)=>{SEED_(14);CLR_('es',1);S.dsd={};S.gv=3;S.goal=900;const f=eval(STEP);f(1);f(1);S.goal=150;S.dx={d:new Date().toDateString(),x:140};const z=f(1);return {z:z.id,t:(document.querySelector('.rtg')||{}).innerText||'',btns:[...document.querySelectorAll('#app .q.end button')].length}}""",STEP)
   ck("objectif atteint à la fin d'une situation : conseil de s'arrêter pour aujourd'hui, boutons pour continuer présents",r["z"].startswith("z") and "nuit" in r["t"] and r["btns"]>=2,r)
   # 6. variété : jamais deux fois de suite la même formule, plusieurs formules par type
   r=pg.evaluate("()=>{const o={};for(const k of Object.keys(GD)){const a=[];for(let i=0;i<40;i++)a.push(gdPick(k,'X'));o[k]={rep:a.some((x,i)=>i&&x===a[i-1]),n:new Set(a).size,N:GD[k].length}}return o}")

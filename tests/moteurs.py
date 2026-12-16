@@ -51,7 +51,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
     try:pg.wait_for_selector(".bnav button",timeout=T);ok=True
     except Exception:ok=False
-    ck("premier lancement (compagnon, langue, « Je débute », objectif, conseils) : accueil avec barre de navigation, niveau 1, objectif 300 XP",ok and ev("S.lvl")==1 and ev("S.goal")==300,ev("document.body.innerText.slice(0,200)"))
+    ck("premier lancement (compagnon, langue, « Je débute », objectif, conseils) : accueil avec barre de navigation, niveau 1, objectif 400 XP",ok and ev("S.lvl")==1 and ev("S.goal")==400,ev("document.body.innerText.slice(0,200)"))
     try:pg.wait_for_selector("#tour .tsk",timeout=5000);tour=True
     except Exception:tour=False
     if tour:pg.click("#tour .tsk");pg.wait_for_selector("#tour",state="detached",timeout=T)

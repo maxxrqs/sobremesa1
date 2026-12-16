@@ -17,7 +17,7 @@ window.LES_=(lang)=>{S.lang=lang||'es';S.lvl=1;S.ob=0;PLC=null;build();XDIRTY=1;
   const id=pathItems().find(x=>!x.test&&pathPlan().map[x.id].nw&&pathPlan().map[x.id].ws).id;pstart(id);if(DISC)discGo();return id};
 window.W_=ms=>new Promise(r=>setTimeout(r,ms||30));
 window.END_=(ok,first,dx)=>{const id=LES_();R.ok=ok;R.xp=ok*3;R.n=10;R.rec=[];R.miss=[];S.pth={};S.pa={};
-  const y=new Date(Date.now()-864e5).toDateString();S.last=first?y:new Date().toDateString();S.streak=4;S.gv=2;S.goal=100;S.dx={d:dayK(),x:dx};end();return id};
+  const y=new Date(Date.now()-864e5).toDateString();S.last=first?y:new Date().toDateString();S.streak=4;S.gv=3;S.goal=100;S.dx={d:dayK(),x:dx};end();return id};
 /* enregistreur : intervalles entre images, tâches longues, animations vues */
 window.REC_={start(){const r=this;r.d=[];r.lt=[];r.an=new Map();r.on=1;let t0=performance.now();
   const f=t=>{if(!r.on)return;r.d.push(t-t0);t0=t;r.snap();requestAnimationFrame(f)};requestAnimationFrame(f);
