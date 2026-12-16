@@ -38,8 +38,14 @@ with sync_playwright() as p:
   for ix in range(1,9):
     r=pg.evaluate(RUN,["es",1,20+ix,"in",.2,ix])
     if r.get("id"):allq+=r["qs"];print(r["id"],[(q["n"],q["st"]) for q in r["qs"]],r["endSt"],r["end"]) if not all(q["st"] for q in r["qs"]) or not r["endSt"] else None;ck(f"es : étape {r['id']} de l'unité, film sans erreur",r["qs"] and not r["er"] and all(q["st"] for q in r["qs"]) and r["endSt"],r["er"])
-  pre_ok=all(q["shot"] in ("open","obj","dlg","act","num","adj","place","walk") for q in allq)
+  pre_ok=all(q["shot"] in ("open","dlg","num","crowd","list","sky","walk") for q in allq)
   ck("pendant la question, jamais de plan qui montre la réponse (révélation après la bonne réponse)",pre_ok and all(not q["d"].get("_rev") for q in allq))
+  # variété : jamais deux fois de suite le même plan neutre ni la même mise en scène d'objet ; au moins 6 scènes différentes sur 10 questions
+  sig=[(q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in allq]
+  rep=sum(1 for a,b in zip(allq,allq[1:]) if a["n"]+1==b["n"] and (a["shot"]==b["shot"] or (a["post"]=="obj" and b["post"]=="obj" and a["d"].get("v")==b["d"].get("v"))))
+  ck("pas deux fois de suite la même scène",rep==0,rep)
+  steps=[allq[i:i+10] for i in range(0,len(allq),10)]
+  ck("au moins 6 scènes différentes sur 10 questions",all(len(set((q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in s))>=6 for s in steps if len(s)==10),[len(set((q["shot"],q["post"],q["d"].get("v"),q["d"].get("stk")) for q in s)) for s in steps])
   kinds={};[kinds.__setitem__(q["post"],kinds.get(q["post"],0)+1) for q in allq]
   print("  plans d'illustration :",kinds)
   ck("plusieurs types de plans dans l'unité (objet, phrase…)",len(kinds)>=3,kinds)
@@ -62,8 +68,8 @@ with sync_playwright() as p:
   ck("mouvement réduit : image fixe dessinée, sans boucle",rm["st"] and rm["raf"]==0 and rm["drawn"]>20,rm)
   # toucher le plan : passe à la fin du plan
   sk=pg.evaluate("""()=>{SEED_(5);CLR_('es',1);S.pthAll=1;const M=pathPlan().map,it=pathItems(),u=it.find(x=>M[x.id]&&M[x.id].lk==='V:Comida').u,id=it.find(x=>x.u===u&&/^v/.test(x.id)).id;DISC=null;R={mode:"x"};pstart(id);if(DISC)discGo();if(document.querySelector(".cns"))consStart(id);
-    const st=document.querySelector('#app .lm.cnOn');st.click();return {raf:CINE.ST.raf}}""")
-  ck("un toucher sur le plan le termine (toujours passable)",sk["raf"]==0,sk)
+    const st=document.querySelector('#app .lm.cnOn');st.click();return {late:(performance.now()-CINE.ST.t0)/1000}}""")
+  ck("un toucher sur le plan le termine (toujours passable)",sk["late"]>=2.2,sk)
   # coût d'une image (rendu complet du plan le plus chargé)
   ms=pg.evaluate("""()=>{const el=document.querySelector('.cnFull');if(!el)return 99;CINE.ST.el=el;const sh=['open','obj','dlg','act','num','place','walk','crane'],t0=performance.now();let n=0;
     for(let k=0;k<6;k++)for(const s of sh){CINE.ST.shot=s;CINE.ST.ph='post';CINE.ST.d={title:'El mercado',word:'la naranja',it:'naranja',text:'¿Cuánto cuesta?',vb:'pay'};CINE.frame(1.1);n++}return (performance.now()-t0)/n}""")
