@@ -15,6 +15,7 @@ SUITE=[
  ("build_check",["python3","build_pwa.py","--check"],None,300),
  ("build_pwa_test",["python3","tests/build_pwa_test.py"],None,600),
  ("eval.test",["node","tests/eval.test.js"],None,300),
+ ("mascottes.test",["node","tests/mascottes.test.js"],None,60),
  ("adaptatif.test",["node","tests/adaptatif.test.js"],None,300),
  ("audio_cover",["python3","tests/audio_cover.py"],None,600),
  ("audio_cover_full",["python3","tests/audio_cover_full.py"],"base",1800),

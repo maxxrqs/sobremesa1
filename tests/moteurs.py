@@ -205,12 +205,20 @@ with sync_playwright() as p:
            fit:document.querySelector('.smModule').scrollWidth<=innerWidth+1})""")
         ck(f"{mas} : présentation avant toute révision (clavier/mouvement réduit inclus), palette et largeur",
           pre["intro"] and pre["app"] and pre["noQ"] and pre["noR"] and pre["accent"]==accent and pre["fit"],pre)
+        if mas!="gecko":
+            v=ev("""()=>{const e=document.querySelector('.smModule .smEm .mas'),s=e?.querySelector('svg');
+              return {st:e?.dataset.st,box:s?.getAttribute('viewBox'),label:s?.getAttribute('aria-label')}}""")
+            ck(f"{mas} : nouvelle pose de salut dans la présentation",v["st"]=="rire" and v["box"]=="-8 -8 216 216" and "rire" in v["label"],v)
+            ev("""()=>{window.__poseParts=[];const old=FX.rParts;FX.rParts=function(k,s){__poseParts.push([k,s]);return old.apply(this,arguments)}}""")
         pg.locator(".smModule .smGo").click()
         pg.wait_for_selector(".smModule",state="detached",timeout=T);pg.wait_for_selector(".gdc .dgo",timeout=T)
         ck(f"{mas} : carte de révision animée après la présentation",ev("()=>!!document.querySelector('#smTrip')&&!document.querySelector('#app').inert"))
         pg.locator(".gdc .dgo").click();pg.wait_for_selector("#app>.q #fb",state="attached",timeout=T)
         rev=ev("()=>({back:R.back,lr:!!R.lr,mode:R.t,stage:!!document.querySelector('#smTrip')})")
         ck(f"{mas} : révision animée, module mémorisé",rev["back"] and rev["lr"] and rev["mode"]=="Révision" and rev["stage"],rev)
+        if mas!="gecko":
+            pg.wait_for_function("m=>window.__poseParts.some(([k,s])=>k===m&&['rire','vivo','content','blink'].includes(s))",arg=mas,timeout=T)
+            ck(f"{mas} : le canvas anime les nouvelles pièces vectorielles",ev("m=>__poseParts.some(([k,s])=>k===m)",mas))
         # Controlled listening question in the same real revision, actual audio dispatch.
         ev("""()=>{stopSp();R.q={ty:'listen',say:'hola',o:['bonjour','merci','salut','au revoir'],g:'salut',sol:'hola = salut',rvw:1};R.done=false;
           draw();window.__reviewAudio=[];const a0=axPlay;axPlay=function(txt,tok,fin){__reviewAudio.push(txt);return a0.apply(this,arguments)}}""")
