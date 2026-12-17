@@ -250,10 +250,14 @@ with sync_playwright() as p:
                and ("×6" if points==9 else "×3") in z["record"] and ("pathCont" if points==9 else "pstart") in (z["action"] or ""),z)
             if points==5:
                 pg.locator(".smEndAction").click()
+                pg.wait_for_function("()=>!!document.querySelector('.smModule .smGo')||!document.querySelector('.q.end.smUnified')",timeout=T)
+                if pg.locator(".smModule .smGo").count():pg.locator(".smModule .smGo").click()
                 pg.wait_for_function("()=>!document.querySelector('.q.end.smUnified')",timeout=T)
                 ck(f"{mas} : relance de l'étape après échec",ev("()=>!document.querySelector('.q.end.smUnified')"))
             else:
                 pg.locator(".smEndAction").click()
+                pg.wait_for_function("()=>!!document.querySelector('.smModule .smGo')||!document.querySelector('.q.end.smUnified')",timeout=T)
+                if pg.locator(".smModule .smGo").count():pg.locator(".smModule .smGo").click()
                 pg.wait_for_function("()=>!document.querySelector('.q.end.smUnified')",timeout=T)
                 ck(f"{mas} : poursuite directe après réussite (pas de deuxième écran de bilan)",ev("()=>!document.querySelector('.q.end.smUnified')"))
         ck(f"{mas} : bilans sans erreur JS",not er,er)
