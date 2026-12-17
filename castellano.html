@@ -5374,11 +5374,11 @@ function scnShow(){
   const t=SCN_T[SC.i],k=t[2]+SC.n,r=(SCN[lg()]||SCN.es)[k].split("|");
   SC.p=r[0];SC.g=r[1];SC.o=scnShuf([r[1],r[2],r[3]]);SC.done=false;SC.k=k;
   stopSp();
-  $.innerHTML=head()+`<div class="bar" style="margin:0 0 6px"><i style="width:${SC.n*25}%"></i></div><div class="lm">${mas("content",96)}</div><div class="q qin"><p class="skl">${t[0]} ${tr(t[1])} · ${SC.n+1}/4</p><h2><span class="w">${SC.p}</span><button class="spk" data-a="sc" onclick="aud('sc',[SC.p])" aria-label="Écouter ou arrêter">🔊</button></h2><p class="sub">${tr(SCN_FP[k])}</p>${SC.o.map((o,j)=>`<button class="opt" onclick="scnAns(${j})">${o}</button>`).join("")}<div id="fb" role="status" aria-live="polite"></div></div>`;
-  kbFocus();try{aud("sc",[SC.p])}catch(e){}
+  $.innerHTML=head()+`<div class="bar" style="margin:0 0 6px"><i style="width:${SC.n*25}%"></i></div><div class="smTalkStage" data-mode="sc"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div><div class="q qin smTalkQ"><p class="skl">${t[0]} ${tr(t[1])} · ${SC.n+1}/4</p><h2><span class="w">${SC.p}</span><button class="spk" data-a="sc" onclick="aud('sc',[SC.p])" aria-label="Écouter ou arrêter">🔊</button></h2><p class="sub">${tr(SCN_FP[k])}</p>${SC.o.map((o,j)=>`<button class="opt" onclick="scnAns(${j})">${o}</button>`).join("")}<div id="fb" role="status" aria-live="polite"></div></div>`;
+  window.smTalkUpdate?.("sc",SC);kbFocus();try{aud("sc",[SC.p])}catch(e){}
 }
 function scnAns(j){
-  if(SC.done)return;SC.done=true;const good=SC.o[j]===SC.g;if(good)SC.ok++;
+  if(SC.done)return;SC.done=true;const good=SC.o[j]===SC.g;SC.pick=j;if(good)SC.ok++;window.smTalkUpdate?.("sc",SC);
   [...document.querySelectorAll(".q .opt")].forEach((e,x)=>{if(SC.o[x]===SC.g)e.classList.add("ok");else if(x===j)e.classList.add("ko")});
   try{fxOk(good)}catch(e){}
   document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?smBravo():tr(smVar("ko"))}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div><button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`;kbFocus("#fb .btn");
@@ -9874,14 +9874,13 @@ function cvDraw(keep){
   const c=CV;if(!c)return;const m=FX.A[S.mas||"gecko"].n;
   if(!document.getElementById("cvroot")){
     $.innerHTML=head()+`<div id="cvroot"><p class="skl"><b>${c.s.e} ${tr(c.s.t)}</b> <button class="chip" id="cvauto" onclick="cvAuto()"></button> <button class="chip" onclick="cvQuit()">${tr("Quitter")}</button></p>
-    <div class="cvs"><div class="cvav" id="cvav"></div><div class="sub">${tr("{0} te répond uniquement en {1}.",m,LN())}</div></div>
+    <div class="smTalkStage" data-mode="cv"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div>
     <div id="cvgo"></div><div class="q chat cvchat" id="cvc"></div><div id="cverr" role="alert"></div><div class="cvh2" id="cvhints"></div>
     <div class="cvrow"><input class="in" id="cvin" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${tr("Écris ta réponse…")}" aria-label="${tr("Écris ta réponse…")}" onkeydown="if(event.key==='Enter')cvSend()">${SR?`<button class="btn cvmic" id="cvmic" onclick="cvMic()" aria-label="Micro">🎤</button>`:""}<button class="btn" id="cvsend" onclick="cvSend()">➤</button></div></div>`;
     window.scrollTo(0,0)}
   const g=id=>document.getElementById(id),st=(k,v)=>{const e=g(k);if(e&&e.dataset.v!==v){e.dataset.v=v;return e}return null};
   g("cvauto").textContent=(c.auto?"🔊 ":"🔇 ")+tr("Voix auto");
-  const av=g("cvav"),mood=c.busy?"content":(c.mood||"content"),k=mood+(S.mas||"")+(S.acc||"");
-  if(av.dataset.v!==k){av.dataset.v=k;av.innerHTML=mas(mood,96)}av.classList.toggle("think",!!c.busy);
+  window.smTalkUpdate?.("cv",c);
   const ch=g("cvc"),near=ch.scrollHeight-ch.scrollTop-ch.clientHeight<80||!ch.dataset.v,h=cvBub();
   if(ch.dataset.v!==h){ch.dataset.v=h;ch.innerHTML=h;if(near)ch.scrollTop=ch.scrollHeight}
   g("cvhints").innerHTML=c.guided?(c.fin?`<div class="q end" style="margin-top:12px"><p><b>${tr("Bien joué : tu as tenu toute la conversation !")}</b></p><button class="btn" onclick="cvEnd()">${tr("Terminer")}</button></div>`:(c.hints||[]).map(h=>`<button class="opt" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("")+(c.busy||!(c.hints||[]).length?"":`<p class="skl">${tr("Choisis ta réponse ({0}/4)",c.n+1)}</p>`)):(c.hints||[]).map(h=>`<button class="chip" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("");
@@ -9941,8 +9940,8 @@ function imDraw(){
       b+=`<button class="btn ghost" onclick="imSkip()">${tr("Passer")}</button><div id="ifb"></div>`;
     }
   }
-  const sy=window.scrollY,T=scT(s);$.innerHTML=head()+`<p class="skl" style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span style="flex:1"><b>${esc(T.t)}</b> · ${esc(gl(s.ch))}</span><button class="chip" style="padding:4px 10px;min-height:0" onclick="imQuit()" aria-label="${tr("Quitter")}">✕</button></p><div class="bar" style="margin:0 0 8px"><i style="width:${Math.round(100*IM.i/n)}%"></i></div>${IM.i===0&&!IM.done?`<p class="sub">${esc(T.c)}</p>`:""}<div class="q chat">${hist}${b}</div>`;
-  window.scrollTo(0,IM.h.length?sy:0);
+  const sy=window.scrollY,T=scT(s);$.innerHTML=head()+`<p class="skl" style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span style="flex:1"><b>${esc(T.t)}</b> · ${esc(gl(s.ch))}</span><button class="chip" style="padding:4px 10px;min-height:0" onclick="imQuit()" aria-label="${tr("Quitter")}">✕</button></p><div class="bar" style="margin:0 0 8px"><i style="width:${Math.round(100*IM.i/n)}%"></i></div>${IM.i===0&&!IM.done?`<p class="sub">${esc(T.c)}</p>`:""}<div class="smTalkStage" data-mode="im"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div><div class="q chat smTalkQ">${hist}${b}</div>`;
+  window.smTalkUpdate?.("im",IM);window.scrollTo(0,IM.h.length?sy:0);
   auSync();
 }
 function imQuit(){stopSp();const p=IM&&IM.pid;IM=null;if(p){home();return}S.mode="im";home()}
@@ -14313,6 +14312,156 @@ function table(base){
 let S,stage,nav,party,card,frame=0,dirty=true;
 const app=document.getElementById('app'),body=document.body;
 const total=()=>S.count,guide=()=>hero();
+// Immersions : même atelier graphique que les leçons, mais une scène autonome,
+// sans prendre la main sur le moteur pédagogique ni sur le relais IA.
+const talkPlaces={cafe:'cafe',piso:'home',mercado:'market',medico:'hospital',trabajo:'office',amigos:'plaza',resto:'restaurant',taxi:'city',banco:'admin',hotel:'hotel',tel:'home',ropa:'shop',viaje:'station',queja:'office',cultura:'cinema',coiffeur:'shop',libre:'chat'};
+const talkActs={
+ cafe:['coffee','🥐','☕','coin'],admin:['📋','clock','📄','✅'],hospital:['🩺','🌡️','pill','📄'],home:['🔑','coin','clock','📄'],
+ market:['🧺','orange','🥖','coin'],office:['💼','📄','🗓️','🤝'],plaza:['👋','🎵','🗓️','🤝'],restaurant:['📖','🍽️','🥗','coin'],
+ city:['🗺️','🚌','➡️','🎫'],hotel:['🧳','📄','🔑','🛏️'],shop:['👕','👟','🛍️','coin'],station:['🎫','clock','🚆','🧳'],
+ cinema:['🎬','🎟️','clock','🎞️'],library:['📖','📚','✍️','📕'],garden:['🌿','🌷','🐦','☀️'],beach:['☀️','🏖️','🌊','🐚'],
+ pharmacy:['🩺','🌡️','pill','📋'],bedroom:['🔑','🛏️','🪟','📄'],bathroom:['🚿','💧','🔧','✅'],mountain:['🗺️','🥾','🏔️','🎒']
+};
+const talkLegacy=[
+ ['coffee','🥐','🍽️','coin'],['📋','clock','📄','✅'],['🩺','🌡️','pill','📄'],['🔑','coin','clock','📄']
+];
+// Signaux multilingues fermés. Une traduction ou une réplique ne peut jamais
+// devenir du code, un nom de fichier ou un lien ; seuls ces décors sont possibles.
+const talkLex=[
+ ['beach','🏖️','plage|playa|platja|praia|hondartza|beach|spiaggia|strand'],
+ ['mountain','🏔️','montagne|montana|muntanya|montanha|mendia|mountain|berg|montagna'],
+ ['forest','🌲','foret|bosque|bosc|bosque|basoa|forest|wald|foresta'],
+ ['sport','⚽','football|futbol|futebol|futbola|tennis|tenis|natation|deporte|esport|deporte|kirola|sports?|calcio|fussball'],
+ ['library','📖','livres?|libros?|llibres?|libros?|liburuak?|lecture|leer|llegir|ler|irakurri|books?|reading|bucher|libri|livros'],
+ ['cinema','🎬','cinema|cine|peliculas?|pel licules?|filmes?|filmak?|films?|movies?|kino'],
+ ['garden','🌿','jardins?|jardines?|jardi|xardins?|lorategia|parques?|parcs?|parkea|garden|garten|giardino'],
+ ['airport','✈️','aeroport|aeropuerto|aeroporto|aireportu|avion|avio|aviao|hegazkin|airport|flugzeug|aereo'],
+ ['station','🚆','gare|estacion|estacio|estacao|geltoki|trains?|trenes?|trens?|trens?|trenak?|station|bahnhof|treno'],
+ ['city','🚌','autobus|autobuses|bus|buses|autobusa|taxi|taxis|transport|street|calle|carrer|rua|kalea'],
+ ['hotel','🧳','hotel|hoteles|hotels|hoteis|hotela|auberge|albergo|hostal'],
+ ['hospital','🩺','hopital|hospital|hospitales|ospitale|ospital|medecin|medico|metge|medica|mediko|doctor|arzt|dottore'],
+ ['pharmacy','💊','pharmacie|farmacia|farmazia|pharmacy|apotheke|medicament|medicamento|medicaments'],
+ ['cafe','coffee','cafe|cafes|cafeteria|coffee|kaffee|caffe|kafea|tasse|taza|tassa'],
+ ['restaurant','🍽️','restaurant|restaurante|restaurantes|jatetxe|ristorante|paella|menu|menyu|menua'],
+ ['kitchen','🍳','cuisiner|cuisine|cocina|cocinar|cuina|cuinar|cozinha|cozinhar|sukalde|cook|cooking|kuche|cucina|ricetta|receta|recepta'],
+ ['market','🧺','marche|mercado|mercat|mercado|merkatua|supermarche|supermercado|supermercat|market|markt|mercato'],
+ ['bedroom','🛏️','chambre|habitacion|habitacions|habitacio|quarto|logela|bedroom|schlafzimmer|camera da letto'],
+ ['home','🔑','maison|casa|casas|apartamento|appartement|pisos?|pis|etxea|house|wohnung|casa'],
+ ['shop','👕','vetements|ropa|roba|roupa|arropa|camiseta|samarreta|camisa|clothes|kleidung|vestiti|negozio|tienda|botiga'],
+ ['office','💼','travail|trabajo|trabajar|treball|treballar|traballo|lanak?|work|job|arbeit|lavoro|empresa|entreprise|company'],
+ ['study','📚','ecole|escuela|escola|ikastola|universite|universidad|universitat|unibertsitate|school|schule|scuola'],
+ ['admin','📋','mairie|ayuntamiento|ajuntament|concello|udaletxe|administration|administracion|administracao|town hall'],
+ ['bank','coin','banque|banco|banc|bankua|bank|banca'],
+ ['farm','🌾','ferme|granja|granges|granxa|baserri|farm|bauernhof|fattoria']
+].map(([place,obj,words])=>({place,obj,re:new RegExp('(?:^| )(?:'+words+')(?: |$)','g')}));
+const talkProps=[
+ ['coin','prix|euros?|payer|paie|monnaie|precio|pagar|preu|preco|dirua|price|pay|preis|pagare'],
+ ['📄','contrat|document|certificat|passeport|firma|contrato|documento|contracte|pasaporte|passaport|agir|dokumentu|contract|passport|vertrag|contratto'],
+ ['clock','heure|heures|rendez vous|hora|horas|cita|cita previa|horari|horaire|ordua|appointment|time|termin|orario'],
+ ['🔑','cle|cles|llave|llaves|clau|claus|chave|giltza|key|schlussel|chiave'],
+ ['orange','oranges?|naranjas?|taronges?|laranjas?|laranja|laranjak?'],
+ ['pan','pain|pan|pa|pao|ogia|bread|brot|pane'],
+ ['coffee','cafe|cafes|coffee|kaffee|kafea|caffe'],
+ ['water','eau|agua|aigua|auga|ura|water|wasser|acqua'],
+ ['pill','medicament|medicamentos?|medicaments?|pastilla|pastilles|pilula|pill|tabletten'],
+ ['🎫','billets?|billete|billetes|bitllet|bilhete|txartel|tickets?|fahrkarte|biglietto'],
+ ['🧳','valise|maleta|equipaje|equipatge|bagagem|maletak?|luggage|koffer|bagaglio'],
+ ['🌡️','fievre|fiebre|febre|sukarra|fever|fieber|febbre'],
+ ['🗺️','direction|direcciones|direccio|camino|cami|mapa|map|karte|mappa'],
+ ['✂️','cheveux|pelo|cabello|cabells|cabelo|ilea|hair|haare|capelli'],
+ ['🎵','musique|musica|musika|music|musik'],
+ ['📱','telephone|telefono|telefon|telemovel|telefonoa|phone|handy'],
+ ['📖','livre|libro|llibre|liburu|book|buch|libro'],
+ ['⚽','football|futbol|futebol|futbola|soccer|calcio'],
+ ['👋','au revoir|adios|adeu|adeus|agur|goodbye|tschuss|arrivederci'],
+ ['🥐','croissant|tartine|tostada|torrada|tosta|toast'],
+ ['🍽️','repas|manger|comer|menjar|jan|meal|essen|mangiare'],
+ ['🛏️','lit|cama|llit|ohea|bed|bett|letto']
+].map(([obj,words])=>({obj,re:new RegExp('(?:^| )(?:'+words+')(?: |$)')}));
+function talkContext(text){
+ const f=fold(text);let best='',obj='',score=0;
+ for(const x of talkLex){x.re.lastIndex=0;const n=[...f.matchAll(x.re)].length;if(n>score){best=x.place;obj=x.obj;score=n}}
+ // Le dictionnaire de l'apprenant couvre aussi les formes moins fréquentes.
+ if(!best&&f){try{const ix=indexData(),counts={};for(const token of String(text).split(/[^\p{L}\p{M}’']+/u)){const row=ix.words.get(norm(token));if(!row)continue;const place=sense(row.fr);if(place&&place!=='chat'&&place!=='studio')counts[place]=(counts[place]||0)+1}for(const [p,n] of Object.entries(counts))if(n>score){best=p;score=n}}catch(e){}}
+ const cue=talkProps.find(x=>x.re.test(f));return{place:best,obj:cue?.obj||obj,score}
+}
+const talkVisual=new WeakMap();let talkCanvas=null,talkFrame=0,talkData=null,talkStamp=0,talkLast=0,talkDrawn='';
+function talkModel(kind,c){
+ const last=talkVisual.get(c)||{},nr=kind==='sc'?c.n:kind==='im'?c.i:c.n;
+ if(kind==='sc'){
+  const place=['cafe','admin','hospital','home'][c.i]||'chat';
+  return{place,obj:talkLegacy[c.i]?.[nr]||'👋',nr,phase:c.done?'react':'speak',mood:c.done?(c.g===c.o[c.pick]?'bravo':'triste'):'vivo',guided:true}
+ }
+ if(kind==='im'){
+  const st=c.cur||c.s.st[nr],place=locations[c.s.id]||'chat',a=talkContext((st?.i||'')+' '+(st?.n||'')),arr=talkActs[place]||['👋','💬','📋','✅'];
+  const obj=a.obj||arr[Math.min(arr.length-1,Math.floor(nr*arr.length/Math.max(1,c.s.st.length)))];
+  return{place,obj,nr,phase:c.done?'react':'speak',mood:c.done?(c.g?'bravo':'triste'):'vivo',guided:true}
+ }
+ const place0=talkPlaces[c.s.id]||'chat',msg=c.msgs.filter(x=>!x.live).slice(-2),me=[...msg].reverse().find(x=>x.w==='me'),npc=[...msg].reverse().find(x=>x.w==='npc');
+ // Les nouveaux mots du dernier message/reply changent l'objet ; en discussion
+ // ouverte le décor suit le sujet. Une salutation seule ne change pas de lieu.
+ const u=talkContext(me?.t||''),a=talkContext((npc?.t||'')+' '+(npc?.tr||''));
+ const topic=u.place||a.place,place=c.s.id==='libre'?(topic||last.place||place0):place0;
+ const arr=talkActs[place]||['👋','💬','🤝','✨'];
+ const obj=u.obj||a.obj||(c.guided?arr[Math.min(nr,arr.length-1)]:(last.place===place&&last.obj)||arr[0]);
+ const emotion=fold((me?.t||'')+' '+(npc?.t||'')+' '+(npc?.tr||''));
+ const joy=/\b(?:feliz|felicidades|enhorabuena|contento|contenta|que alegria|genial|fantastic|heureux|heureuse|super|bravo|parfait|happy|great|zorionak|parabens)\b/.test(emotion);
+ const sad=/\b(?:triste|tristesa|pena|lo siento|desole|desolee|malheureux|sad|sorry|trauer|tristeza|barkatu)\b/.test(emotion);
+ return{place,obj,nr,phase:c.err?'listen':c.busy?'think':c.rec?'listen':c.fin?'react':'speak',mood:c.busy||c.rec||c.err?'vivo':c.fin?'bravo':sad?'triste':joy?'bravo':'vivo',guided:!!c.guided}
+}
+function talkPause(){if(talkFrame)cancelAnimationFrame(talkFrame);talkFrame=0;talkCanvas=null;talkData=null;talkDrawn=''}
+function talkSchedule(){if(talkCanvas?.isConnected&&!talkFrame&&!document.hidden)talkFrame=requestAnimationFrame(talkPaint)}
+window.smTalkUpdate=(kind,c)=>{
+ try{
+  const canvas=document.getElementById('smTalkCanvas');if(!canvas||!c)return;
+  const d=talkModel(kind,c),old=talkVisual.get(c);
+  d.trail=(old?.place===d.place?old.trail||[]:[]).slice(-3);
+  if(d.guided&&old&&d.nr>old.nr&&old.mood!=='triste'&&!d.trail.includes(old.obj))d.trail.push(old.obj);
+  if(!old||old.place!==d.place||old.obj!==d.obj||old.nr!==d.nr||old.phase!==d.phase||old.mood!==d.mood){d.since=now();talkVisual.set(c,d)}else d.since=old.since;
+  talkData=d;talkCanvas=canvas;canvas.dataset.place=d.place;canvas.dataset.prop=d.obj;canvas.dataset.step=d.nr;canvas.dataset.phase=d.phase;canvas.dataset.hero=hero();
+  talkDrawn='';talkSchedule();
+ }catch(e){console.error('Sobremesa · immersion',e)}
+};
+function talkPaint(ms){
+ talkFrame=0;const el=talkCanvas,d=talkData;if(!el?.isConnected||!d){talkPause();return}if(document.hidden)return
+ if(stage){talkSchedule();return} // jamais deux ateliers canvas en même temps
+ const w=el.clientWidth,h=el.clientHeight;if(!w||!h){talkSchedule();return}
+ const reduce=media.matches,playing=!!AU.id&&(String(AU.id).startsWith('cv')||AU.id==='sc'||AU.id==='q');
+ const label=[w,h,d.place,d.obj,d.nr,d.phase,d.mood,hero(),playing,profile().acc,d.trail].join('|');
+ if((reduce&&label===talkDrawn)||(!reduce&&ms-talkLast<48)){if(!reduce)talkSchedule();return}
+ talkLast=ms;talkDrawn=label;
+ try{
+  const dpi=min(2,devicePixelRatio||1);if(el.width!==round(w*dpi))el.width=round(w*dpi);if(el.height!==round(h*dpi))el.height=round(h*dpi);
+  scenePalette();H=200;W=H*w/h;t=reduce?2:now();rm=reduce;drawOn(el);
+  const base=165,age=reduce?2:max(0,t-d.since),pan=d.guided?d.nr*20:0;
+  if(d.place==='market'){skyline(base,pan);foreground(base,pan,d.nr%5)}else backdrop(d.place,base,pan,d.nr%5);
+  const x=-min(45,W*.11)+(reduce?0:d.guided?(1-ease(age/.45))*(-min(43,W*.10)):0),y=base+19,xx=min(W*.25,158);
+  // Les objets des échanges précédents restent dans le décor : une continuité, pas quatre illustrations indépendantes.
+  if(d.guided&&d.trail?.length&&W>350){const a=d.trail.filter(o=>o!==d.obj).slice(-2);a.forEach((o,i)=>{const xx2=-W*.37+i*36;sticker(xx2-16,base-23,32,31,9,cream,1,ink,1.4);if(o==='clock'||o==='pill')prop(o,xx2,base-7,.24);else symbol(o,xx2,base-7,.36)})}
+  const talk=playing||d.phase==='speak',wave=reduce?0:talk?.25+.17*sin(t*9):d.phase==='think'?.07:.05;
+  const pose=d.mood==='bravo'?'bravo':d.mood==='triste'?'triste':'vivo';
+  const jump=reduce?0:pose==='bravo'?sin(pi*sat(age/.55))*14:0;
+  oval(x,y+1,48,7,'#1B2A4A38');buddy(hero(),x,y,132,pose,jump,reduce?0:.025*sin(t*3),wave,0,talk?1:0);
+  const sy=base-59+(reduce?0:sin(t*3)*3),sc=reduce?1:.72+.28*ease(age/.33);
+  sticker(xx-33,sy-31,66,64,16,cream,2,ink,2);group(xx,sy,sc,0,()=>{
+   if(['clock','pill'].includes(d.obj))prop(d.obj,0,d.obj==='clock'?0:24,.54);
+   else symbol(d.obj,0,0,.79,reduce?0:.045*sin(t*2))
+  });
+  // Écoute, réflexion et lecture audio : trois mouvements différents, sans faux lip-sync.
+  const bx=x-72,by=42;dot(bx,by,17,cream,ink,2);
+  if(d.phase==='think'){for(let i=0;i<3;i++)dot(bx-8+i*8,by+(reduce?0:sin(t*7-i)*3),2.6,blue)}
+  else if(d.phase==='listen'){path('M-6 2 Q-6 -11 4 -8 Q11 -4 5 3 Q0 5 1 11',null,blue,3)}
+  else if(playing){for(let i=-1;i<=1;i++)line(bx+i*6,by-4-(reduce?0:abs(sin(t*9+i))*6),bx+i*6,by+5+(reduce?0:abs(sin(t*8+i))*5),blue,2.4)}
+  else for(let i=0;i<3;i++)dot(bx-7+i*7,by,2.4,blue);
+  if(pose==='bravo'&&age<.85&&!reduce)for(let i=0;i<5;i++)spark(x+(i-2)*22,42+sin(i*2)*12,(1-age/.85)*10,gold);
+ }catch(e){console.error('Sobremesa · animation immersion',e);talkPause();el.parentElement.hidden=true;return}
+ if(!reduce)talkSchedule();
+}
+new MutationObserver(()=>{if(talkCanvas&&!talkCanvas.isConnected)talkPause()}).observe(app,{childList:true,subtree:true});
+window.addEventListener('resize',()=>{talkDrawn='';talkSchedule()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const el=document.getElementById('smTalkCanvas');if(el&&talkData){talkCanvas=el;talkSchedule()}}});
+media.addEventListener?.('change',()=>{talkDrawn='';talkSchedule()});
+
 const cheers={es:['¡Bien!','¡Eso es!','¡Genial!','¡Bravo!','¡Ánimo!'],va:['Molt bé!','Això és!','Genial!','Bravo!','Ànim!'],ca:['Molt bé!','Això és!','Genial!','Bravo!','Ànims!'],gl:['Moi ben!','Iso é!','Xenial!','Bravo!','Ánimo!'],eu:['Ongi!','Hori da!','Primeran!','Bikain!','Animo!']};
 const cheer=i=>(cheers[lg()]||cheers.es)[i];
 function reward(a,x,y,s,r){
@@ -14607,4 +14756,24 @@ html body .smUnified>br{display:none}
 @keyframes smEndPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 @media(max-height:650px){html body #app>.q.end.smUnified{margin:5px auto!important;padding-bottom:10px!important}html body .smUnified .smEndHero{padding:9px 10px 5px;gap:0}html body .smUnified .smLh .wm{min-height:90px}html body .smUnified .smLh .wm .mas{width:90px!important}html body .smUnified .stars svg{width:23px!important;height:23px!important}html body .smUnified .stars svg:nth-child(2){width:29px!important;height:29px!important}html body .smUnified>.smLh{gap:3px;margin-bottom:5px}html body .smUnified .smLr .big{font-size:34px!important}html body .smUnified .smLt>div.smEndXp,html body .smUnified .smLt>div.smEndCoins{min-height:52px;padding:7px 3px!important}html body .smUnified .smLt{gap:4px;margin-bottom:4px}}
 @media(prefers-reduced-motion:reduce){html body #app>.q.end.smUnified,html body .smUnified .smLh .wm .mas,html body .smUnified .smEndSpark span,html body .smUnified .stars svg,html body .smUnified .smLt>div{animation:none!important}}
+</style>
+
+<style id="sm-immersions">
+.smTalkStage{position:relative;overflow:hidden;border:2px solid var(--line);border-radius:18px;height:clamp(112px,21dvh,176px);background:var(--trip-soft,var(--g1));margin:0 0 8px;flex-shrink:0}
+.smTalkStage canvas{display:block;width:100%;height:100%}
+html body #app:has(>.smTalkStage){display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:10px}
+html body #app:has(>.smTalkStage)>*{flex:none}
+html body #app>.q.smTalkQ{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+html body:has(#app>.smTalkStage),html body:has(#cvroot){padding-bottom:0}
+html body #app:has(#cvroot){padding-bottom:12px}
+#cvroot .smTalkStage{height:clamp(105px,19dvh,166px)}
+#cvroot .cvchat{height:clamp(140px,calc(100dvh - 420px),460px);min-height:140px;max-height:none}
+#cvroot .cvh2 .opt{width:100%;margin:2px 0}
+#cvroot .cvrow{position:sticky;bottom:0;background:var(--bg);z-index:2;padding:6px 0}
+html body #app:has(#cvroot){display:flex;flex-direction:column;box-sizing:border-box;min-height:100dvh}
+#cvroot{display:flex;flex-direction:column;min-width:0}
+#cvroot .cvh2{max-height: min(31dvh,230px);overflow-y:auto;overscroll-behavior:contain}
+#cvroot .cvrow .btn{flex:none}
+@media(max-height:700px){.smTalkStage{height:clamp(78px,15dvh,104px)}#cvroot .smTalkStage{height:clamp(82px,15dvh,108px)}html body #app>.q.smTalkQ{padding:9px 10px}.smTalkQ .bub{margin:3px 0;padding:7px 10px}.smTalkQ .opt{padding:8px 12px}.smTalkQ .sub{margin:4px 0}.smTalkQ .btn{min-height:44px}}
+@media(max-height:450px){.smTalkStage,#cvroot .smTalkStage{height:72px}}
 </style>

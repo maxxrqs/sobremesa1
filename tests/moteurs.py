@@ -274,6 +274,9 @@ with sync_playwright() as p:
                 ck(f"{mas} : poursuite directe après réussite (pas de deuxième écran de bilan)",ev("()=>!document.querySelector('.q.end.smUnified')"))
         ck(f"{mas} : bilans sans erreur JS",not er,er)
         c.close()
+    # ---------- Immersions animées (situations et discussion, IA simulée)
+    from immersions_anim import run_immersions
+    run_immersions(b, BASE, ck)
     # ---------- 7. PWA : manifeste, service worker, rechargement hors ligne
     # Hors ligne = serveur dédié arrêté (comme un site injoignable) : l'émulation réseau de Playwright (set_offline) n'est pas fiable
     # avec un service worker sous WebKit (« internal error » au rechargement), ce qui n'en dit rien sur l'appli.
