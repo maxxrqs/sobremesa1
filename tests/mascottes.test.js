@@ -20,7 +20,7 @@ for(const state of states)assert.equal(crypto.createHash('sha256').update(fx.svg
 for(const k of ['toro','lora']){
   const bodies=states.slice(0,3).map(s=>fx.rParts(k,s).map(([type,fn,c,w,role])=>[type,fn(''),c,w,role]));
   assert.equal(new Set(bodies.map(x=>JSON.stringify(x))).size,3,`${k}: les trois dessins sont distincts`);
-  for(const s of [...states,'blink']){
+  for(const s of [...states,'blink','portrait']){
     const parts=fx.rParts(k,s);
     assert(parts.length>15);
     assert(parts.every(([type,fn,c,w,role])=>typeof fn==='function'&&['s','t','f','a'].includes(type)&&['body','head','armL','armR','tail'].includes(role)&&((type==='a')||c==='ink'||c==='tear'||fx.RPAL[k][c])&&(type!=='t'||Number.isFinite(w))));
@@ -34,14 +34,23 @@ for(const k of ['toro','lora']){
   }
   assert.notEqual(fx.svg(k,'content','gafas'),fx.svg(k,'bravo','gafas'));
   assert.notEqual(fx.svg(k,'content',''),fx.svg(k,'blink',''));
+  const portrait=fx.rParts(k,'portrait');
+  const dots=portrait.filter(([type,fn,c,_,role])=>type==='f'&&c==='ink'&&role==='head'&&fn('').includes('r="6.4"')).map(([,fn])=>fn(''));
+  assert.equal(dots.length,2,'Deux yeux ouverts dans le portrait');
+  const y=k==='toro'?62:89;
+  assert(dots.every(d=>d.includes(`cy="${y}"`)),`${k} : regard de face, yeux à la même hauteur`);
+  assert.notEqual(fx.svg(k,'content',''),fx.svg(k,'portrait',''));
 }
 assert(source.includes("(k==='gecko'?rParts(k,pose):FX.rParts(k,pose))"),'canvas : dessin canonique des deux mascottes');
 assert(source.includes("type==='s'||type==='f'"),'canvas : aplats internes');
 assert(source.includes("shut?(k==='gecko'?'dodo':'blink'):pose"),'canvas : clignement sans changer de posture');
 assert(source.includes('mas(S.mas&&S.mas!=="gecko"?"rire":"content",120)'),'présentation : pose de salut');
+assert(source.includes('mas(masChoiceState(k),64,k)'),'sélecteur accueil : portraits de face');
+assert(source.includes('mas(masChoiceState(k,i===sel),56,k)'),'premier lancement : portraits de face');
+assert(source.includes('m.dataset.st=masChoiceState(OBM[j],j===i)'),'changement de sélection : toujours de face');
 let scripts=0;
 for(const m of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){
   if(/\btype=["'](?:application\/json|text\/template)/i.test(m[0].slice(0,m[0].indexOf('>'))))continue;
   if(m[1].trim()){new vm.Script(m[1],{filename:`script ${++scripts}`})}
 }
-console.log(`OK : 3 mascottes, 6 dessins validés, Geco identique (6 états), 2×7×${accessories.length} variantes vectorielles/accessoires, ${scripts} scripts valides.`);
+console.log(`OK : 3 mascottes, 6 dessins validés, Geco identique (6 états), 2×8×${accessories.length} variantes vectorielles/accessoires, ${scripts} scripts valides.`);

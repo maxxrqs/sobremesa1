@@ -10701,8 +10701,8 @@ function zz(s,x,y){return s==="dodo"?`<g class="zz" font-family="Baloo 2,sans-se
 
 const ANC={gecko:{top:[100,44],eyes:[[64,58],[136,58]],sl:40,sr:160,sy:100,neck:140,er:22},toro:{top:[85,36],eyes:[[56,62],[91,68]],sl:30,sr:139,sy:79,neck:121,nx:95,er:12,mouth:[60,101]},lora:{top:[103,42],eyes:[[77,81],[121,96]],sl:51,sr:156,sy:99,neck:135,nx:106,er:12,mouth:[98,119]}};
 function poseAnc(k,s){
-  if(k==='toro'&&(s==='bravo'||s==='rire'))return {top:[100,29],eyes:[[70,62],[130,62]],sl:35,sr:165,sy:78,neck:130,nx:100,er:12,mouth:[100,117]};
-  if(k==='lora'&&['bravo','rire','triste','dodo'].includes(s))return {top:[100,42],eyes:[[78,89],[122,89]],sl:47,sr:153,sy:98,neck:144,nx:100,er:12,mouth:[100,119]};
+  if(k==='toro'&&['bravo','rire','portrait'].includes(s))return {top:[100,29],eyes:[[70,62],[130,62]],sl:35,sr:165,sy:78,neck:130,nx:100,er:12,mouth:[100,117]};
+  if(k==='lora'&&['bravo','rire','triste','dodo','portrait'].includes(s))return {top:[100,42],eyes:[[78,89],[122,89]],sl:47,sr:153,sy:98,neck:144,nx:100,er:12,mouth:[100,119]};
   return ANC[k];
 }
 const ACB=new Set(["chef","paja","corona","barret","txap","chistera","estrella","laurel","cinta","aureola","auric"]);
@@ -10800,7 +10800,7 @@ function rMouth(k,s){
    Les mêmes pièces vectorielles sont utilisées par le SVG et le compagnon animé (canvas).
    Chaque pièce porte son articulation pour éviter les indices fragiles des anciennes formes. */
 function rNewParts(k,s){
-  const joy=s==='bravo',play=s==='rire',sad=s==='triste',sleep=s==='dodo',blink=s==='blink';
+  const joy=s==='bravo',play=s==='rire',sad=s==='triste',sleep=s==='dodo',blink=s==='blink',portrait=s==='portrait';
   const o=[];
   const add=(g,c,role='body',type='s',w)=>o.push([type,g,c,w,role]);
   const p=(d,c,role='body',type='s')=>add(rP(d),c,role,type);
@@ -10822,7 +10822,7 @@ function rNewParts(k,s){
   const hoof=(x,y,role='body',rot=0)=>{e(x,y,14,9,'cream',role,rot);p(`M${x} ${y-1} L${x} ${y+6}`,'dark',role,'a')};
   const tear=(x,y)=>p(`M${x} ${y} Q${x-8} ${y+13} ${x} ${y+16} Q${x+8} ${y+13} ${x} ${y}Z`,'tear',face,'f');
   if(k==='toro'){
-    if(joy||play){ // T1 : bras ouverts ; T2 : clin d'œil et salut.
+    if(joy||play||portrait){ // T1 : bras ouverts ; T2 : clin d'œil et salut ; portrait frontal pour le choix.
       e(100,155,40,37,'main');e(100,161,29,25,'cream','body',0,'f');
       e(66,180,22,15,'dark','body',-24);e(134,180,22,15,'dark','body',24);hoof(63,189);hoof(137,189);
       if(play){
@@ -10836,9 +10836,9 @@ function rNewParts(k,s){
       e(100,79,64,52,'main',face);
       p('M48 54 C26 47 20 31 30 14 C41 -3 50 0 46 10 C40 23 48 32 64 36 C62 43 57 51 48 54Z','horn',face);
       p('M152 54 C174 47 180 31 170 14 C159 -3 150 0 154 10 C160 23 152 32 136 36 C138 43 143 51 152 54Z','horn',face);
-      eyes([70,62],[130,62],play?'wink':'closed');
+      eyes([70,62],[130,62],portrait?undefined:play?'wink':'closed');
       e(100,89,29,17,'cream',face,0,'f');dot(88,86,2.7,'ink');dot(112,86,2.7,'ink');
-      dot(53,91,9,'pink');dot(147,91,9,'pink');happyMouth(100,107,20,20);
+      dot(53,91,9,'pink');dot(147,91,9,'pink');if(portrait)smile(100,111,14);else happyMouth(100,107,20,20);
     }else{ // T3 : quatre pattes, calme, encouragement et sommeil.
       add(rP('M151 167 C182 176 195 151 184 128'),'dark','tail','t',9);
       p('M177 133 C163 126 165 112 176 107 Q182 97 190 109 Q207 116 194 132 Q188 138 177 133Z','dark','tail');
@@ -10853,7 +10853,7 @@ function rNewParts(k,s){
       dot(108,96,10,'pink');if(sleep)e(60,106,5,4,'ink',face,0,'f');else smile(60,101,12);if(sad)tear(97,80);
     }
   }else{
-    if(joy||play||sad||sleep){ // L3 : ailes ouvertes ; L1 : ailes repliées (rire, triste, dodo).
+    if(joy||play||sad||sleep||portrait){ // L3 : ailes ouvertes ; L1 : ailes repliées, dont le portrait frontal.
       e(127,171,29,12,'main','tail',25);if(joy)e(132,182,23,9,'crest','tail',25);
       e(100,155,41,38,'main');e(100,159,27,30,'cream','body',0,'f');
       if(joy){
@@ -10978,11 +10978,13 @@ let MTKL=0;
 function mtkDown(b){MTKL=0;clearTimeout(b._lp);b._lp=setTimeout(()=>{MTKL=1;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}mpick()},550);const c=()=>clearTimeout(b._lp);b.onpointerup=c;b.onpointerleave=c;b.onpointercancel=c}
 function mTickle(b){if(MTKL){MTKL=0;return}clearTimeout(b._t);b.innerHTML=mas("rire",150);b.classList.remove("tk");void b.offsetWidth;b.classList.add("tk");try{FX.play("rire");navigator.vibrate&&navigator.vibrate([12,40,12,40,12])}catch(e){}
   b._t=setTimeout(()=>{b.classList.remove("tk");b.innerHTML=mas("bravo",150)},950)}
+/* Dans les sélecteurs, les trois compagnons regardent vers l’élève ; les poses des leçons restent intactes. */
+const masChoiceState=(k,selected=false)=>selected?"bravo":k==="gecko"?"content":"portrait";
 function mpick(){
   const o=document.getElementById("mp");if(o){o.remove();return}
   S.masSeen=1;save();document.querySelectorAll(".mhint").forEach(x=>x.remove());document.querySelectorAll(".mpick").forEach(x=>x.classList.remove("pulse"));FX.play("tap");
   const d=document.createElement("div");d.id="mp";const cur=S.mas||"gecko";
-  d.innerHTML=`<h3>Choisis ton compagnon</h3><div class="mpg">${Object.keys(FX.A).map(k=>`<button class="mpo${k===cur?" on":""}" onclick="event.stopPropagation();setMas('${k}')">${mas("content",64,k)}<span>${FX.A[k].n}${k===cur?" ✓":""}</span><small>${FX.A[k].t}</small></button>`).join("")}</div>`;
+  d.innerHTML=`<h3>Choisis ton compagnon</h3><div class="mpg">${Object.keys(FX.A).map(k=>`<button class="mpo${k===cur?" on":""}" onclick="event.stopPropagation();setMas('${k}')">${mas(masChoiceState(k),64,k)}<span>${FX.A[k].n}${k===cur?" ✓":""}</span><small>${FX.A[k].t}</small></button>`).join("")}</div>`;
   document.querySelector("header").appendChild(d);
 }
 function setMas(k){
@@ -13040,12 +13042,12 @@ const card=(on,i,a,b,c,tn)=>`<button class="${on?"on":""}" aria-pressed="${on?"t
 const scr=(n,body)=>{SCR="home";$.innerHTML=head()+`<div class="q end obq">${S.ob?obSteps(n):""}${body}</div>`;try{window.scrollTo(0,0)}catch(e){}};
 let cur=null;
 window.obPick=i=>{sel=i;document.querySelectorAll(".obc button").forEach((b,k)=>{b.classList.toggle("on",k===i);b.setAttribute("aria-pressed",k===i?"true":"false")});
-  if(cur==="ch"){const k=OBM[i];S.mas=k;document.documentElement.dataset.mas=k;document.querySelectorAll(".obm button").forEach((b,j)=>{const m=b.querySelector(".mas");if(m){m.dataset.st=j===i?"bravo":"content";m.innerHTML=FX.svg(OBM[j],m.dataset.st)}})}
+  if(cur==="ch"){const k=OBM[i];S.mas=k;document.documentElement.dataset.mas=k;document.querySelectorAll(".obm button").forEach((b,j)=>{const m=b.querySelector(".mas");if(m){m.dataset.st=masChoiceState(OBM[j],j===i);m.innerHTML=FX.svg(OBM[j],m.dataset.st)}})}
   const c=document.querySelector(".obq .btn");if(c){c.disabled=false;if(cur==="lv")c.textContent=i===1?tr("Passer le test"):tr("Continuer")}try{FX.play("tap")}catch(e){}};
 /* 14/12 : choix du compagnon juste avant la langue ; l'appli prend sa couleur dès qu'on touche une carte */
 const OBM=["gecko","toro","lora"];
 window.obChar=function(){cur="ch";sel=Math.max(0,OBM.indexOf(S.mas||"gecko"));
-  scr(2,`<h2>${tr("Choisis ton compagnon")}</h2><p class="skl">${tr("Il t'accompagne dans tes leçons. Tu pourras en changer à tout moment.")}</p><div class="obc obm">${OBM.map((k,i)=>card(i===sel,i,mas(i===sel?"bravo":"content",56,k),FX.A[k].n,tr(FX.A[k].t),1)).join("")}</div><button class="btn" onclick="obCharOk()">${tr("Continuer")}</button>`)};
+  scr(2,`<h2>${tr("Choisis ton compagnon")}</h2><p class="skl">${tr("Il t'accompagne dans tes leçons. Tu pourras en changer à tout moment.")}</p><div class="obc obm">${OBM.map((k,i)=>card(i===sel,i,mas(masChoiceState(k,i===sel),56,k),FX.A[k].n,tr(FX.A[k].t),1)).join("")}</div><button class="btn" onclick="obCharOk()">${tr("Continuer")}</button>`)};
 window.obCharOk=function(){S.mas=OBM[sel]||"gecko";S.masSeen=1;save();obLang()};
 window.obLang=function(){cur="lg";const l0=lg();sel=OBL.findIndex(x=>x[0]===l0);
   scr(3,`<h2>${tr("Quelle langue veux-tu apprendre ?")}</h2><p class="skl">${tr("Tu pourras en changer à tout moment, ta progression est gardée pour chacune.")}</p><div class="obc">${OBL.map((x,i)=>card(i===sel,i,`<span class="gr" translate="no">${x[1]}</span>`,LANGS[x[0]].n,tr(x[2]),1)).join("")}</div><button class="btn" onclick="obLangOk()">${tr("Continuer")}</button>`)};

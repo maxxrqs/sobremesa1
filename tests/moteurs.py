@@ -191,6 +191,10 @@ with sync_playwright() as p:
         pg.reload();pg.wait_for_selector(".sthero .stgo",timeout=T);pg.wait_for_timeout(650)
         ck(f"{mas} : aucune ancienne notification à l'ouverture, récompense conservée",
            ev("()=>!document.querySelector('#toasts .toast')&&S.nt.length===0&&S.co===42&&S.qd.cl.les===1"))
+        if mas=="gecko":
+            portraits=ev("""()=>{mpick();const cards=[...document.querySelectorAll('#mp .mpo .mas')].map(e=>({state:e.dataset.st,svg:!!e.querySelector('svg')}));document.getElementById('mp')?.remove();return cards}""")
+            ck("choix du compagnon : Geco inchangé, Torito et Lora de face",
+               [x["state"] for x in portraits]==["content","portrait","portrait"] and all(x["svg"] for x in portraits),portraits)
         # A forced review is due even though R is undefined; the intro must appear first.
         ev("""()=>{S.lsn={l:'es',d:'hier',t:Date.now()-864e5,k:['hola','adiós','por favor'],p:[]};R=undefined;home()}""")
         pg.wait_for_timeout(150)
