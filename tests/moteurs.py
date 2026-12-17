@@ -208,7 +208,7 @@ with sync_playwright() as p:
         pg.locator(".smModule .smGo").click()
         pg.wait_for_selector(".smModule",state="detached",timeout=T);pg.wait_for_selector(".gdc .dgo",timeout=T)
         ck(f"{mas} : carte de révision animée après la présentation",ev("()=>!!document.querySelector('#smTrip')&&!document.querySelector('#app').inert"))
-        pg.locator(".gdc .dgo").click();pg.wait_for_selector("#app>.q #fb",timeout=T)
+        pg.locator(".gdc .dgo").click();pg.wait_for_selector("#app>.q #fb",state="attached",timeout=T)
         rev=ev("()=>({back:R.back,lr:!!R.lr,mode:R.t,stage:!!document.querySelector('#smTrip')})")
         ck(f"{mas} : révision animée, module mémorisé",rev["back"] and rev["lr"] and rev["mode"]=="Révision" and rev["stage"],rev)
         # Controlled listening question in the same real revision, actual audio dispatch.
