@@ -225,6 +225,38 @@ with sync_playwright() as p:
         pg.wait_for_selector("#toasts .toast",timeout=T)
         ck(f"{mas} : les nouvelles quêtes restent annoncées",ev("()=>document.querySelector('#toasts .toast').textContent.includes('Quête accomplie')"),er)
         ck(f"{mas} : parcours module/révision sans erreur JS",not er,er)
+        # Teste les deux issues réelles du module, avec le bilan unique et les gains exacts.
+        for points in (9,5):
+            out=ev("""points=>{home();S.pth={};S.pa={};S.lsn=null;const id=pathItems().find(x=>!x.test&&!x.lock).id;
+              pstart(id);if(DISC)discGo();if(!R||R.pid!==id)start('Mélange',null,id);
+              R.ok=points;R.xp=points*10;R.n=10;R.rec=[];R.miss=[];R.bs=points===9?6:3;
+              const co=S.co||0,xp=S.xp||0;end();return {id,co,xp,dco:(S.co||0)-co,dxp:(S.xp||0)-xp};}""",points)
+            pg.wait_for_selector(".q.end.smUnified",timeout=T)
+            pg.wait_for_function("""()=>[...document.querySelectorAll('.q.end .cu')].every(e=>e.textContent===sf(Math.round((+e.dataset.to||0)*10)/10))&&[...document.querySelectorAll('.q.end [data-smto]')].every(e=>e.textContent===e.dataset.smto)""",timeout=T)
+            z=ev("""o=>{const q=document.querySelector('.q.end.smUnified'),m=q.querySelector('.wm .mas'),b=q.querySelector('.smEndAction'),head=document.querySelector('#app>header');
+              return {passed:q.classList.contains('smPassed'),hero:m?.dataset.k||m?.dataset.mas||'',masCount:q.querySelectorAll('.mas').length,
+               stage:!!document.querySelector('#smTrip'),inert:document.querySelector('#app').inert,header:head?getComputedStyle(head).display:'none',
+               score:q.querySelector('.big .cu').textContent,xp:+q.querySelector('.smEndXp .cu').dataset.to,
+               coins:+q.querySelector('.smEndCoins [data-smto]').textContent,record:q.querySelector('.smEndBest').textContent,
+               action:b?.getAttribute('onclick'),actionVisible:!!b&&b.getBoundingClientRect().width>0,
+               locked:!!q.querySelector('.btn.dis:not([hidden])'),stars:q.querySelectorAll('.stars .on').length,
+               overflow:q.scrollWidth>q.clientWidth+1,valid:(S.pth||{})[pthK(o.id)]||0,
+               dco:(S.co||0)-o.co,dxp:(S.xp||0)-o.xp};}""",out)
+            ck(f"{mas} : bilan unique {'réussi' if points==9 else 'non réussi'}, une mascotte, gains exacts, séries, action et seuil",
+               z["passed"]==(points==9) and z["masCount"]==1 and not z["stage"] and not z["inert"] and z["header"]=="none"
+               and z["score"]==str(points) and z["xp"]==points*10 and z["coins"]==out["dco"]==z["dco"]
+               and z["dxp"]>=points*10 and z["actionVisible"] and not z["locked"] and not z["overflow"]
+               and z["stars"]==(3 if points==9 else 1) and z["valid"]==(9 if points==9 else 0)
+               and ("×6" if points==9 else "×3") in z["record"] and ("pathCont" if points==9 else "pstart") in (z["action"] or ""),z)
+            if points==5:
+                pg.locator(".smEndAction").click()
+                pg.wait_for_function("()=>!document.querySelector('.q.end.smUnified')",timeout=T)
+                ck(f"{mas} : relance de l'étape après échec",ev("()=>!document.querySelector('.q.end.smUnified')"))
+            else:
+                pg.locator(".smEndAction").click()
+                pg.wait_for_function("()=>!document.querySelector('.q.end.smUnified')",timeout=T)
+                ck(f"{mas} : poursuite directe après réussite (pas de deuxième écran de bilan)",ev("()=>!document.querySelector('.q.end.smUnified')"))
+        ck(f"{mas} : bilans sans erreur JS",not er,er)
         c.close()
     # ---------- 7. PWA : manifeste, service worker, rechargement hors ligne
     # Hors ligne = serveur dédié arrêté (comme un site injoignable) : l'émulation réseau de Playwright (set_offline) n'est pas fiable

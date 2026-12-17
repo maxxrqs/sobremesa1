@@ -41,9 +41,9 @@ def run(rm):
     ck("H2"+T+" : objectif encore loin, pas de pastille d'objectif",r["go"]==0,r)
     # ---------- fin allégée (05/12) : ticket, boutons visibles sans défiler, confettis réservés au 10/10 ----------
     r=ev("""async()=>{const t={};END_(8,true,40);const box=document.querySelector('#app .q.end.win');await W_(2500);
-        t.rows=[...box.querySelectorAll('.smLt>div>span:first-child')].map(e=>e.textContent);t.exp=["XP gagnés","Série","Objectif du jour","Pièces"].map(k=>tr(k));t.head=!!box.querySelector('.smLh .wm')&&!!box.querySelector('.smLh .smLr .smSc');
+        t.rows=[...box.querySelectorAll('.smLt>div>span:first-child')].map(e=>e.textContent);t.exp=["XP gagnés","Série","Meilleure série","Objectif du jour","Pièces"].map(k=>tr(k));t.head=!!box.querySelector('.smEndHero .wm')&&!!box.querySelector('.smLh .smLr .smSc')&&!document.querySelector('#smTrip');
         t.gone=box.querySelectorAll('.enst,.enb,.smWk,.chips2').length+document.querySelectorAll('.smCoin').length;t.pair=box.querySelectorAll('.smLb>.btn').length;return t}""")
-    ck("Fin allégée"+T+" : mascotte à côté du score, récapitulatif XP / Série / Objectif / Pièces (pièces en dernier), sans carte Précision ni bulle ni pièces volantes, deux boutons secondaires côte à côte",r["head"] and r["rows"]==r["exp"] and r["gone"]==0 and r["pair"]==2,r)
+    ck("Fin allégée"+T+" : mascotte au-dessus du score, bilan unique XP / Série / Meilleure série / Objectif / Pièces, sans carte Précision ni bulle ni pièces volantes, deux boutons secondaires côte à côte",r["head"] and r["rows"]==r["exp"] and r["gone"]==0 and r["pair"]==2,r)
     if not rm:
       p2=c.new_page();p2.goto(BASE+"index.html");p2.wait_for_timeout(2500);p2.evaluate(H)
       r=p2.evaluate("""async()=>{const C=FX.confetti;let n=0;FX.confetti=function(){n++;return C.apply(FX,arguments)};END_(8,true,40);await W_(2500);const n8=n;SMAO.lastConf=0;END_(10,false,10);await W_(600);return {n8,n10:n-n8}}""");p2.close()
