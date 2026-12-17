@@ -13395,7 +13395,6 @@ html body.smTrip #app>.q #fb .fb.fbm{background:transparent!important;border:non
 html body.smTrip #smActions.smEn{clip-path:none;animation:none!important;background:transparent;overflow:visible}
 html body.smTrip #smActions .smGo{animation:none!important;translate:none;transform:none;right:auto;margin:0;opacity:1}
 html body.smTrip #smActions .smGo::after,html body.smTrip #smActions .smGo::before{display:none}
-html body.smTrip.tripCover #app>.q.end{visibility:visible!important}
 html body.smTrip.tripCover #smTrip{z-index:5}
 html body.smTrip #app>.q.tripGrid .opt{align-self:stretch}
 html body.smTrip #app>.q #fb .fbm>div .tip{font-family:Fig,sans-serif}
@@ -14376,7 +14375,9 @@ window.end=function(){
  const end=app.querySelector(':scope>.end');
  if(show&&end){
   card=end;S.phase='finish';S.start=now();S.clap=0;S.correct=r.okr??r.ok;S.grade=r.ok;
-  sync()
+  sync();
+  // Show the detailed XP and next lesson automatically after the celebration.
+  setTimeout(()=>{if(card===end&&S?.phase==='finish')closeFinal()},5000)
  }else stop();
  return a
 };
