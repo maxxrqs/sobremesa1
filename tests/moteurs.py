@@ -94,6 +94,7 @@ with sync_playwright() as p:
         if (k=="W")!=("ko" in cls.split()):bad.append((n,k,cls))
         cont=pg.locator("#fb .btn")
         if cont.count() and cont.first.is_visible():cont.first.click()   # Continuer (mauvaise réponse, ou bonne si pas d'avance automatique)
+    ck("Séries et transitions : pas de célébration bloquante ni de carte clonée résiduelle",ev("()=>!document.querySelector('#smParty:not([hidden]),.smCl')&&!document.querySelector('#app').inert"))
     ck("exercice : saisie et choix multiple par l'interface, correction juste/fausse affichée (boîte ok / ko)",not bad,{"bad":bad,"rep":rep})
     try:pg.wait_for_selector(".end",timeout=T);fin=True
     except Exception:fin=False
@@ -214,12 +215,15 @@ with sync_playwright() as p:
               return {st:e?.dataset.st,box:s?.getAttribute('viewBox'),label:s?.getAttribute('aria-label')}}""")
             ck(f"{mas} : nouvelle pose de salut dans la présentation",v["st"]=="rire" and v["box"]=="-8 -8 216 216" and "rire" in v["label"],v)
             ev("""()=>{window.__poseParts=[];const old=FX.rParts;FX.rParts=function(k,s){__poseParts.push([k,s]);return old.apply(this,arguments)}}""")
+        pg.evaluate("""()=>{window.__reveal=[];let o=document.querySelector('.smModule');new MutationObserver(()=>{if(o.dataset.motion==='revealing')__reveal.push(document.getElementById('smTrip')?.dataset.ready==='1')}).observe(o,{attributes:true,attributeFilter:['data-motion']})}""")
         pg.locator(".smModule .smGo").click()
         pg.wait_for_selector(".smModule",state="detached",timeout=T);pg.wait_for_selector(".gdc .dgo",timeout=T)
+        ck(f"{mas} : aucune révélation avant la première image du décor",ev("()=>__reveal.length>0&&__reveal.every(Boolean)&&document.getElementById('smTrip')?.dataset.ready==='1'"))
+        ev("()=>window.__lessonCanvas=document.getElementById('smTrip')")
         ck(f"{mas} : carte de révision animée après la présentation",ev("()=>!!document.querySelector('#smTrip')&&!document.querySelector('#app').inert"))
         pg.locator(".gdc .dgo").click();pg.wait_for_selector("#app>.q #fb",state="attached",timeout=T)
         rev=ev("()=>({back:R.back,lr:!!R.lr,mode:R.t,stage:!!document.querySelector('#smTrip')})")
-        ck(f"{mas} : révision animée, module mémorisé",rev["back"] and rev["lr"] and rev["mode"]=="Révision" and rev["stage"],rev)
+        ck(f"{mas} : révision animée, module mémorisé",rev["back"] and rev["lr"] and rev["mode"]=="Révision" and rev["stage"] and ev("()=>window.__lessonCanvas===document.getElementById('smTrip')"),rev)
         if mas!="gecko":
             pg.wait_for_function("m=>window.__poseParts.some(([k,s])=>k===m&&['rire','vivo','content','blink'].includes(s))",arg=mas,timeout=T)
             ck(f"{mas} : le canvas anime les nouvelles pièces vectorielles",ev("m=>__poseParts.some(([k,s])=>k===m)",mas))

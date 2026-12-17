@@ -23,16 +23,17 @@ def run_immersions(b, base, ck):
     for hero in ("gecko","toro","lora"):
         pg.evaluate("m=>{S.mas=m;scnStart(0)}",hero)
         a=shot()
+        pg.evaluate("()=>window.__sceneCanvas=document.getElementById('smTalkCanvas')")
         pg.evaluate("()=>scnAns(SC.o.indexOf(SC.g))");z=shot()
         pg.evaluate("()=>{SC.n=1;scnShow()}")
         bb=shot();pg.wait_for_timeout(250);bc=shot()
-        ck("Immersion : "+hero+" — café, réaction et progression animées",a["hero"]==hero and a["place"]=="cafe" and z["phase"]=="react" and bb["step"]=="1" and a["prop"]!=bb["prop"] and bb["hash"]!=bc["hash"] and bb["w"]<=360 and a["full"] and a["fits"] and z["full"] and bb["full"] and bb["fits"])
+        ck("Immersion : "+hero+" — café, réaction et progression animées",a["hero"]==hero and a["place"]=="cafe" and z["phase"]=="react" and bb["step"]=="1" and a["prop"]!=bb["prop"] and bb["hash"]!=bc["hash"] and bb["w"]<=360 and a["full"] and a["fits"] and z["full"] and bb["full"] and bb["fits"] and pg.evaluate("()=>window.__sceneCanvas===document.getElementById('smTalkCanvas')"))
     pg.evaluate("()=>{imStart('a1mercado')}")
     a=shot();pg.evaluate("()=>{if(IM.cur.k==='R')imR(IM.opts.indexOf(IM.cur.g));else {IM.typed=true;imDraw();document.getElementById('ti').value=IM.cur.m;imW()}}");z=shot()
     ck("Immersion : scène adaptative, correction et écran mobile",a["place"]=="market" and z["phase"]=="react" and z["w"]<=360 and z["h"]<=640 and a["full"] and a["fits"] and z["full"] and z["fits"])
     pg.evaluate("()=>imQuit()")
     pg.evaluate("""()=>{window.TA_={r:"¡Hola!",tr:"Salut !"};TSAMP=async()=>({text:JSON.stringify({...TA_,fix:"",why:"",hints:["Sí","No","Vale"]})});CVGOFF=0;CVLEG=0;cvStart('libre')}""")
-    pg.wait_for_function("CV&&!CV.busy");a=shot()
+    pg.wait_for_function("CV&&!CV.busy");a=shot();pg.evaluate("()=>window.__firstBubble=document.querySelector('#cvc .cvmsg')")
     for lang,phrase,answer,translation,place in [
       ("es","Me gusta ir a la playa","¿Te gusta la playa?","Tu aimes la plage ?","beach"),
       ("es","Me gusta leer libros","¿Qué libros lees?","Quels livres lis-tu ?","library"),
@@ -44,6 +45,13 @@ def run_immersions(b, base, ck):
         pg.evaluate("""([l,t,r,tr])=>{if(S.lang!==l){S.lang=l;build()}TA_={r,tr};document.getElementById('cvin').value=t;cvSend()}""",[lang,phrase,answer,translation])
         pg.wait_for_function("CV&&!CV.busy");z=shot()
         ck("Immersion libre : "+lang+" suit "+place,z["place"]==place and z["w"]<=360 and z["full"] and z["fits"] and z["inputFits"] and pg.locator("#cvin").is_visible())
+    cadence=pg.evaluate("""async()=>{const c=document.getElementById('smTalkCanvas'),start=c._smFrames||0,ts=performance.now();let ticks=0;
+      await new Promise(resolve=>{const f=()=>{ticks++;if(performance.now()-ts>=600)resolve();else requestAnimationFrame(f)};requestAnimationFrame(f)});
+      return {renders:(c._smFrames||0)-start,ticks,ms:Math.round(performance.now()-ts)}
+    }""")
+    ck("Immersion : cadence synchronisée aux images du navigateur (sans bridage 20 i/s)",cadence["renders"]>=5 and cadence["renders"]>=cadence["ticks"]*.65,cadence)
+    print("CADENCE",cadence,flush=True)
+    ck("Immersion : le flux de conversation conserve les anciens messages et leur noeud",pg.evaluate("()=>window.__firstBubble===document.querySelector('#cvc .cvmsg')"))
     for width,height in [(320,568),(390,844),(1280,800),(390,340)]:
         pg.set_viewport_size({"width":width,"height":height})
         pg.wait_for_timeout(250)
@@ -56,6 +64,8 @@ def run_immersions(b, base, ck):
     pg.wait_for_function("CV&&!CV.busy");z=shot()
     ck("Immersion : conversation guidée IA en plein écran, choix et progression",a["full"] and a["fits"] and z["full"] and z["fits"] and z["step"]=="1")
     pg.evaluate("()=>cvQuit()")
+    pg.wait_for_timeout(400)
+    ck("Immersion : fondu de sortie nettoyé",pg.locator(".smSceneExitFrame").count()==0)
     ck("Immersion : toile retirée en quittant",pg.locator("#smTalkCanvas").count()==0)
     pg.emulate_media(reduced_motion="reduce");pg.evaluate("()=>scnStart(0)");pg.wait_for_timeout(250);a=shot();pg.wait_for_timeout(250);z=shot()
     ck("Immersion : préférence mouvement réduit respectée",a["hash"]==z["hash"])
