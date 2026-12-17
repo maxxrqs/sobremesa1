@@ -174,6 +174,58 @@ with sync_playwright() as p:
         ck(f"{w}×{h} : 7 écrans sans défilement horizontal, barre du bas entièrement visible en bas de l'écran, aucune erreur",not wide and nb and nb["vis"] and nb["b"]<=nb["h"]+1 and nb["t"]>=nb["h"]-160 and not er,{"large":wide,"barre":nb,"err":er[:3]})
         c.close()
     if not MOB:nt("émulation mobile (is_mobile, écran tactile)","non prise en charge par Firefox dans Playwright : tailles d'écran seulement")
+    # ---------- 6b. Régression 17/12 : présentation, révision, audio et palette choisie ----------
+    for mas,accent,w,h,rm in [
+        ("gecko","rgb(37, 116, 68)",320,568,False),
+        ("toro","rgb(178, 61, 50)",390,844,False),
+        ("lora","rgb(36, 87, 165)",375,667,True),
+    ]:
+        c=b.new_context(locale="fr-FR",viewport={"width":w,"height":h},service_workers="block",
+                        reduced_motion="reduce" if rm else "no-preference",
+                        **({"is_mobile":True,"has_touch":True} if MOB else {}))
+        pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)[:200]));ev=pg.evaluate
+        pg.goto(BASE+"index.html");pg.wait_for_function("()=>typeof FRESH==='function'",timeout=T)
+        ev("""m=>{localStorage.setItem('cast_user','module');localStorage.setItem('acct:module','{}');
+          localStorage.setItem('cast:module',JSON.stringify({...FRESH(),lvl:1,lang:'es',mas:m,masSeen:1,t:Date.now(),co:42,
+           qd:{t0:Date.now(),les:2,cl:{les:1}},nt:['Quête accomplie : Terminer 2 séries · +5 🪙']}))}""",mas)
+        pg.reload();pg.wait_for_selector(".sthero .stgo",timeout=T);pg.wait_for_timeout(650)
+        ck(f"{mas} : aucune ancienne notification à l'ouverture, récompense conservée",
+           ev("()=>!document.querySelector('#toasts .toast')&&S.nt.length===0&&S.co===42&&S.qd.cl.les===1"))
+        # A forced review is due even though R is undefined; the intro must appear first.
+        ev("""()=>{S.lsn={l:'es',d:'hier',t:Date.now()-864e5,k:['hola','adiós','por favor'],p:[]};R=undefined;home()}""")
+        pg.wait_for_timeout(150)
+        target=pg.locator(".sthero .stgo")
+        if rm:
+            target.focus();target.press("Enter")
+        else:target.click()
+        pg.wait_for_selector(".smModule .smGo",timeout=T);pg.wait_for_timeout(750)
+        pre=ev("""()=>({intro:!!document.querySelector('.smModule'),app:document.querySelector('#app').inert,
+           noQ:!document.querySelector('#fb')&&!document.querySelector('#smTrip'),noR:!R,
+           accent:getComputedStyle(document.querySelector('.smModule .smGo')).color,
+           fit:document.querySelector('.smModule').scrollWidth<=innerWidth+1})""")
+        ck(f"{mas} : présentation avant toute révision (clavier/mouvement réduit inclus), palette et largeur",
+          pre["intro"] and pre["app"] and pre["noQ"] and pre["noR"] and pre["accent"]==accent and pre["fit"],pre)
+        pg.locator(".smModule .smGo").click()
+        pg.wait_for_selector(".smModule",state="detached",timeout=T);pg.wait_for_selector(".gdc .dgo",timeout=T)
+        ck(f"{mas} : carte de révision animée après la présentation",ev("()=>!!document.querySelector('#smTrip')&&!document.querySelector('#app').inert"))
+        pg.locator(".gdc .dgo").click();pg.wait_for_selector("#app>.q #fb",timeout=T)
+        rev=ev("()=>({back:R.back,lr:!!R.lr,mode:R.t,stage:!!document.querySelector('#smTrip')})")
+        ck(f"{mas} : révision animée, module mémorisé",rev["back"] and rev["lr"] and rev["mode"]=="Révision" and rev["stage"],rev)
+        # Controlled listening question in the same real revision, actual audio dispatch.
+        ev("""()=>{stopSp();R.q={ty:'listen',say:'hola',o:['bonjour','merci','salut','au revoir'],g:'salut',sol:'hola = salut',rvw:1};R.done=false;
+          draw();window.__reviewAudio=[];const a0=axPlay;axPlay=function(txt,tok,fin){__reviewAudio.push(txt);return a0.apply(this,arguments)}}""")
+        pg.locator("#app .q [data-a=q]").click()
+        au=ev("""()=>({played:__reviewAudio.some(a=>a[0]==='hola'),color:getComputedStyle(document.querySelector('#app .q [data-a=q]')).backgroundColor,
+            state:AU.id})""")
+        ck(f"{mas} : bouton audio de révision transmet le vrai clip au lecteur",au["played"],au)
+        ev("()=>{stopSp();home()}")
+        pg.wait_for_timeout(250)
+        # Genuine quest earned in the active session is still announced.
+        ev("()=>{S.qd={t0:Date.now(),les:0,cl:{}};qAdd('les',2);home()}")
+        pg.wait_for_selector("#toasts .toast",timeout=T)
+        ck(f"{mas} : les nouvelles quêtes restent annoncées",ev("()=>document.querySelector('#toasts .toast').textContent.includes('Quête accomplie')"),er)
+        ck(f"{mas} : parcours module/révision sans erreur JS",not er,er)
+        c.close()
     # ---------- 7. PWA : manifeste, service worker, rechargement hors ligne
     # Hors ligne = serveur dédié arrêté (comme un site injoignable) : l'émulation réseau de Playwright (set_offline) n'est pas fiable
     # avec un service worker sous WebKit (« internal error » au rechargement), ce qui n'en dit rien sur l'appli.
