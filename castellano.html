@@ -5370,18 +5370,21 @@ const scnShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 function scnList(){return `<div class="q"><p class="sub">Une vraie situation du quotidien en ${LN()} : écoute la phrase, puis choisis la bonne réponse.</p></div><div class="grid sm">${SCN_T.map((s,i)=>`<button class="theme" data-i="${s[0]}" onclick="scnStart(${i})"><b>${tr(s[1])}</b></button>`).join("")}</div>`}
 function scn(){SC=null;setMode("im")}
 function scnStart(i){LK2=1;SC={i,n:0,ok:0};scnShow()}
+function smTalkHead(title,quit,progress,extra=""){
+ return `<div class="smTalkTop"><div class="smTalkNav"><button class="smTalkClose" onclick="${quit}" aria-label="${tr("Quitter")}">✕</button><b>${title}</b>${extra}</div>${progress==null?"":`<div class="smTalkProgress" id="smTalkProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><i style="width:${progress}%"></i></div>`}</div>`
+}
 function scnShow(){
   const t=SCN_T[SC.i],k=t[2]+SC.n,r=(SCN[lg()]||SCN.es)[k].split("|");
   SC.p=r[0];SC.g=r[1];SC.o=scnShuf([r[1],r[2],r[3]]);SC.done=false;SC.k=k;
   stopSp();
-  $.innerHTML=head()+`<div class="bar" style="margin:0 0 6px"><i style="width:${SC.n*25}%"></i></div><div class="smTalkStage" data-mode="sc"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div><div class="q qin smTalkQ"><p class="skl">${t[0]} ${tr(t[1])} · ${SC.n+1}/4</p><h2><span class="w">${SC.p}</span><button class="spk" data-a="sc" onclick="aud('sc',[SC.p])" aria-label="Écouter ou arrêter">🔊</button></h2><p class="sub">${tr(SCN_FP[k])}</p>${SC.o.map((o,j)=>`<button class="opt" onclick="scnAns(${j})">${o}</button>`).join("")}<div id="fb" role="status" aria-live="polite"></div></div>`;
+  $.innerHTML=head()+smTalkHead(`${t[0]} ${tr(t[1])} · ${SC.n+1}/4`,"stopSp();scn()",SC.n*25)+`<div class="smTalkStage" data-mode="sc"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div><div class="q qin smTalkQ"><h2><span class="w">${SC.p}</span><button class="spk" data-a="sc" onclick="aud('sc',[SC.p])" aria-label="Écouter ou arrêter">🔊</button></h2><p class="sub">${tr(SCN_FP[k])}</p>${SC.o.map((o,j)=>`<button class="opt" onclick="scnAns(${j})">${o}</button>`).join("")}<div id="fb" role="status" aria-live="polite"></div></div>`;
   window.smTalkUpdate?.("sc",SC);kbFocus();try{aud("sc",[SC.p])}catch(e){}
 }
 function scnAns(j){
-  if(SC.done)return;SC.done=true;const good=SC.o[j]===SC.g;SC.pick=j;if(good)SC.ok++;window.smTalkUpdate?.("sc",SC);
+  if(SC.done)return;SC.done=true;const good=SC.o[j]===SC.g;SC.pick=j;if(good)SC.ok++;
   [...document.querySelectorAll(".q .opt")].forEach((e,x)=>{if(SC.o[x]===SC.g)e.classList.add("ok");else if(x===j)e.classList.add("ko")});
   try{fxOk(good)}catch(e){}
-  document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?smBravo():tr(smVar("ko"))}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div><button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`;kbFocus("#fb .btn");
+  document.getElementById("fb").innerHTML=`<div class="fb fbm ${good?"ok":"ko"}">${mas(good?"bravo":"triste",76)}<div><span>${good?smBravo():tr(smVar("ko"))}</span> ${SC.g} — ${tr(SCN_FG[SC.k])}</div></div><button class="btn" onclick="scnNext()">${tr("Continuer")}</button>`;window.smTalkUpdate?.("sc",SC);kbFocus("#fb .btn");
 }
 function scnNext(){if(!SC||!SC.done||SC.busy)return;SC.busy=1;qOut(()=>{SC.busy=0;SC.n++;if(SC.n>=4)scnEnd();else scnShow()})}
 function scnEnd(){
@@ -9873,14 +9876,14 @@ function cvBub(){const c=CV;return c.msgs.map((x,i)=>x.w==="me"?`<div class="bub
 function cvDraw(keep){
   const c=CV;if(!c)return;const m=FX.A[S.mas||"gecko"].n;
   if(!document.getElementById("cvroot")){
-    $.innerHTML=head()+`<div id="cvroot"><p class="skl"><b>${c.s.e} ${tr(c.s.t)}</b> <button class="chip" id="cvauto" onclick="cvAuto()"></button> <button class="chip" onclick="cvQuit()">${tr("Quitter")}</button></p>
+    $.innerHTML=head()+`<div id="cvroot">${smTalkHead(`${c.s.e} ${tr(c.s.t)}`,"cvQuit()",c.guided?0:null,'<button class="chip" id="cvauto" onclick="cvAuto()"></button>')}
     <div class="smTalkStage" data-mode="cv"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div>
-    <div id="cvgo"></div><div class="q chat cvchat" id="cvc"></div><div id="cverr" role="alert"></div><div class="cvh2" id="cvhints"></div>
-    <div class="cvrow"><input class="in" id="cvin" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${tr("Écris ta réponse…")}" aria-label="${tr("Écris ta réponse…")}" onkeydown="if(event.key==='Enter')cvSend()">${SR?`<button class="btn cvmic" id="cvmic" onclick="cvMic()" aria-label="Micro">🎤</button>`:""}<button class="btn" id="cvsend" onclick="cvSend()">➤</button></div></div>`;
+    <div class="smTalkPanel"><div id="cvgo"></div><div class="q chat cvchat" id="cvc"></div><div id="cverr" role="alert"></div><div class="cvh2" id="cvhints"></div>
+    <div class="cvrow"><input class="in" id="cvin" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${tr("Écris ta réponse…")}" aria-label="${tr("Écris ta réponse…")}" onkeydown="if(event.key==='Enter')cvSend()">${SR?`<button class="btn cvmic" id="cvmic" onclick="cvMic()" aria-label="Micro">🎤</button>`:""}<button class="btn" id="cvsend" onclick="cvSend()" aria-label="${tr("Envoyer")}">➤</button></div></div></div>`;
     window.scrollTo(0,0)}
   const g=id=>document.getElementById(id),st=(k,v)=>{const e=g(k);if(e&&e.dataset.v!==v){e.dataset.v=v;return e}return null};
   g("cvauto").textContent=(c.auto?"🔊 ":"🔇 ")+tr("Voix auto");
-  window.smTalkUpdate?.("cv",c);
+  const progress=g("smTalkProgress");if(progress){const n=Math.min(100,c.n*25);progress.setAttribute("aria-valuenow",n);progress.firstElementChild.style.width=n+"%"}
   const ch=g("cvc"),near=ch.scrollHeight-ch.scrollTop-ch.clientHeight<80||!ch.dataset.v,h=cvBub();
   if(ch.dataset.v!==h){ch.dataset.v=h;ch.innerHTML=h;if(near)ch.scrollTop=ch.scrollHeight}
   g("cvhints").innerHTML=c.guided?(c.fin?`<div class="q end" style="margin-top:12px"><p><b>${tr("Bien joué : tu as tenu toute la conversation !")}</b></p><button class="btn" onclick="cvEnd()">${tr("Terminer")}</button></div>`:(c.hints||[]).map(h=>`<button class="opt" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("")+(c.busy||!(c.hints||[]).length?"":`<p class="skl">${tr("Choisis ta réponse ({0}/4)",c.n+1)}</p>`)):(c.hints||[]).map(h=>`<button class="chip" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("");
@@ -9889,7 +9892,7 @@ function cvDraw(keep){
   const em=c.err==="nosample"?tr("La conversation avec l'IA n'est pas disponible dans cette version de l'appli."):/not_granted|permission/i.test(c.err||"")?tr("L'accès à Claude n'a pas été accordé : autorise-le quand l'appli le demande, puis réessaie."):c.err==="rate_limited"?tr("Trop de demandes en peu de temps : attends quelques secondes, puis réessaie."):tr("Oups, pas de réponse.")+(c.err&&c.err!=="err"?" ("+tr("code : {0}",String(c.err).slice(0,40))+")":"");
   g("cverr").innerHTML=c.err?`<div class="fb ko">${em}${c.err==="nosample"?"":` <button class="chip" onclick="cvTurn('')">${tr("Réessayer")}</button>`}</div>`:"";
   const i=g("cvin");g("cvsend").disabled=!!c.busy;const mc=g("cvmic");if(mc){mc.disabled=!!c.busy;mc.classList.toggle("on",!!c.rec)}
-  auSync()}
+  if(near)ch.scrollTop=ch.scrollHeight;window.smTalkUpdate?.("cv",c);auSync()}
 /* notions d'une phrase de situation : verbes et expressions (analyse des exercices intégrés) + mots et expressions du vocabulaire (formes au pluriel comprises) */
 const SITIX={};
 function sitIx(L){const ck=L+"|"+ALL.length+"|"+LP.length+"|"+XP.length;if(SITIX[L]&&SITIX[L].ck===ck)return SITIX[L];
@@ -9940,8 +9943,8 @@ function imDraw(){
       b+=`<button class="btn ghost" onclick="imSkip()">${tr("Passer")}</button><div id="ifb"></div>`;
     }
   }
-  const sy=window.scrollY,T=scT(s);$.innerHTML=head()+`<p class="skl" style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span style="flex:1"><b>${esc(T.t)}</b> · ${esc(gl(s.ch))}</span><button class="chip" style="padding:4px 10px;min-height:0" onclick="imQuit()" aria-label="${tr("Quitter")}">✕</button></p><div class="bar" style="margin:0 0 8px"><i style="width:${Math.round(100*IM.i/n)}%"></i></div>${IM.i===0&&!IM.done?`<p class="sub">${esc(T.c)}</p>`:""}<div class="smTalkStage" data-mode="im"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div><div class="q chat smTalkQ">${hist}${b}</div>`;
-  window.smTalkUpdate?.("im",IM);window.scrollTo(0,IM.h.length?sy:0);
+  const T=scT(s);$.innerHTML=head()+smTalkHead(`${esc(T.t)} · ${esc(gl(s.ch))}`,"imQuit()",Math.round(100*IM.i/n))+`<div class="smTalkStage" data-mode="im"><canvas id="smTalkCanvas" aria-hidden="true"></canvas></div><div class="q chat smTalkQ">${IM.i===0&&!IM.done?`<p class="sub smTalkIntro">${esc(T.c)}</p>`:""}${hist}${b}</div>`;
+  window.smTalkUpdate?.("im",IM);
   auSync();
 }
 function imQuit(){stopSp();const p=IM&&IM.pid;IM=null;if(p){home();return}S.mode="im";home()}
@@ -14409,7 +14412,15 @@ function talkModel(kind,c){
  const sad=/\b(?:triste|tristesa|pena|lo siento|desole|desolee|malheureux|sad|sorry|trauer|tristeza|barkatu)\b/.test(emotion);
  return{place,obj,nr,phase:c.err?'listen':c.busy?'think':c.rec?'listen':c.fin?'react':'speak',mood:c.busy||c.rec||c.err?'vivo':c.fin?'bravo':sad?'triste':joy?'bravo':'vivo',guided:!!c.guided}
 }
-function talkPause(){if(talkFrame)cancelAnimationFrame(talkFrame);talkFrame=0;talkCanvas=null;talkData=null;talkDrawn=''}
+let talkRO=null,talkPanelY=null;
+function talkViewport(){
+ if(!talkCanvas?.isConnected)return;
+ const v=window.visualViewport;
+ app.style.setProperty('--sm-talk-vh',Math.round(min(innerHeight,v?.height||innerHeight))+'px');
+ app.style.setProperty('--sm-talk-top',Math.round(v?.offsetTop||0)+'px');
+ talkDrawn='';talkSchedule()
+}
+function talkPause(){if(talkFrame)cancelAnimationFrame(talkFrame);talkFrame=0;talkCanvas=null;talkData=null;talkDrawn='';talkPanelY=null;talkRO?.disconnect();app.style.removeProperty('--sm-talk-vh');app.style.removeProperty('--sm-talk-top')}
 function talkSchedule(){if(talkCanvas?.isConnected&&!talkFrame&&!document.hidden)talkFrame=requestAnimationFrame(talkPaint)}
 window.smTalkUpdate=(kind,c)=>{
  try{
@@ -14418,6 +14429,10 @@ window.smTalkUpdate=(kind,c)=>{
   d.trail=(old?.place===d.place?old.trail||[]:[]).slice(-3);
   if(d.guided&&old&&d.nr>old.nr&&old.mood!=='triste'&&!d.trail.includes(old.obj))d.trail.push(old.obj);
   if(!old||old.place!==d.place||old.obj!==d.obj||old.nr!==d.nr||old.phase!==d.phase||old.mood!==d.mood){d.since=now();talkVisual.set(c,d)}else d.since=old.since;
+  if(talkCanvas!==canvas){
+   talkPanelY=null;talkRO?.disconnect();talkCanvas=canvas;talkViewport();
+   if(window.ResizeObserver){talkRO=new ResizeObserver(()=>{talkDrawn='';talkSchedule()});const panel=app.querySelector('.smTalkQ,.smTalkPanel');if(panel)talkRO.observe(panel);talkRO.observe(canvas)}
+  }
   talkData=d;talkCanvas=canvas;canvas.dataset.place=d.place;canvas.dataset.prop=d.obj;canvas.dataset.step=d.nr;canvas.dataset.phase=d.phase;canvas.dataset.hero=hero();
   talkDrawn='';talkSchedule();
  }catch(e){console.error('Sobremesa · immersion',e)}
@@ -14427,38 +14442,51 @@ function talkPaint(ms){
  if(stage){talkSchedule();return} // jamais deux ateliers canvas en même temps
  const w=el.clientWidth,h=el.clientHeight;if(!w||!h){talkSchedule();return}
  const reduce=media.matches,playing=!!AU.id&&(String(AU.id).startsWith('cv')||AU.id==='sc'||AU.id==='q');
- const label=[w,h,d.place,d.obj,d.nr,d.phase,d.mood,hero(),playing,profile().acc,d.trail].join('|');
+ const rect=el.getBoundingClientRect(),panel=app.querySelector('.smTalkQ,.smTalkPanel'),nav=app.querySelector('.smTalkTop');
+ const panelY=panel?panel.getBoundingClientRect().top-rect.top:h*.58,navY=nav?nav.getBoundingClientRect().bottom-rect.top:54;
+ const label=[w,h,round(panelY),round(navY),d.place,d.obj,d.nr,d.phase,d.mood,hero(),playing,profile().acc,d.trail].join('|');
  if((reduce&&label===talkDrawn)||(!reduce&&ms-talkLast<48)){if(!reduce)talkSchedule();return}
  talkLast=ms;talkDrawn=label;
  try{
   const dpi=min(2,devicePixelRatio||1);if(el.width!==round(w*dpi))el.width=round(w*dpi);if(el.height!==round(h*dpi))el.height=round(h*dpi);
-  scenePalette();H=200;W=H*w/h;t=reduce?2:now();rm=reduce;drawOn(el);
-  const base=165,age=reduce?2:max(0,t-d.since),pan=d.guided?d.nr*20:0;
-  if(d.place==='market'){skyline(base,pan);foreground(base,pan,d.nr%5)}else backdrop(d.place,base,pan,d.nr%5);
-  const x=-min(45,W*.11)+(reduce?0:d.guided?(1-ease(age/.45))*(-min(43,W*.10)):0),y=base+19,xx=min(W*.25,158);
-  // Les objets des échanges précédents restent dans le décor : une continuité, pas quatre illustrations indépendantes.
-  if(d.guided&&d.trail?.length&&W>350){const a=d.trail.filter(o=>o!==d.obj).slice(-2);a.forEach((o,i)=>{const xx2=-W*.37+i*36;sticker(xx2-16,base-23,32,31,9,cream,1,ink,1.4);if(o==='clock'||o==='pill')prop(o,xx2,base-7,.24);else symbol(o,xx2,base-7,.36)})}
+  scenePalette();const zoom=min(w/390,h/680);W=w/zoom;H=h/zoom;t=reduce?2:now();rm=reduce;drawOn(el);
+  // Même monde, mêmes personnages et même échelle que les modules.
+  // Le sol et les personnages se placent dans l'espace entre navigation et dialogue.
+  const rawY=panelY/zoom,top=navY/zoom;
+  talkPanelY=reduce||talkPanelY===null?rawY:talkPanelY+(rawY-talkPanelY)*.24;
+  const edge=talkPanelY,room=max(70,edge-top),size=min(228,max(82,room*.92)),base=min(H-8,max(top+size*.84,edge-12));
+  const age=reduce?2:max(0,t-d.since),pan=d.guided?d.nr*20:0;
+  if(d.place==='market'){box(-W/2,0,W,H,0,skin.soft);skyline(base,pan);foreground(base,pan,d.nr%5)}else backdrop(d.place,base,pan,d.nr%5);
+  const x=-min(40,W*.11)+(reduce?0:d.guided?(1-ease(age/.45))*(-min(43,W*.10)):0),y=base+7,xx=min(W*.29,174);
   const talk=playing||d.phase==='speak',wave=reduce?0:talk?.25+.17*sin(t*9):d.phase==='think'?.07:.05;
-  const pose=d.mood==='bravo'?'bravo':d.mood==='triste'?'triste':'vivo';
-  const jump=reduce?0:pose==='bravo'?sin(pi*sat(age/.55))*14:0;
-  oval(x,y+1,48,7,'#1B2A4A38');buddy(hero(),x,y,132,pose,jump,reduce?0:.025*sin(t*3),wave,0,talk?1:0);
-  const sy=base-59+(reduce?0:sin(t*3)*3),sc=reduce?1:.72+.28*ease(age/.33);
-  sticker(xx-33,sy-31,66,64,16,cream,2,ink,2);group(xx,sy,sc,0,()=>{
-   if(['clock','pill'].includes(d.obj))prop(d.obj,0,d.obj==='clock'?0:24,.54);
-   else symbol(d.obj,0,0,.79,reduce?0:.045*sin(t*2))
+  const pose=d.mood==='bravo'?'bravo':d.mood==='triste'?'triste':'vivo',jump=reduce?0:pose==='bravo'?sin(pi*sat(age/.55))*14:0;
+  oval(x,y+1,size*.36,8,'#1B2A4A38');buddy(hero(),x,y,size,pose,jump,reduce?0:.025*sin(t*3),wave,0,talk?1:0);
+  // Le décor conserve les objets précédents : les étapes forment une scène continue.
+  const sc=reduce?1:.64+.36*ease(age/.33),sy=base-size*.34,pl=min(54,max(35,size*.23)),trail=(d.trail||[]).filter(o=>o!==d.obj).slice(-2);
+  if(d.guided&&trail.length&&room>100)trail.forEach((o,i)=>{
+   const px=xx-(trail.length-1-i)*26-12,py=base-8;
+   if(['clock','pill'].includes(o))prop(o,px,py,.24);else symbol(o,px,py-14,.38)
   });
-  // Écoute, réflexion et lecture audio : trois mouvements différents, sans faux lip-sync.
-  const bx=x-72,by=42;dot(bx,by,17,cream,ink,2);
+  // Objets réellement posés dans la scène plutôt qu'un pictogramme dans une bannière.
+  oval(xx,sy+pl*.73,pl*.68,7,'#1B2A4A30');
+  group(xx,sy-(reduce?0:sin(pi*sat(age/.46))*14),sc*pl/44,0,()=>{
+   if(['clock','pill'].includes(d.obj))prop(d.obj,0,d.obj==='clock'?0:24,.78);
+   else symbol(d.obj,0,0,1.08,reduce?0:.035*sin(t*2))
+  });
+  // La voix, l'écoute et la réflexion ont leurs propres mouvements.
+  const bx=x-size*.38,by=max(top+19,base-size*.94);dot(bx,by,17,cream,ink,2);
   if(d.phase==='think'){for(let i=0;i<3;i++)dot(bx-8+i*8,by+(reduce?0:sin(t*7-i)*3),2.6,blue)}
-  else if(d.phase==='listen'){path('M-6 2 Q-6 -11 4 -8 Q11 -4 5 3 Q0 5 1 11',null,blue,3)}
+  else if(d.phase==='listen'){group(bx,by,1,0,()=>path('M-6 2 Q-6 -11 4 -8 Q11 -4 5 3 Q0 5 1 11',null,blue,3))}
   else if(playing){for(let i=-1;i<=1;i++)line(bx+i*6,by-4-(reduce?0:abs(sin(t*9+i))*6),bx+i*6,by+5+(reduce?0:abs(sin(t*8+i))*5),blue,2.4)}
   else for(let i=0;i<3;i++)dot(bx-7+i*7,by,2.4,blue);
-  if(pose==='bravo'&&age<.85&&!reduce)for(let i=0;i<5;i++)spark(x+(i-2)*22,42+sin(i*2)*12,(1-age/.85)*10,gold);
- }catch(e){console.error('Sobremesa · animation immersion',e);talkPause();el.parentElement.hidden=true;return}
+  if(pose==='bravo'&&age<.85&&!reduce)for(let i=0;i<5;i++)spark(x+(i-2)*22,max(top+15,by-12)+sin(i*2)*12,(1-age/.85)*10,gold);
+ }catch(e){console.error('Sobremesa · animation immersion',e);talkPause();el.hidden=true;return}
  if(!reduce)talkSchedule();
 }
 new MutationObserver(()=>{if(talkCanvas&&!talkCanvas.isConnected)talkPause()}).observe(app,{childList:true,subtree:true});
-window.addEventListener('resize',()=>{talkDrawn='';talkSchedule()});
+window.addEventListener('resize',talkViewport);
+window.visualViewport?.addEventListener('resize',talkViewport);
+window.visualViewport?.addEventListener('scroll',talkViewport);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const el=document.getElementById('smTalkCanvas');if(el&&talkData){talkCanvas=el;talkSchedule()}}});
 media.addEventListener?.('change',()=>{talkDrawn='';talkSchedule()});
 
@@ -14759,21 +14787,64 @@ html body .smUnified>br{display:none}
 </style>
 
 <style id="sm-immersions">
-.smTalkStage{position:relative;overflow:hidden;border:2px solid var(--line);border-radius:18px;height:clamp(112px,21dvh,176px);background:var(--trip-soft,var(--g1));margin:0 0 8px;flex-shrink:0}
+html body:has(#app .smTalkStage){margin:0!important;padding:0!important;overflow:hidden;background:var(--trip-sky,var(--g1))}
+html body #app:has(.smTalkStage){position:fixed!important;inset:var(--sm-talk-top,0px) 0 auto!important;width:100%!important;height:var(--sm-talk-vh,100dvh)!important;max-width:none!important;min-height:0!important;box-sizing:border-box;display:flex!important;flex-direction:column;align-items:center;margin:0!important;padding:0!important;overflow:hidden!important;background:none;isolation:isolate;--talk-paper:var(--trip-paper,#fffdf5);--talk-ink:#1b2a4a;--talk-pad:max(12px,env(safe-area-inset-left,0px));color:var(--talk-ink)}
+html body #app:has(.smTalkStage)>header{display:none!important}
+html body #app:has(.smTalkStage)>:is(.smTalkStage,.smTalkTop,#cvroot,.smTalkQ){animation:none!important;transform:none!important}
+.smTalkStage{position:absolute!important;inset:0!important;width:100%;height:100%;margin:0;border:0;border-radius:0;overflow:hidden;pointer-events:none;background:var(--trip-sky,var(--g1));z-index:0}
 .smTalkStage canvas{display:block;width:100%;height:100%}
-html body #app:has(>.smTalkStage){display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:10px}
-html body #app:has(>.smTalkStage)>*{flex:none}
-html body #app>.q.smTalkQ{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-html body:has(#app>.smTalkStage),html body:has(#cvroot){padding-bottom:0}
-html body #app:has(#cvroot){padding-bottom:12px}
-#cvroot .smTalkStage{height:clamp(105px,19dvh,166px)}
-#cvroot .cvchat{height:clamp(140px,calc(100dvh - 420px),460px);min-height:140px;max-height:none}
-#cvroot .cvh2 .opt{width:100%;margin:2px 0}
-#cvroot .cvrow{position:sticky;bottom:0;background:var(--bg);z-index:2;padding:6px 0}
-html body #app:has(#cvroot){display:flex;flex-direction:column;box-sizing:border-box;min-height:100dvh}
-#cvroot{display:flex;flex-direction:column;min-width:0}
-#cvroot .cvh2{max-height: min(31dvh,230px);overflow-y:auto;overscroll-behavior:contain}
-#cvroot .cvrow .btn{flex:none}
-@media(max-height:700px){.smTalkStage{height:clamp(78px,15dvh,104px)}#cvroot .smTalkStage{height:clamp(82px,15dvh,108px)}html body #app>.q.smTalkQ{padding:9px 10px}.smTalkQ .bub{margin:3px 0;padding:7px 10px}.smTalkQ .opt{padding:8px 12px}.smTalkQ .sub{margin:4px 0}.smTalkQ .btn{min-height:44px}}
-@media(max-height:450px){.smTalkStage,#cvroot .smTalkStage{height:72px}}
+.smTalkStage canvas[hidden]{display:none}
+#cvroot{display:flex;flex-direction:column;align-items:center;position:relative;width:100%;height:100%;min-width:0;min-height:0}
+.smTalkTop{position:relative;z-index:2;flex:none;width:min(calc(100% - 24px),520px);box-sizing:border-box;padding-top:max(10px,env(safe-area-inset-top,0px));margin:0 auto}
+.smTalkNav{display:flex;align-items:center;gap:8px;min-height:44px}
+.smTalkNav>b{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.12;font:400 clamp(15px,4vw,20px)/1.12 Baloo,sans-serif;background:var(--talk-paper);padding:8px 12px;border:2px solid var(--talk-ink);border-radius:14px;box-shadow:2px 3px var(--talk-ink)}
+.smTalkNav .smTalkClose,.smTalkNav .chip{flex:none;color:var(--talk-ink);background:var(--talk-paper);border:2px solid var(--talk-ink);box-shadow:2px 3px var(--talk-ink);border-radius:14px;min-height:44px;padding:4px 11px;font:400 15px/1.1 Baloo,sans-serif}
+.smTalkNav .smTalkClose{width:44px;font-size:21px;padding:0}
+.smTalkProgress{height:12px;border:2px solid var(--talk-ink);background:var(--talk-paper);border-radius:12px;overflow:hidden;margin:8px 0 4px;box-shadow:1px 2px var(--talk-ink)}
+.smTalkProgress>i{display:block;height:100%;background:var(--az);border-radius:8px;transition:width .25s ease}
+html body #app .smTalkQ,html body #app .smTalkPanel{position:relative;z-index:2;flex:0 1 auto;min-height:0;width:min(calc(100% - 28px),520px);max-width:520px;box-sizing:border-box;margin:auto auto max(16px,env(safe-area-inset-bottom,0px))!important;padding:13px 15px!important;max-height:min(65%,calc(100% - 86px));border:2.5px solid var(--talk-ink)!important;border-radius:23px!important;box-shadow:3px 4px var(--talk-ink)!important;background:var(--talk-paper)!important;color:var(--talk-ink);font:16px/1.25 Fig,sans-serif;overscroll-behavior:contain}
+html body #app .smTalkQ{display:block;overflow:auto;scrollbar-width:thin}
+html body #app .smTalkQ h2{color:var(--talk-ink);font:400 21px/1.15 Baloo,sans-serif;margin:0 0 7px;text-align:center}
+html body #app .smTalkQ h2 .w{color:var(--az)}
+.smTalkQ .sub,.smTalkPanel .skl{margin:5px 0;font-size:14px;line-height:1.25;color:var(--talk-ink)}
+.smTalkQ .smTalkIntro{margin-bottom:9px}
+html body #app :is(.smTalkQ,.smTalkPanel) :is(.opt,.btn,.chip,.spk,.in){box-sizing:border-box;border:2px solid var(--talk-ink);border-radius:13px;box-shadow:2px 2px var(--talk-ink);font-family:Baloo,sans-serif;font-weight:400;line-height:1.13;color:var(--talk-ink);background:var(--talk-paper)}
+html body #app :is(.smTalkQ,.smTalkPanel) .opt{width:100%;min-height:44px;padding:7px 10px;margin:4px 0;font-size:17px;text-align:center;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+html body #app :is(.smTalkQ,.smTalkPanel) .btn{min-height:44px;padding:7px 12px;font-size:18px;background:var(--az);color:var(--azk)}
+html body #app .smTalkQ .btn{width:100%;margin:5px 0 0}
+html body #app .smTalkQ .btn.ghost{color:var(--az);background:var(--talk-paper)}
+html body #app .smTalkQ .in{width:100%;min-height:44px}
+html body #app :is(.smTalkQ,.smTalkPanel) .opt.ok{background:var(--okb);color:var(--ok)}
+html body #app :is(.smTalkQ,.smTalkPanel) .opt.ko{background:var(--kob);color:var(--ko)}
+html body #app :is(.smTalkQ,.smTalkPanel) .fbm>.mas{display:none!important}
+html body #app .smTalkQ:has(#fb .fbm)>:not(#fb){display:none!important}
+html body #app .smTalkQ:has(#fb .fbm) #fb{position:static;transform:none;margin:0;padding:0;background:none}
+html body #app .smTalkQ .fbm{display:block;padding:10px;margin:4px 0;color:var(--talk-ink)}
+html body #app .smTalkQ .bub{max-width:100%;margin:4px 0;padding:8px 11px}
+html body #app :is(.smTalkQ,.smTalkPanel) .bub.npc{background:#fff;border:1.5px solid var(--talk-ink);color:var(--talk-ink);border-radius:15px 15px 15px 3px}
+html body #app .smTalkQ .bub.me{width:fit-content;margin-left:auto}
+html body #app .smTalkPanel{display:flex;flex-direction:column;gap:7px;padding:10px 12px!important;overflow:hidden;max-height:min(67%,calc(100% - 80px))}
+#cvroot .cvchat{display:flex;flex-direction:column;flex:1 1 auto;min-height:72px;height:auto;max-height:clamp(110px,29dvh,350px);padding:2px 3px;margin:0;overflow:auto;border:0;background:transparent;box-shadow:none;border-radius:0;scrollbar-width:thin;animation:none}
+#cvroot .cvchat>*{flex-shrink:0}
+#cvroot .cvchat .av{display:none}
+#cvroot .cvchat .brow{max-width:100%}
+#cvroot .cvchat .bub{max-width:100%;margin:3px 0}
+#cvroot .cvchat .bub.me{max-width:88%}
+#cvroot .cvchat .cvact{margin-top:5px}
+#cvroot .cvh2{display:flex;gap:5px;flex:0 1 auto;flex-wrap:wrap;overflow-y:auto;min-height:0;max-height:190px;margin:0;padding:2px 3px 5px;overscroll-behavior:contain}
+#cvroot .cvh2:empty,#cvgo:empty,#cverr:empty{display:none}
+#cvroot .cvh2 .opt{margin:1px 0}
+#cvroot .cvh2 .chip{font-size:14px;padding:5px 8px;min-height:32px}
+#cvroot .cvh2 .q.end{padding:7px;margin:0!important;width:100%;box-shadow:none;background:none;border:0;animation:none}
+#cvroot .cvh2 .q.end p{margin:0 0 5px}
+#cvroot .cvrow{display:flex;flex:none;gap:8px;align-items:center;padding:1px 2px 3px;background:none}
+#cvroot .cvrow .in{flex:1;min-width:0;min-height:45px;padding:8px;font-size:16px;font-family:Fig,sans-serif}
+#cvroot .cvrow .btn{flex:none;min-width:44px;padding:5px 9px}
+#cvroot #cvgo,#cvroot #cverr{flex:0 1 auto;min-height:0;max-height:100px;overflow:auto;scrollbar-width:thin}
+#cvroot #cvgo .cvgo{margin:0;padding:4px 6px;background:none}
+#cvroot #cvgo .cvg{gap:4px}
+#cvroot #cverr .fb{margin:0;padding:7px}
+@media(max-height:700px){html body #app .smTalkQ{padding:9px 10px!important}.smTalkQ .bub{margin:3px 0}.smTalkQ .sub{margin:4px 0}#cvroot .cvchat{max-height:26dvh}}
+@media(max-height:450px){html body #app .smTalkQ,html body #app .smTalkPanel{max-height:calc(100% - 65px);margin-bottom:5px!important}.smTalkNav{min-height:38px}.smTalkNav>b{padding:5px 8px}.smTalkProgress{height:8px;margin:4px 0 0}#cvroot .cvchat{min-height:45px}}
+@media(prefers-reduced-motion:reduce){.smTalkProgress>i{transition:none}}
 </style>

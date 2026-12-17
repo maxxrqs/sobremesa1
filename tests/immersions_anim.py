@@ -10,17 +10,26 @@ def run_immersions(b, base, ck):
     pg.evaluate("""()=>{S.ob=0;S.lang='es';S.cvAuto=0;build();S.sr={};FX.play=()=>{};FX.confetti=()=>{};aud=()=>{};cvPlay=()=>{};axPre=()=>{};axUnlock=()=>{};}""")
     def shot():
         pg.wait_for_function("""()=>{const c=document.getElementById('smTalkCanvas');return c&&c.width>0&&c.getContext('2d').getImageData(5,5,1,1).data[3]>0}""")
-        return pg.evaluate("""()=>{const c=document.getElementById('smTalkCanvas');return {...c.dataset,hash:c.toDataURL(),w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight}}""")
+        return pg.evaluate("""()=>{
+          const c=document.getElementById('smTalkCanvas'),r=c.getBoundingClientRect(),nav=document.querySelector('.smTalkTop').getBoundingClientRect(),card=document.querySelector('.smTalkQ,.smTalkPanel').getBoundingClientRect();
+          const small=document.createElement('canvas');small.width=80;small.height=120;small.getContext('2d').drawImage(c,0,0,80,120);
+          const input=document.querySelector('#cvin'),i=input?.getBoundingClientRect(),v=window.visualViewport;
+          const vw=v?.width||innerWidth,vh=v?.height||innerHeight;
+          return {...c.dataset,hash:small.toDataURL(),w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight,
+          full:Math.abs(r.width-vw)<2&&Math.abs(r.height-vh)<2&&Math.abs(r.left)<2&&Math.abs(r.top-(v?.offsetTop||0))<2,
+          fits:nav.bottom<=card.top+2&&card.bottom<=vh+2&&card.left>=0&&card.right<=vw+2,
+          inputFits:!i||i.height===0||(i.top>=0&&i.bottom<=vh+2&&i.left>=0&&i.right<=vw+2)}
+        }""")
     for hero in ("gecko","toro","lora"):
         pg.evaluate("m=>{S.mas=m;scnStart(0)}",hero)
         a=shot()
         pg.evaluate("()=>scnAns(SC.o.indexOf(SC.g))");z=shot()
         pg.evaluate("()=>{SC.n=1;scnShow()}")
         bb=shot();pg.wait_for_timeout(250);bc=shot()
-        ck("Immersion : "+hero+" — café, réaction et progression animées",a["hero"]==hero and a["place"]=="cafe" and z["phase"]=="react" and bb["step"]=="1" and a["prop"]!=bb["prop"] and bb["hash"]!=bc["hash"] and bb["w"]<=360)
+        ck("Immersion : "+hero+" — café, réaction et progression animées",a["hero"]==hero and a["place"]=="cafe" and z["phase"]=="react" and bb["step"]=="1" and a["prop"]!=bb["prop"] and bb["hash"]!=bc["hash"] and bb["w"]<=360 and a["full"] and a["fits"] and z["full"] and bb["full"] and bb["fits"])
     pg.evaluate("()=>{imStart('a1mercado')}")
     a=shot();pg.evaluate("()=>{if(IM.cur.k==='R')imR(IM.opts.indexOf(IM.cur.g));else {IM.typed=true;imDraw();document.getElementById('ti').value=IM.cur.m;imW()}}");z=shot()
-    ck("Immersion : scène adaptative, correction et écran mobile",a["place"]=="market" and z["phase"]=="react" and z["w"]<=360 and z["h"]<=640)
+    ck("Immersion : scène adaptative, correction et écran mobile",a["place"]=="market" and z["phase"]=="react" and z["w"]<=360 and z["h"]<=640 and a["full"] and a["fits"] and z["full"] and z["fits"])
     pg.evaluate("()=>imQuit()")
     pg.evaluate("""()=>{window.TA_={r:"¡Hola!",tr:"Salut !"};TSAMP=async()=>({text:JSON.stringify({...TA_,fix:"",why:"",hints:["Sí","No","Vale"]})});CVGOFF=0;CVLEG=0;cvStart('libre')}""")
     pg.wait_for_function("CV&&!CV.busy");a=shot()
@@ -34,10 +43,21 @@ def run_immersions(b, base, ck):
     ]:
         pg.evaluate("""([l,t,r,tr])=>{if(S.lang!==l){S.lang=l;build()}TA_={r,tr};document.getElementById('cvin').value=t;cvSend()}""",[lang,phrase,answer,translation])
         pg.wait_for_function("CV&&!CV.busy");z=shot()
-        ck("Immersion libre : "+lang+" suit "+place,z["place"]==place and z["w"]<=360 and pg.locator("#cvin").is_visible())
+        ck("Immersion libre : "+lang+" suit "+place,z["place"]==place and z["w"]<=360 and z["full"] and z["fits"] and z["inputFits"] and pg.locator("#cvin").is_visible())
+    for width,height in [(320,568),(390,844),(1280,800),(390,340)]:
+        pg.set_viewport_size({"width":width,"height":height})
+        pg.wait_for_timeout(250)
+        z=shot()
+        ck(f"Immersion libre : plein écran et saisie accessible {width}×{height}",z["full"] and z["fits"] and z["inputFits"] and z["w"]<=width, {k:v for k,v in z.items() if k!="hash"})
+    pg.set_viewport_size({"width":360,"height":640})
+    pg.evaluate("()=>{cvQuit();S.lang='es';build();cvStart('ropa',1)}")
+    pg.wait_for_function("CV&&!CV.busy");a=shot()
+    pg.locator("#cvhints .opt").first.click()
+    pg.wait_for_function("CV&&!CV.busy");z=shot()
+    ck("Immersion : conversation guidée IA en plein écran, choix et progression",a["full"] and a["fits"] and z["full"] and z["fits"] and z["step"]=="1")
     pg.evaluate("()=>cvQuit()")
     ck("Immersion : toile retirée en quittant",pg.locator("#smTalkCanvas").count()==0)
-    pg.emulate_media(reduced_motion="reduce");pg.evaluate("()=>scnStart(0)");a=shot();pg.wait_for_timeout(250);z=shot()
+    pg.emulate_media(reduced_motion="reduce");pg.evaluate("()=>scnStart(0)");pg.wait_for_timeout(250);a=shot();pg.wait_for_timeout(250);z=shot()
     ck("Immersion : préférence mouvement réduit respectée",a["hash"]==z["hash"])
     ck("Immersion : aucune erreur JS ou de rendu",not err,err[:4])
     ctx.close()
