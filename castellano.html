@@ -695,7 +695,10 @@ html body .lm.mlwow .mas{animation:mlWow .9s cubic-bezier(.3,1.5,.5,1)}
 .dch .dcr{flex:0 0 auto;font-weight:900;font-size:13px;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--sol) 30%,var(--card));color:var(--solk)}
 .dch.done{background:var(--okb)}.dch.done .dcr{background:var(--ok);color:#fff}
 @media (prefers-reduced-motion:reduce){.stmas.mmd .mas,.stmas.mms .mas,.mmb{animation:none!important}}
-</style></head>
+</style><style id="ap-workshop">
+.apWorkshop{text-align:left}.apWorkshop h2{margin:12px 0}.apWorkshop .opt{white-space:normal;overflow-wrap:anywhere;line-height:1.35}.apWorkshop .in{width:100%;box-sizing:border-box;min-width:0}.apWorkshop textarea.in{min-height:100px;resize:vertical}.apWorkshop .txt{overflow-wrap:anywhere}.apWorkshop .mb{overflow-wrap:anywhere}.apWorkshop .btn{white-space:normal}.apDaily{width:100%;margin-bottom:10px;text-align:left}.apDaily b,.apDaily span{display:block}.apDaily span{font-size:13px;font-weight:500;opacity:.85}
+</style>
+</head>
 <body>
 <style id="splash-css">
 #splash{position:fixed;inset:0;z-index:99999;background:#CFE9DC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity .3s ease;font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -1029,7 +1032,7 @@ function hpJS(pw,salt){let x=salt+":"+pw;for(let i=0;i<3000;i++)x=sha256(x+salt)
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 var UI="fr";
 const UIL={fr:"Français",en:"English",it:"Italiano",de:"Deutsch",pt:"Português"};
-const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=76").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
+const TR={};const trLoad=l=>(l==="fr"||TR[l])?Promise.resolve():fetch("tr/"+l+".json?v=77").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TR[l]=j}).catch(()=>{});
 try{const s=ST.get("cast_ui"),n=(navigator.language||"fr").slice(0,2);UI=UIL[s]?s:(UIL[n]?n:"fr")}catch(e){}
 const gl=s=>{if(UI==="fr"||!TR[UI])return s;let t=TR[UI][s];if(t!=null)return t;const n=s.match(NUMRE);if(n){t=TR[UI][s.replace(NUMRE,"#")];if(t!=null){let i=0;return t.replace(/#/g,()=>i<n.length?n[i++]:"#")}const b=s.match(/^(.*\S)\s+(\d+)$/);if(b&&TR[UI][b[1]]!=null)return TR[UI][b[1]]+" "+b[2]}return s};
 const tr=(s,...a)=>gl(s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -5375,7 +5378,7 @@ function head(){document.documentElement.dataset.mas=S.mas||"gecko";document.doc
 function home(){
   if(S.mode==="sc")S.mode="im";LK2=0;INL=0;stopSp();SCR="home";axWarm();
   const talkM=S.mode==="im"||S.mode==="cv"||S.mode==="sc";
-  $.innerHTML=head()+tabs("home")+notes()+(talkM?`<h2 class="ptitle">${tr("Discuter")}</h2>${seg()}${S.mode==="cv"?cvHome():immList()}`:`${pathItems().length?"":hero()}${pathHtml()}`);
+  $.innerHTML=head()+tabs("home")+notes()+(talkM?`<h2 class="ptitle">${tr("Discuter")}</h2>${seg()}${S.mode==="cv"?cvHome():immList()}`:`${pathItems().length?"":hero()}${apDailyCard()}${pathHtml()}`);
 }
 /* ---- scénarios de la vie courante ---- */
 const SCN_T=[["☕","Au café",0],["🏦","À la mairie",4],["💊","Chez le médecin",8],["🏠","Chercher un logement",12]];
@@ -5417,7 +5420,7 @@ let TLS=0;function tools(){TLS=Date.now();LK2=0;
   INL=0;stopSp();SCR="home";axWarm();
   const C=(ic,lab,f,al)=>`<button class="hsc" onclick="${f}"${al?` aria-label="${al}"`:""}><i>${ic}</i>${lab}</button>`;
   const tl=Object.keys(D).map(t=>{const c=D[t].filter(w=>(w[2]||1)===lv()),m=Math.round(100*c.filter(w=>(S.sc[w[0]]||0)>=3).length/c.length);return `<button class="hsc" onclick="start('${t}')"><b>${t}</b><span class="bar"><i style="width:${m}%"></i></span><small>${m}%</small></button>`}).join("");
-  $.innerHTML=head()+tabs("tools")+notes()+`<h2 class="ptitle">${tr("Outils")}</h2><h3 style="margin-top:6px">${tr("Consulter")}</h3><div class="tch">${C("📋","Listes","go('lists')")}${C("🔄","Conjugaison","go('conj')")}${C("⚡","Exceptions","go('exc')")}${C("💬","Expressions","go('expr')")}${C("🌐","Traducteur","go('trad')")}</div><h3>${tr("S'entraîner")}</h3><button class="theme mix" onclick="axLab()"><b>${tr("Atelier de prononciation")}</b><span>${tr("Écoute, enregistre-toi et compare.")}</span></button><button class="theme rev" onclick="start('Révision')"><b>Réviser</b><span>${mkDueN()?tr("À revoir aujourd'hui : {0}",mkDueN()):tr("Révision libre, sans fin")}</span></button><button class="theme mix go" style="width:100%" onclick="start('Mélange')"><b>Mélange</b>Un peu de tout, adapté à ton niveau</button><div class="tsk">${C("📖",tr("Lire"),"start('CE')","Compréhension écrite")}${C("🎧",tr("Écouter"),"start('CO')","Compréhension orale")}${C("✍️",tr("Écrire"),"start('EE')","Expression écrite")}${C("🎤",tr("Parler"),"start('EO')","Expression orale")}</div>${SR?"":`<p class="skl">Micro indisponible : exercices écrits à la place</p>`}<details class="more"><summary>${tr("Plus d'exercices")}</summary><div class="tch" style="margin-top:10px">${C("🔄","Conjugaison","start('Conjugaison')")}${C("📋","Listes","start('Listes')")}${C("⚡","Exceptions","start('Exceptions')")}${C("💬","Expressions","start('Expressions')")}${C("🗣️",tr("Phrases"),"start('Frases')")}</div><h3 style="margin:16px 0 0">${tr("Par thème")}</h3><div class="tth">${tl}</div></details>`;
+  $.innerHTML=head()+tabs("tools")+notes()+`<h2 class="ptitle">${tr("Outils")}</h2><h3 style="margin-top:6px">${tr("Consulter")}</h3><div class="tch">${C("📋","Listes","go('lists')")}${C("🔄","Conjugaison","go('conj')")}${C("⚡","Exceptions","go('exc')")}${C("💬","Expressions","go('expr')")}${C("🌐","Traducteur","go('trad')")}</div><h3>${tr("S'entraîner")}</h3><div class="tch">${C("🎧",tr(APL.listen),"lxMenu()")}${C("📝",tr(APL.errors),"jeMenu()")}${C("✍️",tr(APL.reform),"rfStart()")}</div><button class="theme mix" onclick="axLab()"><b>${tr("Atelier de prononciation")}</b><span>${tr("Écoute, enregistre-toi et compare.")}</span></button><button class="theme rev" onclick="start('Révision')"><b>Réviser</b><span>${mkDueN()?tr("À revoir aujourd'hui : {0}",mkDueN()):tr("Révision libre, sans fin")}</span></button><button class="theme mix go" style="width:100%" onclick="start('Mélange')"><b>Mélange</b>Un peu de tout, adapté à ton niveau</button><div class="tsk">${C("📖",tr("Lire"),"start('CE')","Compréhension écrite")}${C("🎧",tr("Écouter"),"start('CO')","Compréhension orale")}${C("✍️",tr("Écrire"),"start('EE')","Expression écrite")}${C("🎤",tr("Parler"),"start('EO')","Expression orale")}</div>${SR?"":`<p class="skl">Micro indisponible : exercices écrits à la place</p>`}<details class="more"><summary>${tr("Plus d'exercices")}</summary><div class="tch" style="margin-top:10px">${C("🔄","Conjugaison","start('Conjugaison')")}${C("📋","Listes","start('Listes')")}${C("⚡","Exceptions","start('Exceptions')")}${C("💬","Expressions","start('Expressions')")}${C("🗣️",tr("Phrases"),"start('Frases')")}</div><h3 style="margin:16px 0 0">${tr("Par thème")}</h3><div class="tth">${tl}</div></details>`;
 }
 
 /* ---- parcours guidé ---- */
@@ -6977,6 +6980,7 @@ function finCore(good,sol,key,msg){
   /* 14/12 : réussite et temps par format (diagnostic local) ; confusion précise entre deux notions d'une paire, gardée d'une séance à l'autre */
   if(!R.xq&&!q.p2)try{dgFmt(q.ty,s,R.qt0?performance.now()-R.qt0:0)}catch(e){}
   if(ks<1&&ua0&&R.mode==="lesson"&&!R.xq)try{const k=xkFind(q,sol,ua0,1);if(k)xcRec(k)}catch(e){}
+  try{jeObserve(q,s,ua0,sol,ev)}catch(e){}
   let tp=null;if(X){R.tc=(R.tc||0)+1;xpMark(X)}else if(!q.p2)tp=tpGet(q);
   save();
   /* lot 3 : en leçon, l'encouragement vient de la seule mascotte au-dessus de la carte ; la correction ne donne que la réponse */
@@ -9736,7 +9740,7 @@ function seg(){const m=S.mode==="cv"?"cv":"im";return `<div class="seg" role="ta
 /* 13/12 (Max) : une seule carte « Scènes », deux rubriques, 5 boutons par rubrique puis « Voir plus » (rien de retiré) */
 function scnChips(a){const n=5;return `<div class="cvg">${a.map((h,i)=>i<n?h:h.replace("<button ","<button hidden ")).join("")}${a.length>n?`<button class="chip scm" onclick="scnMore(this)">${tr("Voir plus ({0})",a.length-n)}</button>`:""}</div>`}
 function scnMore(b){const p=b.parentNode,h=[...p.querySelectorAll("button[hidden]")];h.forEach(e=>e.hidden=false);b.remove();if(h[0])h[0].focus()}
-function immList(){const a=sitCard(),c=cvCard();return `<div class="cvc scn">${a}${a&&c?"<hr>":""}${c}</div>`}
+function immList(){const a=sitCard(),c=cvCard();return `<div class="cvc scn"><button class="theme apDaily" onclick="lxMenu()"><b>${tr(APL.listen)}</b><span>${tr("Écouter le dialogue")}</span></button>${a}${a&&c?"<hr>":""}${c}</div>`}
 /* ===== Conversation libre avec la mascotte ===== */
 const CVS=[
  {id:"cafe",e:"☕",t:"Au café",p:"You are a friendly waiter/waitress in a busy café in Valencia. The learner is a customer."},
@@ -9820,6 +9824,142 @@ async function axLabRecord(){
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&LAB?.rec?.state==="recording")axLabStop(false);if(document.hidden)document.querySelector("#labrec audio")?.pause()});
 new MutationObserver(()=>{if(LAB&&!document.querySelector(".axlab"))axLabStop()}).observe(document.body,{childList:true,subtree:true});
+/* ===== Écoute à plusieurs voix, journal d'erreurs et reformulation =====
+   Ateliers courts, indépendants du relais IA. Pas de nouveau contenu obligatoire ni de modification des rangs.
+   Les clips utilisés sont ceux de SCN et XD, déjà enregistrés ; aucune synthèse silencieuse en cas de manque. */
+const APL={listen:"Écoute en situation",errors:"Journal d’erreurs",reform:"Reformuler"};
+function apState(){S.apx=S.apx||{};return S.apx[lg()]=S.apx[lg()]||{}}
+function apMarkDay(k){apState()[k]=dayN();save()}
+function apEnter(){stopSp();INL=0;LK2=1;SCR="home";CV=null;IM=null}
+function apHead(t,back){return head()+`<div class="q apWorkshop ${t===APL.listen?"lxWorkshop":""}"><button class="chip" onclick="${back||"tools()"}">← ${tr("Retour")}</button><h2>${tr(t)}</h2>`}
+function apDailyCard(){let e=null;try{e=jeDue()[0]}catch(x){}const a=apState(),k=e?"errors":a.listen!==dayN()?"listen":a.reform!==dayN()?"reform":null;if(!k)return "";
+  return `<button class="theme apDaily" onclick="${k==="errors"?"jeMenu()":k==="listen"?"lxMenu()":"rfStart()"}"><b>${tr(APL[k])}</b><span>${tr(k==="errors"?"Une difficulté à consolider":"Ton entraînement complémentaire du jour")}</span></button>`}
+/* Dialogues réels du cours : quatre conversations suivies, et les 32 échanges thématiques de XD par langue. */
+const LX_LEVEL=[1,2,2,2];
+/* Les questions des scènes complètes sont dérivées des consignes de réponses exactes déjà traduites.
+   Pas de faits inventés : on demande l'intention d'un échange précis. */
+function lxItems(l=lg(),L=lv()){
+ const all=xdP(l),whole=SCN_T.map((s,i)=>{const a=SCN[l].slice(i*4,i*4+4).map((r,j)=>{const x=r.split("|");return{n:x[0],m:x[1],i:SCN_FG[i*4+j]}});return{id:"scene"+i,L:LX_LEVEL[i],t:s[1],a,full:true}})
+ .filter(x=>x.L<=L);
+ const short=all.map((z,i)=>({id:"xd"+i,L:z.l,t:z.cx,a:[z],full:false})).filter(x=>x.L<=L);
+ return whole.concat(short)
+}
+function lxQ(item,j){
+ const a=item.a,x=a[j];
+ const pool=item.full?a.map(z=>z.i):xdP(lg()).filter(z=>z.l===item.L).map(z=>z.i);
+ const opt=shuf([...new Set(pool.filter(t=>t!==x.i))]).slice(0,2);
+ return {j,g:x.i,o:shuf([x.i,...opt])}
+}
+function lxMenu(){apEnter();LX=null;const a=lxItems(),w=a.filter(x=>x.full),s=a.filter(x=>!x.full&&x.L===lv());LXMENU=w.concat(s);
+ $.innerHTML=apHead(APL.listen)+`<p class="sub">${tr("Écoute sans lire, puis réponds. Deux voix enregistrées quand le catalogue le permet.")}</p><h3>${tr("Conversations suivies")}</h3>${w.map((x,i)=>`<button class="opt" onclick="lxStart(${i})"><b>${esc(tr(x.t))}</b><small> · ${NL[x.L].split(" ")[0]} · ${x.a.length*2} ${tr("répliques")}</small></button>`).join("")}<h3>${tr("Échanges de ton niveau")}</h3>${s.map((x,i)=>`<button class="opt" onclick="lxStart(${w.length+i})">${esc(tr(x.t))}</button>`).join("")}<p class="sub">${tr("Le bruit de fond est une simulation réglable, pas un enregistrement de rue.")}</p></div>`}
+let LX=null,LXMENU=[];
+function lxStart(i){const item=LXMENU[i];if(!item)return lxMenu();apEnter();LX={l:lg(),item,questions:(item.full?[1,2,3]:[0]).map(j=>lxQ(item,j)),i:0,answers:[],heard:false,open:false,noise:lv()>=3,busy:false,msg:"",nv:0};lxDraw()}
+function lxDraw(){const a=LX;if(!a)return lxMenu();const x=a.item,q=a.questions[a.i],end=a.i>=a.questions.length,done=end||a.open;
+ $.innerHTML=apHead(APL.listen,"lxExit()")+`<p class="skl">${esc(tr(x.t))} · ${NL[x.L].split(" ")[0]}</p><button class="btn" onclick="lxPlay()" aria-pressed="${a.busy}">${tr(a.busy?"Arrêter":"Écouter le dialogue")}</button><div class="lg"><button class="chip${a.noise?" on":""}" onclick="lxNoise()" aria-pressed="${a.noise}">${tr("Bruit ambiant simulé")}</button><button class="chip" onclick="lxReveal()">${tr("Voir le texte")}</button></div><p class="sub" role="status">${esc(tr(a.msg||(!a.heard?"Écoute le dialogue jusqu’au bout avant de répondre.":"Écoute terminée.")))}${a.nv===1?" · "+tr("Une seule voix disponible."):""}</p>${!done?`<p><b>${x.full?tr("Que dit la deuxième personne lors de l’échange {0} ?",q.j+1):tr("Quelle intention correspond à la réponse entendue ?")}</b></p>${q.o.map((t,i)=>`<button class="opt" ${!a.heard||a.busy?"disabled":""} onclick="lxAnswer(${i})">${esc(gl(t))}</button>`).join("")}<button class="btn ghost" onclick="lxReveal()">${tr("Je n’arrive pas à écouter")}</button>`:`<div class="mb">${end?`<p><b>${a.answers.filter(x=>x===true).length}/${a.answers.length} · ${tr("Compréhension orale")}</b></p>`:`<p>${tr("Lecture du texte : suite non notée.")}</p>`}${x.a.map((z,j)=>`<p translate="no"><b>A</b> · ${esc(z.n)}</p><p translate="no"><b>B</b> · ${esc(z.m)}</p>`).join("")}<button class="btn" onclick="lxExit()">${tr("Autres dialogues")}</button></div>`}${a.last!=null&&!done?`<p class="fb ${a.last?"ok":"ko"}">${a.last?tr("Bonne réponse"):tr("Réécoute et compare à la transcription à la fin.")}</p>`:""}</div>`}
+function lxExit(){stopSp();LX=null;lxMenu()}
+function lxNoise(){if(!LX||LX.busy)return;LX.noise=!LX.noise;lxDraw()}
+function lxReveal(){if(!LX)return;stopSp();LX.busy=false;LX.open=true;LX.msg="";lxDraw()}
+function lxAnswer(i){const a=LX;if(!a||a.busy||!a.heard||a.open||a.i>=a.questions.length)return;const q=a.questions[a.i];if(!Number.isInteger(i)||i<0||i>=q.o.length)return;const ok=q.o[i]===q.g;a.answers.push(ok);a.last=ok;a.i++;if(a.i===a.questions.length)apMarkDay("listen");lxDraw()}
+function lxVoices(l,ids,preferred){const a=ids.includes(preferred)?preferred:ids[0];return a?[a,ids.find(v=>v!==a)||a]:[]}
+async function lxPlan(a){
+ const m=await vxMan();if(m)AX.manv=m;const ids=vxList(a.l).map(x=>x.id),vs=lxVoices(a.l,ids,vxPick(a.l));if(!vs.length)return null;
+ const lines=a.item.a.flatMap(z=>[z.n,z.m]),out=[];
+ for(let i=0;i<lines.length;i++){const o=await axGet(a.l,axNk(lines[i]),vs[i%2]);if(!o?.b)return null;out.push(o.b)}
+ return {buf:out,nv:new Set(vs).size}
+}
+function lxRoom(c,dest,t,end){
+ const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),x=b.getChannelData(0);let v=0;
+ for(let i=0;i<x.length;i++){v=.86*v+.14*(Math.random()*2-1);x[i]=v}
+ const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=b;s.loop=true;f.type="lowpass";f.frequency.value=720;g.gain.value=.055;s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(end);AX.srcs.push(s)
+}
+async function lxPlay(){const a=LX;if(!a)return;if(a.busy){stopSp();a.busy=false;a.msg="";return lxDraw()}
+ stopSp();axUnlock();const tok=AU.tok;AU.id="lx";a.busy=true;a.msg="Chargement des enregistrements…";lxDraw();
+ const alive=()=>LX===a&&AU.tok===tok&&lg()===a.l&&!!document.querySelector(".lxWorkshop");
+ const fail=()=>{if(!alive())return;stopSp();a.busy=false;a.msg="Audio indisponible : tu peux lire le texte, sans note d’écoute.";lxDraw()};
+ try{const p=await lxPlan(a);if(!alive())return;if(!p)return fail();const c=axCtx();if(!c)return fail();
+   if(c.state!=="running")await Promise.race([c.resume(),new Promise(r=>setTimeout(r,1500))]);if(!alive())return;if(c.state!=="running")return fail();
+   a.nv=p.nv;a.msg="";AU.go=true;AU.ld=false;const gap=[.58,.44,.28,.20,.14][a.item.L-1],dest=c.destination;let t=c.currentTime+.12,last=null;AX.srcs=[];
+   for(const b of p.buf){const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=1;s.connect(g);g.connect(dest);s.start(t);t+=b.duration+gap;AX.srcs.push(s);last=s}
+   if(a.noise)try{lxRoom(c,dest,c.currentTime+.12,t)}catch(e){}
+   last.onended=()=>{if(!alive())return;stopSp();a.heard=true;a.busy=false;a.msg="Écoute terminée.";lxDraw()};lxDraw()
+ }catch(e){fail()}
+}
+/* Journal d'erreurs : traces de questions du cours uniquement (pas de texte libre de l'utilisateur).
+   Un échec réactive la notion. Une séance réussie sur plusieurs jours distincts permet de l'espacer. */
+function jeL(){S.je=S.je||{};return S.je[lg()]=S.je[lg()]||{}}
+function jeSeed(q){
+ if(!q||q.ptVoice||q.void||q.p2)return null;let p="",a=[],o=[];
+ if(q.ty==="cloze"){p=String(q.txt||"")+(q.fr?" · "+q.fr:"");a=[q.g];o=q.o||[]}
+ else if(q.ty==="type"&&!q.pr&&q.fr){p=q.fr;a=q.acc||[q.es]}
+ else if(q.ty==="conj"||q.ty==="conjT"){p=[q.verb,q.tn,q.pn].filter(Boolean).join(" · ");a=q.acc||[q.g];o=q.o||[]}
+ else if(q.ty==="exc"||q.ty==="excT"){p=q.h;a=q.acc||[q.g];o=q.o||[];if(!/___/.test(p||""))return null}
+ else if(q.ty==="fr2es"&&q.w){p=q.w[1];a=[q.g];o=q.o||[]}
+ else if(q.ty==="es2fr"&&q.w){p=q.w[0];a=[q.g];o=q.o||[]}
+ else return null;
+ const clean=x=>typeof x==="string"&&x.length<=400&&!/[<>]/.test(x)?x:"";
+ p=clean(p);a=a.map(clean).filter(Boolean);o=o.map(clean).filter(Boolean);if(!p||!a.length)return null;return {p,a,o:o.slice(0,4),kind:q.ty}
+}
+function jeGet(id,label,L){const b=jeL();let e=b[id];if(!e){e=b[id]={label,level:L,n:0,due:dayN(),wins:0,last:-1,items:[]};const ids=Object.keys(b);if(ids.length>120){const k=ids.filter(k=>k!==id).sort((a,b0)=>(b[a].seen||0)-(b[b0].seen||0))[0];if(k)delete b[k]}}return e}
+function jeFail(e,seed){e.n++;e.seen=dayN();e.due=dayN();e.wins=0;e.last=-1;if(seed&&!e.items.some(x=>x.p===seed.p&&x.a.join("|")===seed.a.join("|"))){e.items.push(seed);if(e.items.length>5)e.items.shift()}}
+function jeObserve(q,s,ua,sol,ev){
+ if(!R||R.mode!=="lesson"||R.xq||q?.p2||q?.void||s>=1)return;
+ let pair=null;try{if(ua)pair=xkFind(q,sol,ua,1)}catch(e){}
+ if(pair){jeFail(jeGet("p:"+pair.id,pair.t,pair.l),null);return}
+ const seed=jeSeed(q);if(!seed)return;
+ const key=q.key||seed.p;if(typeof key!=="string"||key.length>400)return;
+ const kind=q.ty==="conj"||q.ty==="conjT"?"conj":q.ty==="cloze"||q.ty==="exc"||q.ty==="excT"?"exc":q.ty==="type"?"ee":"voc";
+ const focus=ev&&ev.t&&typeof ev.t==="string"&&ev.t.length<40?ev.t:"";
+ const id="n:"+key+":"+kind+(focus?":"+focus:""),label=(key.startsWith("v:")||key.startsWith("e:")?key.slice(2):key.startsWith("q:")?gl(SK[kind]||"Grammaire"):key).slice(0,100);
+ jeFail(jeGet(id,label,lv()),seed)
+}
+function jeSync(){const b=jeL(),P=xkP(lg());for(const k of P){const x=(S.xc?.[lg()]||{})[k.id],id="p:"+k.id;if(x&&x.n>=2&&!b[id]){const e=jeGet(id,k.t,k.l);e.n=x.n;e.seen=dayN();e.due=dayN()}}return b}
+function jeRows(){const b=jeSync();return Object.entries(b).filter(([id,e])=>e&&e.level<=lv()).sort((a,b)=>a[1].due-b[1].due||b[1].n-a[1].n).map(([id,e])=>({id,e}))}
+function jeDue(){const b=(S.je||{})[lg()]||{};return Object.entries(b).filter(([id,e])=>e&&e.level<=lv()&&e.n>=2&&e.due<=dayN()).sort((a,b)=>b[1].n-a[1].n).map(([id,e])=>({id,e}))}
+function jeItems(id,e){
+ if(id.startsWith("p:")){const k=xkP(lg()).find(x=>x.id===id.slice(2));if(!k||k.l>lv())return [];
+   return shuf(xcItems(k)).slice(0,6).map(x=>({p:x.gap+(x.fr?" · "+x.fr:""),a:[x.g],o:[x.g,x.b],kind:"pair"}))}
+ return shuf((e.items||[]).filter(x=>x&&x.p&&x.a?.length)).slice(0,5)
+}
+let JE=null,JEM=[];
+function jeMenu(){apEnter();JE=null;JEM=jeRows();$.innerHTML=apHead(APL.errors)+`<p class="sub">${tr("Les erreurs récurrentes deviennent des entraînements ciblés, puis sont revues à distance.")}</p>${JEM.length?JEM.map(({id,e},i)=>`<button class="opt" onclick="jeStart(${i})"><b translate="no">${esc(e.label)}</b><br><small>${e.n} ${tr("erreurs observées")} · ${tr(e.wins>=3?"Consolidé, à revoir plus tard":e.due<=dayN()?"À revoir maintenant":"Prochaine révision : {0} j",Math.max(0,e.due-dayN()))}</small></button>`).join(""):`<p class="mb">${tr("Aucune erreur récurrente enregistrée pour l’instant. Continue ton parcours.")}</p>`}</div>`}
+function jeStart(i){const row=JEM[i];if(!row)return jeMenu();let a=jeItems(row.id,row.e);if(!a.length)return jeMenu();apEnter();
+ const first=a.slice(0,Math.min(3,a.length)).filter(x=>x.o?.length>=2).map(x=>({...x,o:shuf(x.o),typed:false}));
+ const last=shuf(a).map(x=>({...x,typed:true}));JE={...row,qs:first.concat(last),i:0,ok:0,w:0,wn:0,done:false,results:[]};jeDraw()}
+function jeDraw(){const j=JE;if(!j)return jeMenu();const q=j.qs[j.i],end=!q;
+ $.innerHTML=apHead(APL.errors,"jeMenu()")+`<p class="skl" translate="no">${esc(j.e.label)}</p>${end?`<p><b>${sf(j.ok)}/${j.qs.length}</b></p><p>${tr(j.pass?"Révision réussie. La prochaine est programmée.":"Cette difficulté reste à revoir.")}</p><button class="btn" onclick="jeMenu()">${tr("Retour au journal")}</button>`:`<div class="bar"><i style="width:${100*j.i/j.qs.length}%"></i></div><p class="txt" translate="no">${esc(q.p)}</p>${j.done?`<div class="fb ${j.last===1?"ok":j.last>0?"pt":"ko"}"><b translate="no">${esc(q.a[0])}</b></div><button class="btn" onclick="jeNext()">${tr("Continuer")}</button>`:q.typed?`<input class="in" id="jein" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')jeAnswer()"><button class="btn" onclick="jeAnswer()">${tr("Vérifier")}</button>`:q.o.map((x,i)=>`<button class="opt" translate="no" onclick="jeAnswer(${i})">${esc(x)}</button>`).join("")}`}</div>`;
+ if(!end&&!j.done&&j.id.startsWith("p:")){const k=xkP(lg()).find(x=>x.id===j.id.slice(2));if(k)document.querySelector(".apWorkshop")?.insertAdjacentHTML("beforeend",`<details class="why"><summary>${tr("Rappel de la règle")}</summary><div class="whyb">${xkH(k)}</div></details>`)}
+}
+function jeAnswer(i){const j=JE,q=j?.qs[j.i];if(!q||j.done)return;let v=q.typed?document.getElementById("jein")?.value||"":q.o[i];if(!v?.trim())return;
+ let s=0;try{s=q.a.some(x=>EV.raw(x)===EV.raw(v))?1:q.typed&&q.kind!=="es2fr"?EV.grade(v,{ty:"type",es:q.a[0],acc:q.a,lv:j.e.level}).s:0}catch(e){}
+ j.last=s;j.ok+=s;if(q.typed){j.wn++;j.w+=s}j.done=true;j.results.push(s);jeDraw()}
+function jeResult(e,pass,d){if(!pass){e.wins=0;e.due=d;e.last=-1;return}
+ if(d===e.last)return;e.wins=Math.min(3,(e.wins||0)+1);e.last=d;e.due=d+[1,3,7][e.wins-1]}
+function jeNext(){const j=JE;if(!j||!j.done)return;j.i++;j.done=false;if(j.i===j.qs.length){j.pass=j.ok/j.qs.length>=.8&&j.wn>0&&j.w/j.wn>=.8;jeResult(j.e,j.pass,dayN());apMarkDay("errors")}jeDraw()}
+/* Reformulation : variantes existantes sélectionnées pour préserver le sens dans leur contexte.
+   Index XD stable, couples relus : pas d'alternative qui change une donnée (ex. café au lait, nombre, contrepartie).
+   Le moteur ne confond jamais un texte inconnu avec une erreur grammaticale : comparaison à une référence, auto-évaluation distincte. */
+const RF_SELECT=[[0,0],[1,0],[3,0],[4,0],[5,0],[6,1],[7,0],[10,0],[11,0],[12,0],[13,0],[16,0],[17,0],[18,0],[19,0],[22,0],[23,1],[30,0],[31,0]];
+const RF_EXTRA={
+ es:{25:"Por la cancelación de mi tren, tuve que esperar al siguiente.",29:"Comprendo su punto de vista; sin embargo, no creo que sea la mejor opción."},
+ ca:{25:"A causa de la cancel·lació del meu tren, vaig haver d'esperar el següent.",29:"Comprenc el seu punt de vista; tanmateix, no crec que sigui la millor opció."},
+ va:{25:"A causa de la cancel·lació del meu tren, vaig haver d'esperar el següent.",29:"Comprenc el seu punt de vista; tanmateix, no crec que siga la millor opció."},
+ gl:{25:"Pola cancelación do meu tren, tiven que esperar polo seguinte.",29:"Comprendo o seu punto de vista; porén, non creo que sexa a mellor opción."},
+ eu:{25:"Nire trena bertan behera geratu zenez, hurrengoaren zain egon behar izan nuen.",29:"Zure ikuspuntua ulertzen dut; hala ere, ez dut uste aukerarik onena denik."}
+};
+function rfBank(l,L){const a=xdP(l),sel=RF_SELECT.map(([i,v])=>({i,m:a[i]?.va[v]}));Object.entries(RF_EXTRA[l]||{}).forEach(([i,m])=>sel.push({i:+i,m}));return sel.filter(x=>x.m&&a[x.i]?.l<=L).map(x=>({i:x.i,l:a[x.i].l,c:a[x.i].cx,h:a[x.i].i,n:a[x.i].n,s:a[x.i].m,m:x.m})).filter(x=>nzI(x.s)!==nzI(x.m))}
+function rfGuide(i){return [0,5,6].includes(i)?"Utilise une demande plus complète, en restant poli.":i===18?"Adopte un ton plus familier, sans changer l’intention.":i===19?"Exprime le même conseil avec une autre construction.":i>=29?"Garde un ton professionnel et respectueux.":"Change la construction, en gardant les détails."}
+let RF=null;
+function rfStart(){apEnter();let a=rfBank(lg(),lv()),p=a.filter(x=>x.l===lv());RF={a:shuf(p.length>=3?p:a).slice(0,5),i:0,hint:false,done:false,val:"",result:"",known:0,own:0};rfDraw()}
+function rfMatch(v,x){if(!v.trim())return "empty";const b=EV.raw(v),s=EV.raw(x.s);if(EV.fold(b)===EV.fold(s))return "same";return b===EV.raw(x.m)?"known":"compare"}
+function rfDraw(){const r=RF;if(!r)return rfStart();const x=r.a[r.i];$.innerHTML=apHead(APL.reform)+`<p class="sub">${tr("Dis la même chose autrement. Garde le sens, sans recopier la phrase.")}</p>${!x?`<p><b>${r.known} ${tr("formulations de référence reconnues")}</b></p><p>${r.own} ${tr("formulations comparées par toi-même")}</p><button class="btn" onclick="tools()">${tr("Terminer")}</button>`:`<div class="bar"><i style="width:${100*r.i/r.a.length}%"></i></div><p class="skl">${esc(gl(x.c))}</p><p translate="no" class="sub">${esc(x.n)}</p><p class="txt" translate="no"><b>${esc(x.s)}</b></p><p class="sub">${esc(gl(x.h))}</p><p class="sub">${tr(rfGuide(x.i))}</p>${r.done?`<div class="mb"><p><b>${tr("Une autre formulation possible")}</b></p><p translate="no">${esc(x.m)}</p><p>${tr(r.result==="known"?"Formulation de référence reconnue.":r.result==="same"?"Tu as recopié la phrase initiale.":r.result==="skip"?"Proposition à retenir, sans note.":"Compare le sens et les détails : la formulation libre n’est pas notée automatiquement.")}</p>${r.val?`<p class="sub" translate="no">${esc(r.val)}</p>`:""}</div>${r.result==="compare"?`<button class="btn" onclick="rfNext(true)">${tr("J’ai conservé le sens")}</button><button class="btn ghost" onclick="rfNext(false)">${tr("Je dois encore m’entraîner")}</button>`:`<button class="btn" onclick="rfNext(false)">${tr("Continuer")}</button>`}`:`<textarea class="in" id="rfin" rows="3" maxlength="500" aria-label="${tr("Écris ta réponse…")}" autocomplete="off" spellcheck="false">${esc(r.val)}</textarea><button class="btn" onclick="rfCheck()">${tr("Comparer")}</button><button class="chip" onclick="rfHint()">${tr("Un indice")}</button> <button class="btn ghost" onclick="rfSkip()">${tr("Voir une proposition")}</button>${r.hint?`<p class="sub" translate="no">${esc(x.m.split(/\s+/).slice(0,2).join(" "))}…</p>`:""}`}`}</div>`}
+function rfHint(){if(!RF||RF.done)return;RF.val=document.getElementById("rfin")?.value||"";RF.hint=true;rfDraw()}
+function rfCheck(){const r=RF,x=r?.a[r.i];if(!x||r.done)return;r.val=(document.getElementById("rfin")?.value||"").trim();r.result=rfMatch(r.val,x);if(r.result==="empty")return;r.done=true;if(r.result==="known"&&!r.hint)r.known++;rfDraw()}
+function rfSkip(){if(!RF||RF.done)return;RF.val="";RF.result="skip";RF.done=true;rfDraw()}
+function rfNext(own){const r=RF;if(!r||!r.done)return;if(own&&r.result==="compare")r.own++;r.i++;r.hint=false;r.done=false;r.val="";r.result="";if(r.i===r.a.length)apMarkDay("reform");rfDraw()}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&LX?.busy){stopSp();LX.busy=false;LX.msg="";if(document.querySelector(".lxWorkshop"))lxDraw()}});
+
+new MutationObserver(()=>{if(LX&&!document.querySelector(".lxWorkshop")){if(LX.busy)stopSp();LX=null}}).observe(document.body,{childList:true,subtree:true});
+
 /* ===== Immersions à embranchements, hors ligne et indépendantes du relais IA =====
    Deux scénarios, cinq langues. Chaque obstacle propose plusieurs solutions valables, pas un QCM à réponse unique.
    Le texte libre est interprété uniquement comme intention : aucune note de grammaire ni preuve de transfert. */
