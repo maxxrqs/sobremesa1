@@ -13,8 +13,8 @@ def run_situation(b, base, ck):
       try{vxMan=async()=>({es:[{id:'one'},{id:'two'}]});axGet=async(l,t,v)=>{calls.push(v);return {b:{duration:1}}};plan=await lxPlan(a);axGet=async()=>null;miss=await lxPlan(a)}finally{vxMan=oldMan;axGet=oldGet;AX.manv=oldV}
       a.heard=true;lxDraw();while(a.i<a.questions.length){const q=a.questions[a.i];lxAnswer(q.o.indexOf(q.g))}
       const done=a.answers.every(Boolean)&&a.answers.length===3&&S.apx.es.listen===dayN();lxMenu();lxStart(0);lxReveal();lxAnswer(0);
-      return {lock,done,miss:miss===null,voices:plan.nv,alternating:calls.length===8&&calls.every((v,i)=>v===calls[i%2]),noGrade:LX.answers.length===0,overflow:document.documentElement.scrollWidth>innerWidth+1}}""")
-    ck('Écoute : deux voix alternées, verrou avant audio, manque non noté, transcription et mobile',z=={'lock':True,'done':True,'miss':True,'voices':2,'alternating':True,'noGrade':True,'overflow':False},z)
+      return {lock,done,miss:miss===null,voices:plan.nv,alternating:calls.length===8&&calls.every((v,i)=>v===calls[i%2]),noGrade:LX.answers.length===0,progressive:[1,2,3,4,5].every(n=>n===1||lxNoiseGain(n)>lxNoiseGain(n-1)),overflow:document.documentElement.scrollWidth>innerWidth+1}}""")
+    ck('Écoute : deux voix alternées, verrou avant audio, manque non noté, transcription et mobile',z=={'lock':True,'done':True,'miss':True,'voices':2,'alternating':True,'noGrade':True,'progressive':True,'overflow':False},z)
     z=pg.evaluate("""()=>{S.lang='es';S.lvl=2;build();R={mode:'lesson'};const q={ty:'type',key:'café',fr:'café',es:'café'};jeObserve(q,0,'xxx','café',null);const once=jeDue().length;jeObserve(q,0,'xxx','café',null);const e=jeDue()[0].e,d=dayN();const repeats=e.n===2&&e.items.length===1;
       jeMenu();jeStart(0);document.getElementById('jein').value='café';jeAnswer();jeNext();const done=JE.pass&&e.due===d+1&&e.wins===1;jeResult(e,true,d);const same=e.wins===1;jeResult(e,true,d+1);const next=e.wins===2&&e.due===d+4;jeResult(e,false,d+4);const reset=e.wins===0&&e.due===d+4;
       S.lang='ca';const isolated=jeDue().length===0;S.lang='es';const persisted=JSON.parse(JSON.stringify(S.je)).es['n:café:ee'].n===2;

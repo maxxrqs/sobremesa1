@@ -9867,10 +9867,11 @@ async function lxPlan(a){
  for(let i=0;i<lines.length;i++){const o=await axGet(a.l,axNk(lines[i]),vs[i%2]);if(!o?.b)return null;out.push(o.b)}
  return {buf:out,nv:new Set(vs).size}
 }
-function lxRoom(c,dest,t,end){
+const lxNoiseGain=L=>[.018,.028,.045,.068,.09][Math.max(1,Math.min(5,L))-1];
+function lxRoom(c,dest,t,end,L){
  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),x=b.getChannelData(0);let v=0;
  for(let i=0;i<x.length;i++){v=.86*v+.14*(Math.random()*2-1);x[i]=v}
- const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=b;s.loop=true;f.type="lowpass";f.frequency.value=720;g.gain.value=.055;s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(end);AX.srcs.push(s)
+ const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=b;s.loop=true;f.type="lowpass";f.frequency.value=720;g.gain.value=lxNoiseGain(L);s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(end);AX.srcs.push(s)
 }
 async function lxPlay(){const a=LX;if(!a)return;if(a.busy){stopSp();a.busy=false;a.msg="";return lxDraw()}
  stopSp();axUnlock();const tok=AU.tok;AU.id="lx";a.busy=true;a.msg="Chargement des enregistrements…";lxDraw();
@@ -9880,7 +9881,7 @@ async function lxPlay(){const a=LX;if(!a)return;if(a.busy){stopSp();a.busy=false
    if(c.state!=="running")await Promise.race([c.resume(),new Promise(r=>setTimeout(r,1500))]);if(!alive())return;if(c.state!=="running")return fail();
    a.nv=p.nv;a.msg="";AU.go=true;AU.ld=false;const gap=[.58,.44,.28,.20,.14][a.item.L-1],dest=c.destination;let t=c.currentTime+.12,last=null;AX.srcs=[];
    for(const b of p.buf){const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=1;s.connect(g);g.connect(dest);s.start(t);t+=b.duration+gap;AX.srcs.push(s);last=s}
-   if(a.noise)try{lxRoom(c,dest,c.currentTime+.12,t)}catch(e){}
+   if(a.noise)try{lxRoom(c,dest,c.currentTime+.12,t,a.item.L)}catch(e){}
    last.onended=()=>{if(!alive())return;stopSp();a.heard=true;a.busy=false;a.msg="Écoute terminée.";lxDraw()};lxDraw()
  }catch(e){fail()}
 }
