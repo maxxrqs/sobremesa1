@@ -1940,12 +1940,28 @@ function lsnGate(id){const z=S.lsn;if(!lsnDue()||z.gd===dk4())return false;const
   return true}
 function lsnSkip(id){if(S.lsn){S.lsn.gd=dk4();S.lsn.sn=dk4()}save();pstart(id)}
 function lsnLater(){if(S.lsn)S.lsn.sn=dk4();save();home()}
+/* Delai individuel : le carnet garde l'intervalle réellement prévu (ri).
+   Les boîtes historiques restent 0–5, les anciennes fiches ne changent pas.
+   Un rappel autonome confirmé après le délai peut dépasser la dernière boîte ;
+   une reconnaissance seule ne peut jamais l'allonger au-delà de son plafond initial. */
+function mkInterval(e,dif){return Math.max(1,Math.round(Number.isFinite(e.ri)&&e.ri>0?mkCl(e.ri,1,120):SRI[Math.max(1,e.b||0)]*(e.m||1)*MKDF[dif]))}
+function mkSchedule(e,dif,t,{ok,half,due,nw,a,el,oldI}){
+  if(ok&&due){
+    const base=Math.max(1,Math.round(SRI[e.b]*e.m*MKDF[dif]));
+    const strong=!nw&&a>=3&&e.p>=4&&el>=Math.max(1,oldI*.8);
+    const mature=strong&&e.b===5&&e.p===5;
+    e.ri=mature?mkCl(Math.max(base,Math.round(oldI*(e.m>=1.15?1.65:1.35))),1,120):
+      (a<3&&!nw?Math.min(base,Math.max(1,Math.round(oldI*1.25))):base);
+    e.d=t+e.ri;
+  }else if(half&&due){e.ri=1;e.d=t+1}
+  else if(!ok&&!half){e.ri=1;e.d=t}
+}
 function mkRec(key,q,s){
   try{if(R&&R.mode==="lesson"){lsnAdd(key);if(R.lr&&S.lsn.p)S.lsn.p=S.lsn.p.filter(x=>x!==key)}}catch(e){}
   S.sr=S.sr||{};const t=dayN(),nw=!S.sr[key],dif=mkDif(key),a=Math.max(MKA[q&&q.ty]||2,q&&q.rcM?2:0);/* sens retrouvé de mémoire = compréhension */
   const e=nw?{b:0,d:0,p:0,m:1,c:[0,0,0,0],n:0,k:0}:mkMig(Object.assign({},S.sr[key]),key);
   e.c=(e.c||[0,0,0,0]).slice();if(dif===3)e.j=(e.j||[0,0,0,0]).slice();
-  const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0;
+  const ok=s>=1,half=s>0&&s<1,due=nw||e.d<=t,el=e.s!=null?t-e.s:0,oldI=mkInterval(e,dif);
   /* 14/12 : révision échue d'une notion déjà suivie → rétention observée pour l'intervalle qui vient de s'écouler (boîte avant mise à jour) */
   const pv=e.p||0,frg=!nw&&(e.k||0)>0&&(pv<=1||e.b===0);if(!nw&&e.d<=t)try{dgRet(e.b||0,ok?1:half?.5:0)}catch(x){}if(ok&&q&&typeof APCFG!=="undefined"&&APCFG.ty.includes(q.ty))e.ph=(e.ph||0)+1;e.n=(e.n||0)+1;
   if(ok||half){/* une réponse réussie prouve aussi les compétences plus simples ; « presque » compte un cran en dessous */
@@ -1960,9 +1976,10 @@ function mkRec(key,q,s){
     else for(let P=Math.max(e.p+1,1);P<=Math.min(a,4);P++)e.c[P-1]=Math.max(0,(e.c[P-1]||0)-1);/* exercice plus exigeant que le palier : pas de recul, preuve partielle perdue */
     e.k=(e.k||0)+1}
   /* répétition espacée : même échelle de boîtes qu'avant (b), délais modulés par la facilité et la difficulté */
-  if(ok){if(due){e.b=Math.min(5,e.b+1);if(a>=Math.min(Math.max(e.p,1),3))e.m=mkCl(e.m+.08,.6,1.5);e.d=t+Math.max(1,Math.round(SRI[e.b]*e.m*MKDF[dif]))}}
-  else if(half){e.m=mkCl(e.m-.05,.6,1.5);if(nw)e.d=t+1}
-  else{e.b=0;e.d=t;e.m=mkCl(e.m-.15,.6,1.5)}
+  if(ok){if(due){e.b=Math.min(5,e.b+1);if(a>=Math.min(Math.max(e.p,1),3))e.m=mkCl(e.m+.08,.6,1.5)}}
+  else if(half){e.m=mkCl(e.m-.05,.6,1.5)}
+  else{e.b=0;e.m=mkCl(e.m-.15,.6,1.5)}
+  mkSchedule(e,dif,t,{ok,half,due,nw,a,el,oldI});
   e.m=Math.round(e.m*100)/100;e.s=t;delete e.g;S.sr[key]=e;
   /* quêtes reliées au carnet (14/12) : révision prévue réussie, notion fragile réussie, notion qui monte d'un palier */
   try{if(ok&&!nw&&due)qAdd("rv",1);if(ok&&frg)qAdd("frg",1);if((e.p||0)>pv&&pv>0)qAdd("up",1)}catch(x){}
@@ -1981,7 +1998,7 @@ function mkDue(){const n=dayN(),sr=S.sr||{},ix=mkIdx(),out=[];
   return out}
 /* priorité : urgence = retard rapporté au délai prévu (grandit chaque jour d'attente, donc aucune notion n'attend indéfiniment)
    + bonus de fragilité (une notion peu maîtrisée passe devant à retard égal) */
-function mkUrg(key){const e=mkGet(key)||{p:0,b:0,d:dayN(),m:1},I=Math.max(1,(SRI[e.b]||1)*(e.m||1));return (dayN()-e.d+1)/I+.6*(4-Math.min(e.p||0,4))}
+function mkUrg(key){const e=mkGet(key)||{p:0,b:0,d:dayN(),m:1},I=mkInterval(e,mkDif(key));return (dayN()-e.d+1)/I+.6*(4-Math.min(e.p||0,4))}
 function mkPri(a,b){return mkUrg(b.key)-mkUrg(a.key)||a.key.localeCompare(b.key)}
 const mkDueN=()=>{try{return mkDue().length}catch(e){return 0}};
 /* bilan du carnet (tests, et affichage dans un chantier suivant) */
@@ -2238,12 +2255,17 @@ async function axGet(l,t,v){
   const o={b,raw};if(AX.dec.size>150)AX.dec.delete(AX.dec.keys().next().value);AX.dec.set(kk,o);return o}
 function axStop(){try{AX.srcs.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}})}catch(e){}AX.srcs=[];try{if(AX.src){AX.src.onended=null;AX.src.stop()}}catch(e){}AX.src=null;try{if(AX.el){AX.el.onended=null;AX.el.onerror=null;AX.el.pause();AX.el=null}}catch(e){}}
 /* lecture de secours : balise <audio> (marche même si l'AudioContext est bloqué) */
+function axRate(){const x=Number(ST.get("sobrate"));return [.8,1,1.15].includes(x)?x:1}
+function axVaried(){return ST.get("sobvar")==="1"}
+function axVoiceOrder(l,ts){const p=vxPick(l),a=vxList(l).map(x=>x.id),vs=p?[p,...a.filter(x=>x!==p)]:a.slice();
+  if(axVaried()&&a.length>1&&ts.length===1){const i=Array.from(ts[0]).reduce((h,c)=>(Math.imul(h,31)+c.codePointAt(0))>>>0,0)%a.length;return [a[i],...vs.filter(x=>x!==a[i]),...(l==="es"&&!vs.includes("")?[""]:[])]}
+  if((l==="es"||!vs.length)&&!vs.includes(""))vs.push("");return vs}
 function axPlayEl(os,tok,done){
   let i=0;const next=()=>{
     if(AU.tok!==tok)return;
     if(i>=os.length){done();return}
     const o=os[i++];let u;try{u=URL.createObjectURL(new Blob([o.raw],{type:"audio/mpeg"}))}catch(e){done();return}
-    const el=IOSW&&AX.pel?AX.pel:new Audio(u);if(el===AX.pel){el.src=u;try{el.currentTime=0}catch(e){}}AX.el=el;el.volume=1;
+    const el=IOSW&&AX.pel?AX.pel:new Audio(u);if(el===AX.pel){el.src=u;try{el.currentTime=0}catch(e){}}AX.el=el;el.volume=1;el.playbackRate=axRate();el.preservesPitch=true;
     const nx=()=>{try{URL.revokeObjectURL(u)}catch(e){}setTimeout(next,i<os.length?200:0)};
     el.onended=nx;el.onerror=()=>{AX.why="el";nx()};
     const pr=el.play();if(pr&&pr.then)pr.then(()=>{AU.go=true;AU.ld=false;auSync()},()=>{AX.why="blocked";nx()});
@@ -2254,7 +2276,7 @@ function axPlayEl(os,tok,done){
 async function axPlay(texts,tok,done){
   const l=lg(),ts=texts.map(axNk);AX.why="";
   if(!AX.manv){const m=await vxMan();AX.manv=m||{}}
-  const p=vxPick(l),vs=[];if(p)vs.push(p);vxList(l).forEach(x=>{if(x.id!==p)vs.push(x.id)});if(l==="es"||!vs.length)vs.push("");
+  const vs=axVoiceOrder(l,ts);
   const BIG=ts.length>6,head=BIG?ts.slice(0,4):ts;let os=null,v0="";
   try{for(const v of vs){if(AU.tok!==tok)return true;const r=await Promise.all(head.map(t=>axGet(l,t,v)));if(r.every(Boolean)){os=r;v0=v;break}}}catch(e){AX.why="err";return false}
   if(!os)return false;
@@ -2263,7 +2285,7 @@ async function axPlay(texts,tok,done){
   const c=axCtx();let ok=!!c&&os.every(o=>o.b);
   if(ok&&c.state!=="running"){try{await Promise.race([c.resume(),new Promise(r=>setTimeout(r,450))])}catch(e){}ok=c.state==="running"}
   if(AU.tok!==tok)return true;
-  if(!ok){if(os.every(o=>o.raw&&o.raw.byteLength)){axPlayEl(os,tok,done);return true}return false}
+  if(!ok||(!BIG&&axRate()!==1&&os.every(o=>o.raw&&o.raw.byteLength))){if(os.every(o=>o.raw&&o.raw.byteLength)){axPlayEl(os,tok,done);return true}return false}
   /* planification exacte sur l'horloge audio : pas de trous ni de dérive entre les clips */
   try{if(!AX.cp){AX.cp=c.createDynamicsCompressor();AX.cp.threshold.value=-8;AX.cp.knee.value=6;AX.cp.ratio.value=8;AX.cp.connect(c.destination)}}catch(e){}
   const out=AX.cp||c.destination;let t=c.currentTime+.04;AX.srcs=[];
@@ -2333,7 +2355,7 @@ function aud(id,texts){const was=AU.id===id;stopSp();if(was||!texts||!texts.leng
     try{speechSynthesis.resume()}catch(e){}
     const droid=/android/i.test(navigator.userAgent);let started=false,done=false;UQ.length=0;
     const to=setTimeout(()=>{if(!started&&!done&&AU.tok===tok){done=true;try{speechSynthesis.cancel()}catch(x){}rej("nostart")}},IOSW?3500:2200);
-    texts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(ttsSan(t));u.lang=sv.lang;if(sv.v&&!droid)u.voice=sv.v;u.rate=texts.length===1&&t.split(/\s+/).length<3?.92:1;
+    texts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(ttsSan(t));u.lang=sv.lang;if(sv.v&&!droid)u.voice=sv.v;u.rate=axRate()*(texts.length===1&&t.split(/\s+/).length<3?.92:1);
       u.onstart=()=>{started=true;AU.go=true;AU.ld=false;clearTimeout(to);auSync()};
       u.onend=()=>{if(i===texts.length-1&&!done){done=true;clearTimeout(to);res()}};
       u.onerror=e=>{if(done)return;const er=e&&e.error;if(er==="canceled"||er==="interrupted"){done=true;clearTimeout(to);res();return}done=true;clearTimeout(to);rej(started?"sysend":"syserr:"+er)};
@@ -5395,7 +5417,7 @@ let TLS=0;function tools(){TLS=Date.now();LK2=0;
   INL=0;stopSp();SCR="home";axWarm();
   const C=(ic,lab,f,al)=>`<button class="hsc" onclick="${f}"${al?` aria-label="${al}"`:""}><i>${ic}</i>${lab}</button>`;
   const tl=Object.keys(D).map(t=>{const c=D[t].filter(w=>(w[2]||1)===lv()),m=Math.round(100*c.filter(w=>(S.sc[w[0]]||0)>=3).length/c.length);return `<button class="hsc" onclick="start('${t}')"><b>${t}</b><span class="bar"><i style="width:${m}%"></i></span><small>${m}%</small></button>`}).join("");
-  $.innerHTML=head()+tabs("tools")+notes()+`<h2 class="ptitle">${tr("Outils")}</h2><h3 style="margin-top:6px">${tr("Consulter")}</h3><div class="tch">${C("📋","Listes","go('lists')")}${C("🔄","Conjugaison","go('conj')")}${C("⚡","Exceptions","go('exc')")}${C("💬","Expressions","go('expr')")}${C("🌐","Traducteur","go('trad')")}</div><h3>${tr("S'entraîner")}</h3><button class="theme rev" onclick="start('Révision')"><b>Réviser</b><span>${mkDueN()?tr("À revoir aujourd'hui : {0}",mkDueN()):tr("Révision libre, sans fin")}</span></button><button class="theme mix go" style="width:100%" onclick="start('Mélange')"><b>Mélange</b>Un peu de tout, adapté à ton niveau</button><div class="tsk">${C("📖",tr("Lire"),"start('CE')","Compréhension écrite")}${C("🎧",tr("Écouter"),"start('CO')","Compréhension orale")}${C("✍️",tr("Écrire"),"start('EE')","Expression écrite")}${C("🎤",tr("Parler"),"start('EO')","Expression orale")}</div>${SR?"":`<p class="skl">Micro indisponible : exercices écrits à la place</p>`}<details class="more"><summary>${tr("Plus d'exercices")}</summary><div class="tch" style="margin-top:10px">${C("🔄","Conjugaison","start('Conjugaison')")}${C("📋","Listes","start('Listes')")}${C("⚡","Exceptions","start('Exceptions')")}${C("💬","Expressions","start('Expressions')")}${C("🗣️",tr("Phrases"),"start('Frases')")}</div><h3 style="margin:16px 0 0">${tr("Par thème")}</h3><div class="tth">${tl}</div></details>`;
+  $.innerHTML=head()+tabs("tools")+notes()+`<h2 class="ptitle">${tr("Outils")}</h2><h3 style="margin-top:6px">${tr("Consulter")}</h3><div class="tch">${C("📋","Listes","go('lists')")}${C("🔄","Conjugaison","go('conj')")}${C("⚡","Exceptions","go('exc')")}${C("💬","Expressions","go('expr')")}${C("🌐","Traducteur","go('trad')")}</div><h3>${tr("S'entraîner")}</h3><button class="theme mix" onclick="axLab()"><b>${tr("Atelier de prononciation")}</b><span>${tr("Écoute, enregistre-toi et compare.")}</span></button><button class="theme rev" onclick="start('Révision')"><b>Réviser</b><span>${mkDueN()?tr("À revoir aujourd'hui : {0}",mkDueN()):tr("Révision libre, sans fin")}</span></button><button class="theme mix go" style="width:100%" onclick="start('Mélange')"><b>Mélange</b>Un peu de tout, adapté à ton niveau</button><div class="tsk">${C("📖",tr("Lire"),"start('CE')","Compréhension écrite")}${C("🎧",tr("Écouter"),"start('CO')","Compréhension orale")}${C("✍️",tr("Écrire"),"start('EE')","Expression écrite")}${C("🎤",tr("Parler"),"start('EO')","Expression orale")}</div>${SR?"":`<p class="skl">Micro indisponible : exercices écrits à la place</p>`}<details class="more"><summary>${tr("Plus d'exercices")}</summary><div class="tch" style="margin-top:10px">${C("🔄","Conjugaison","start('Conjugaison')")}${C("📋","Listes","start('Listes')")}${C("⚡","Exceptions","start('Exceptions')")}${C("💬","Expressions","start('Expressions')")}${C("🗣️",tr("Phrases"),"start('Frases')")}</div><h3 style="margin:16px 0 0">${tr("Par thème")}</h3><div class="tth">${tl}</div></details>`;
 }
 
 /* ---- parcours guidé ---- */
@@ -6465,7 +6487,7 @@ function eoGrade(alts,target,L,o){
   else if(o.conf>0&&(o.conf<.2||!full&&o.conf<.4)){u="conf";um=tr("Reconnaissance peu sûre (« {0} »). Redis plus près du micro, sans bruit autour.",best.heard)}
   const pr=R2.filter(x=>x.kind==="near").map(x=>q(x.t)),gr=R2.filter(x=>x.kind==="gram").map(x=>q(x.h)+" → "+q(x.t)),ms=R2.filter(x=>x.kind==="miss"&&x.t.length>2).map(x=>q(x.t));
   const n=[];if(negAdd.length)n.push(tr("Tu as ajouté {0} : le sens change.",negAdd.map(q).join(", ")));if(negMiss.length)n.push(tr("Sans {0}, le sens change.",negMiss.map(q).join(", ")));
-  if(pr.length)n.push(tr("Prononciation à travailler : {0}.",pr.join(", ")));if(gr.length)n.push(tr("Mot différent entendu : {0} (vérifie la forme ou la terminaison).",gr.join(", ")));if(ms.length)n.push(tr("Non reconnu : {0}.",ms.join(", ")));
+  if(pr.length)n.push(tr("Mots reconnus approximativement : {0}.",pr.join(", ")));if(gr.length)n.push(tr("Mot différent entendu : {0} (vérifie la forme ou la terminaison).",gr.join(", ")));if(ms.length)n.push(tr("Non reconnu : {0}.",ms.join(", ")));
   if(s<1&&best.heard)n.push(tr("J'ai entendu : « {0} ».",best.heard));if(n.length&&!full)n.push(tr("Astuce : réécoute le modèle, puis répète en détachant les mots."));
   return{s,full,pct:Math.round(s*100),msg:n.join(" "),heard:best.heard,score:full?1:s>=.45?Math.max(.3,Math.min(.75,s*.8)):0,u,um,cm:cm.length}
 }
@@ -6512,12 +6534,12 @@ function mkEO(ty,l){
 function repShow(){if(R.q&&R.q.hide){R.q.hide=0;draw()}}
 function oralCheck(alts,m){
   const q=R.q,tg=q.ty==="speakQ"?q.models:[q.es];let best=null;
-  for(const t of tg){const g=eoGrade(alts,t,lv(),Object.assign({need:q.ty==="speakC"?q.g:null},m||{}));if(!best||g.s>best.s)best=g}
+  for(const t of tg){const g=eoGrade(alts,t,R.mode==="test"?(q.lv||lv()):lv(),Object.assign({need:q.ty==="speakC"?q.g:null},m||{}));if(!best||g.s>best.s)best=g}
   /* réponse incertaine : on redemande (une fois ; toujours si la langue entendue n'est pas la bonne) au lieu de valider ou pénaliser */
   if(best.u==="lang"){R.uq=q;const f=document.getElementById("fb");if(f)f.innerHTML=eoUns(best,"recType()","rec()");return}
   const mm=best.pct+" % "+tr("reconnu")+(best.msg?" · "+best.msg:"");
   fin(best.score,best.score>0?tg[0]:tg[0]+" · "+mm,q.ty==="speakF"?q.key:null,mm);
-  if(q.ty==="speakF"||q.ty==="speakQ"||q.ty==="speakC")try{speak(q.es)}catch(e){}
+  if(R.mode!=="test"&&(q.ty==="speakF"||q.ty==="speakQ"||q.ty==="speakC"))try{speak(q.es)}catch(e){}
 }
 function chkR(){
   const q=R.q,i=document.getElementById("ti");if(R.done||!i||!i.value.trim())return;i.disabled=true;
@@ -6743,7 +6765,7 @@ function noListen(){
 }
 /*NOSP (05/12) : « Passer » sur un exercice oral — comme « Je n'arrive pas à écouter » : l'exercice est annulé (jamais noté) et remplacé tout de suite par un exercice sans oral, pour qu'un apprenant sans micro ou dans un lieu public puisse encore valider l'étape (7/10). En test de niveau, on passe la question comme avant.*/
 function noSpeak(){
-  if(!R||R.done||!R.q)return;if(R.mode==="test")return adv();
+  if(!R||R.done||!R.q)return;if(R.mode==="test")return tskip();
   const isO=ty=>TYK[ty]==="eo";if(!isO(R.q.ty))return adv();
   R.q.void=1;R.done=true;try{stopSp()}catch(x){}
   let n=null;
@@ -6907,11 +6929,11 @@ let NOPHR=0;try{NOPHR=localStorage.getItem("sob-nophr")==="1"?1:0}catch(e){}
 function srBias(r,q){if(NOPHR||!q||!window.SpeechRecognitionPhrase||!("phrases" in r))return;
   try{const tg=[...new Set([...(q.models||[]),q.es,q.ty==="speakC"?q.g:null].filter(Boolean))],ws=[...new Set(tg.flatMap(t=>String(t).toLowerCase().replace(/[¿¡?!.,;:"«»()]/g," ").split(/\s+/)).filter(w=>w.length>=3))].slice(0,30);
     r.phrases=[...tg.slice(0,5).map(t=>new SpeechRecognitionPhrase(String(t).replace(/[¿¡]/g,""),6)),...ws.map(w=>new SpeechRecognitionPhrase(w,3))]}catch(e){}}
-function recType(){const q=R.q;if(!q||R.done)return;R.q=q.ty==="speakQ"?{ty:"replyQ",npc:q.npc,hint:q.hint,models:q.models,es:q.es,fr:q.fr,say:q.say,sol:q.sol,key:null}:q.ty==="rep"?{ty:"dict",fr:q.fr,es:q.es,say:q.es,key:null,sol:q.sol}:{ty:"type",fr:q.fr,es:q.es,say:q.es,key:null,sol:q.sol};draw()}
+function recType(){const q=R.q;if(!q||R.done)return;if(R.mode==="test"&&q.ptVoice)return tskip();R.q=q.ty==="speakQ"?{ty:"replyQ",npc:q.npc,hint:q.hint,models:q.models,es:q.es,fr:q.fr,say:q.say,sol:q.sol,key:null}:q.ty==="rep"?{ty:"dict",fr:q.fr,es:q.es,say:q.es,key:null,sol:q.sol}:{ty:"type",fr:q.fr,es:q.es,say:q.es,key:null,sol:q.sol};draw()}
 async function rec(){
   if(SRC){try{SRC.stop()}catch(e){}return}
   const fb=document.getElementById("fb");
-  const r=new SR();r.lang=LANGS[lg()].s;r.maxAlternatives=10;srBias(r,R.q);
+  const r=new SR();r.lang=LANGS[lg()].s;r.maxAlternatives=10;if(R.mode!=="test")srBias(r,R.q);
   fb.innerHTML=`<p class="sub">${spinT(tr("Je t'écoute"))}</p>`+VZ.html();if(IOSW)stopSp();
   const pre=IOSW?"":await micPre();if(pre){fb.innerHTML=micErr(pre,"recType()","rec()");return}
   VZ.start(r);srAttach(r,(alts,m)=>{if(R.done)return;R.mf=0;oralCheck(alts,m)},
@@ -6991,7 +7013,7 @@ function endCore(){
   if(R.pid){S.sh=S.sh||{};const hk=lg()+":"+lv();(S.sh[hk]=S.sh[hk]||[]).push(R.ok);if(S.sh[hk].length>12)S.sh[hk].shift()}const up=0;save();const rdy=lvReady(),nv=!!(R.pid&&R.ok<7&&((S.pth||{})[pthK(R.pid)]||0)<6);
   $.innerHTML=head()+`<div class="q end win">${notes()}<div class="wm">${mas(R.ok>=7?"bravo":R.ok<=3?"triste":"content",150)}</div><div class="stars">${[1,2,3].map(n=>`<svg class="st${R.ok>=(n===1?4:n===2?7:9)?" on":""}" style="--d:${n*.22+.3}s" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.6 9.4l6.5-.8z"/></svg>`).join("")}</div><div class="big"><span class="cu" data-to="${R.nq?R.okr:R.ok}">0</span>/${R.nq||10}</div><div class="chips2"><span class="pill xp">+<span class="cu" data-to="${R.xp+bonus}">0</span> XP</span><span class="pill fl">🔥 ${curStreak()}</span>${bonus?`<span class="pill">${tr("série parfaite !")}</span>`:""}</div>${up?`<p><b>${tr("Niveau supérieur débloqué : {0} 🎉",NL[lv()])}</b></p>`:""}${pm}${rdy?`<p><b>🎓 ${tr(CL.bt,NL[lv()].split(" ")[0])}</b></p><button class="btn" onclick="lvTest()">${gl(CL.bgo)}</button><br>`:""}${R.ok<7&&R.rec&&R.rec.length?`<button class="btn erb" onclick="erShow()">🔍 ${tr("Voir mes erreurs")}</button><br>`:""}${R.pid?(nv?`<button class="btn dis" aria-disabled="true" onclick="endErr()">${tr("Continuer le parcours")}</button><br>`:`<button class="btn" onclick="pathCont()">${tr("Continuer le parcours")}</button><br>`):""}<button class="btn${R.pid&&!nv?" ghost":""}" onclick="${R.pid||R.back?`pstart('${R.pid||R.back}')`:`start('${R.t}'${R.cat?","+JSON.stringify(R.cat).replace(/"/g,"&quot;"):""})`}">${R.back?((R.lr||R.xk)?tr("Continuer le parcours"):R.cons?tr("Passer à l'étape"):tr("Retenter l'étape")):nv?"🔁 "+tr("On ressaye"):"Encore une série"}</button><br>${mrv}<button class="btn ghost" onclick="home()">Changer de thème</button></div>`;try{stopSp()}catch(e){}setTimeout(()=>{try{FX.play(up?"level":R.ok>=7?"win":R.ok<=3?"bad":"good")}catch(e){}},180);if(up||R.ok>=10)FX.confetti();cuRun();if(UNLQ){const u=UNLQ;UNLQ=null;/* lot 2 (05/12) : la fin allégée la montre après le ticket */if(typeof window.celAfter==="function")window.celAfter(()=>unitCelebrate(u));else setTimeout(()=>unitCelebrate(u),900)}
 }
-/* Test de niveau : banque rédigée sur le modèle des épreuves DELE / Instituto Cervantes (A1 → B1).
+/* Test de niveau : banque rédigée sur le modèle des épreuves DELE / Instituto Cervantes (A1 → C1, extensions B2/C1 plus bas).
    c = phrase à compléter (grammaire/lexique), r = compréhension écrite, l = compréhension orale, y = production écrite, d = dictée.
    Pour c / r / l : la 1re option est la bonne (mélangées à l'affichage). */
 const PTB={es:[
@@ -7094,39 +7116,49 @@ function ptGen(l){
 /* évaluation finale d'un niveau : uniquement des questions dont le vocabulaire et les temps ont été enseignés dans le parcours */
 const ptTxt=it=>{const k=it[1],f=it[2];return k==="c"?f.replace("_____",it[3][0]):k==="y"?it[3][0]:f};
 function ptFill(l,ty){const sv=R,kn=pqKn(pqData(),l,pqEnd(l));R={mode:"lesson",t:"Mélange",n:0,kn,pp:kn.ph.slice(0,40),ws:kn.kw.filter(w=>(w[2]||1)===l)};try{return mkQ0(ty,0)}catch(e){return null}finally{R=sv}}
+/* Deux productions orales distinctes des traductions écrites, à partir de dialogues du corpus.
+   Pas de modèle affiché ni de biais ASR pendant un test ; aucun nouvel audio requis. */
+function ptOral(l,cap){
+  if(!SR)return [];
+  const bank=xdP(lg()).filter(z=>z.l===l&&(!cap||[z.n,z.m].every(t=>pqRank(t,"").r<=pqEnd(l)))),out=[],seen=new Set();
+  for(const z of shuf(bank)){if(seen.has(z.n)||!z.m||!z.i)continue;seen.add(z.n);out.push({ty:"speakQ",npc:z.n,hint:gl(z.i),models:[z.m,...z.va],es:z.m,fr:gl(z.i),say:z.n,sol:z.m,key:null,lv:l,wt:2,ptVoice:1});if(out.length===2)break}
+  return out;
+}
 function ptList(l,cap){
   if(cap){const ok=it=>pqRank(ptTxt(it),it[1]==="r"?it[3]+" "+it[4].join(" "):"").r<=pqEnd(l),M={c:"cloze",r:"read",l:"listenP",y:"type",d:"dict"},out=[],seen=new Set();
     const bank=(PTB[lg()]||[]).filter(x=>x[0]===l&&ok(x));
     PT_Q.forEach(([k,n])=>{const a=shuf(bank.filter(x=>x[1]===k)).slice(0,n);a.forEach(x=>out.push(ptQ(x)));
       for(let i=a.length,t=0;i<n&&t<30;t++){const q=ptFill(l,M[k]);if(!q)break;const key=q.key||q.es||q.txt||q.say||"";if(seen.has(key))continue;seen.add(key);q.lv=l;q.wt=(q.ty==="type"||q.ty==="dict"||q.ty==="build")?2:1;if(q.ty==="type"||q.ty==="dict")q.acc=[q.es];out.push(q);i++}});
-    return shuf(out)}
+    return shuf(out).concat(ptOral(l,cap))}
   if(PTB[lg()]){
     const bank=PTB[lg()].filter(x=>x[0]===l),out=[];
     PT_Q.forEach(([k,n])=>{shuf(bank.filter(x=>x[1]===k)).slice(0,n).forEach(x=>out.push(ptQ(x)))});
-    return out;
+    return out.concat(ptOral(l,cap));
   }
-  return shuf(ptGen(l));
+  return shuf(ptGen(l)).concat(ptOral(l,cap));
 }
 
 function test(from,cap){LK2=1;SCR="home";const f=from>1?from:1;R={mode:"test"};T={l:f,list:ptList(f,cap),i:0,p:0,m:0,skip:0,skipAll:0,res:{},pass:0,k:{},from:from?f:0,cap:cap?1:0};tnext()}
 function tnext(){
   if(T.i>=T.list.length)return tstage();
-  if(T.i>=4){const rem=T.list.slice(T.i),wR=rem.reduce((a,q)=>a+(q.wt||1),0),pen=rem.reduce((a,q)=>a+(q.o&&q.o.length>1?(q.wt||1)/(q.o.length-1):0),0),den=T.m+wR;
-    const th=T.cap?PASS_FIN:.6;if(den>0&&((T.p+wR)/den<th||(T.i>=6&&(T.p-pen)/den>=th)||(T.i>=6&&T.m>=7&&T.p/T.m>=.9)))return tstage()}
+  if(!T.cap&&T.i>=4&&T.list.every(q=>!q.ptVoice)){const rem=T.list.slice(T.i),wR=rem.reduce((a,q)=>a+(q.wt||1),0),den=T.m+wR;
+    const th=.6;if(den>0&&(T.p+wR)/den<th)return tstage()}
   R.q=T.list[T.i];show();
 }
 function tstage(){
   const sc=T.m>0?Math.max(0,T.p)/T.m:0;T.res[T.l]={sc,n:T.list.length-T.skip};
   /* PROG-v2 : test de passage — aucune compétence évaluée (au moins 2 questions) sous 50 % */
-  const skOk=!T.cap||Object.keys(T.k||{}).every(k=>{const z=T.k[k];return !z||z.n<2||z.c/z.n>=.5});T.res[T.l].skOk=skOk;
-  if(sc>=(T.cap?PASS_FIN:.6)&&skOk){T.pass=T.l;if(T.l<5&&!T.cap){const l=T.l+1,ls=ptList(l);if(ls.length){T.l=l;T.list=ls;T.i=0;T.p=0;T.m=0;T.skip=0;return tnext()}}}
+  const assessed=["ce","co","ee"].every(k=>T.k[k]&&T.k[k].n>=2);
+  const skOk=assessed&&["ce","co","ee","eo"].every(k=>{const z=T.k[k];return k==="eo"&&(!z||z.n<2)||!!z&&z.c/z.n>=.5});
+  T.res[T.l].skOk=skOk;T.res[T.l].skills=JSON.parse(JSON.stringify(T.k||{}));
+  if(sc>=(T.cap?PASS_FIN:.6)&&skOk){T.pass=T.l;if(T.l<5&&!T.cap){const l=T.l+1,ls=ptList(l);if(ls.length){T.l=l;T.list=ls;T.i=0;T.p=0;T.m=0;T.skip=0;T.k={};return tnext()}}}
   tend();
 }
 function tskip(){if(R.done)return;R.done=true;T.skip++;T.skipAll++;adv()}
 function tidk(){if(R.done)return;R.idk=1;fin(false,R.q.sol,null)}
 /* 2.5 (14/12) : le test de passage (sans aide) montre aussi le résultat de chaque compétence évaluée */
 function tkHtml(){try{const ks=Object.keys(T.k||{}).filter(k=>T.k[k]&&T.k[k].n>0);if(!ks.length)return "";
-  return `<p class="skl">${tr("Résultats par compétence")} : ${ks.map(k=>`${gl(SK[k]||k)} <b>${Math.round(100*Math.max(0,T.k[k].c)/T.k[k].n)} %</b>`).join(" · ")}</p>`}catch(e){return ""}}
+  return `<p class="skl">${tr("Résultats par compétence")} : ${ks.map(k=>`${gl(SK[k]||k)} <b>${Math.round(100*Math.max(0,T.k[k].c)/T.k[k].n)} %</b>`).join(" · ")}</p>${!T.k.eo||T.k.eo.n<2?`<p class="sub">${tr("Expression orale : non évaluée (micro ou réponses insuffisantes).")}</p>`:`<p class="sub">${tr("Expression orale : reconnaissance des réponses, pas une mesure de l’accent.")}</p>`}`}catch(e){return ""}}
 function tend(){
   if(T.from&&T.pass<T.from){
     const hadRat=(S.rat||{})[lg()]&&S.rat[lg()].lvl===lv(),rat=hadRat||mainDone();if(rat)mkRat();
@@ -7140,8 +7172,8 @@ function tend(){
   FX.play("level");
   if(T.cap){const v=Math.round(T.res[T.pass].sc*100);$.innerHTML=head()+`<div class="q end">${mas("bravo",110)}<p>${gl(CL.ok1)}</p><div class="big" style="font-size:32px">${NL[T.pass]}</div><p>${tr(CL.ok2,`<b>${NL[S.lvl]}</b>`)}</p><p class="skl">${NL[T.pass]} : <b>${v} %</b> ✅</p>${tkHtml()}<button class="btn" onclick="home()">${gl(CL.ok3)}</button></div>`;try{FX.confetti()}catch(e){}return}
   const nxt=T.res[T.pass+1],part=!T.pass&&T.res[1]&&T.res[1].sc>=.35?`<p class="skl">${tr("Tu connais déjà quelques bases : le niveau A1 est en cours d'acquisition.")}</p>`:"";
-  const rows=[1,2,3,4,5].filter(l=>T.res[l]).map(l=>{const r=T.res[l],v=Math.round(r.sc*100);return `${NL[l]} : <b>${v} %</b> ${r.sc>=.6?"✅":"—"}`}).join("<br>");
-  $.innerHTML=head()+`<div class="q end">${mas("bravo",110)}<p>${tr("Niveau estimé")}</p><div class="big" style="font-size:32px">${NL[Math.max(1,T.pass)]}</div>${part}${T.pass&&!solid?`<p class="skl">${tr("Palier validé de justesse : on le consolide avant de passer au suivant.")}</p>`:""}<p>${tr("Les exercices se concentrent maintenant sur {0}, avec plus d'entraînement sur tes points faibles.",`<b>${NL[S.lvl]}</b>`)}</p>${S.lvl>1?`<p class="skl">${tr("Les mots des niveaux précédents sont comptés comme déjà vus : ils reviennent en révision, pas en découverte.")}</p>`:""}<p class="skl">${rows}</p><p class="skl">${tr("Score par palier, corrigé du hasard : une mauvaise réponse fait perdre des points, « Je ne sais pas » n'en fait pas perdre. Il faut 60 % pour valider un palier.")}</p>${T.skipAll?`<p class="skl">${tr("{0} question(s) d'écoute ignorée(s) : l'écoute n'a pas été testée à fond.",T.skipAll)}</p>`:""}${T.pass===5?`<p class="skl">${tr("Tu as validé tous les paliers, jusqu'au C1 : excellent niveau !")}</p>`:""}<button class="btn" onclick="obNext()">${tr("Commencer")}</button></div>`;
+  const rows=[1,2,3,4,5].filter(l=>T.res[l]).map(l=>{const r=T.res[l],v=Math.round(r.sc*100);return `${NL[l]} : <b>${v} %</b> ${r.sc>=.6&&r.skOk?"✅":"—"}`}).join("<br>");
+  $.innerHTML=head()+`<div class="q end">${mas("bravo",110)}<p>${tr("Niveau estimé")}</p><div class="big" style="font-size:32px">${NL[Math.max(1,T.pass)]}</div>${part}${T.pass&&!solid?`<p class="skl">${tr("Palier validé de justesse : on le consolide avant de passer au suivant.")}</p>`:""}<p>${tr("Les exercices se concentrent maintenant sur {0}, avec plus d'entraînement sur tes points faibles.",`<b>${NL[S.lvl]}</b>`)}</p>${S.lvl>1?`<p class="skl">${tr("Les mots des niveaux précédents sont comptés comme déjà vus : ils reviennent en révision, pas en découverte.")}</p>`:""}<p class="skl">${rows}</p>${tkHtml()}<p class="skl">${tr("Score par palier, corrigé du hasard : une mauvaise réponse fait perdre des points, « Je ne sais pas » n'en fait pas perdre. Il faut 60 % pour valider un palier.")} ${tr("Chaque compétence écrite et d’écoute exige deux réponses et au moins 50 %.")}</p>${T.skipAll?`<p class="skl">${tr("Questions ignorées")}: ${T.skipAll}</p>`:""}${T.pass===5?`<p class="skl">${tr("Tu as validé tous les paliers, jusqu'au C1 : excellent niveau !")}</p>`:""}<button class="btn" onclick="obNext()">${tr("Commencer")}</button></div>`;
 }
 const XI=/*XI*/{es:`S|a1mercado|1|Au marché|Tu fais tes courses au marché : des oranges et du fromage.|Vendeuse
 T|a1mercado|Buenos días, ¿qué desea?|Salue et demande six oranges.|Buenos días, seis naranjas, por favor.|Hola, seis naranjas, por favor.;;Buenos días, quiero seis naranjas.|Buenas noches, seis naranjas, de nada.;;Buenos días, me llamo seis naranjas.;;Adiós, seis naranjas, gracias.|seis;naranjas
@@ -9729,6 +9761,111 @@ let CV=null;
 const cvOK=()=>typeof claude!=="undefined";
 async function cvSamp(){if(!TSAMP){try{TSAMP=await withTimeout(Promise.resolve().then(()=>claude.use("sample")),8000)}catch(e){TSAMP=undefined}}return TSAMP||null}
 const SC_MAP={cafe:0,banco:1,medico:2,piso:3};
+/* ===== Atelier oral : lecture, comparaison privée et voix variées ===== */
+let LAB=null;
+function axLabStop(discard=true){
+  const a=LAB;if(!a)return;
+  clearTimeout(a.tm);a.tm=null;
+  if(discard){LAB=null;if(a.url)URL.revokeObjectURL(a.url)}
+  if(a.rec&&a.rec.state!=="inactive")try{a.rec.stop()}catch(e){}
+  if(discard||!a.rec||a.rec.state==="inactive")a.stream?.getTracks().forEach(t=>t.stop());
+}
+function axLab(){
+  axLabStop();stopSp();const L=lg(),p=PH.filter(x=>x[2]===lv()&&String(x[0]).split(" ").length>=3);
+  const a=LAB={l:L,items:shuf(p.length?p:PH).slice(0,20),i:0,url:"",stream:null,rec:null};
+  axLabDraw();
+}
+function axLabDraw(){
+  const a=LAB;if(!a)return;
+  const x=a.items[a.i];if(!x)return tools();
+  $.innerHTML=head()+`<div class="q axlab"><button class="chip" onclick="axLabStop();tools()">← ${tr("Retour")}</button>
+   <h2>${tr("Atelier de prononciation")}</h2><p class="sub">${tr("Compare ton rythme et ton intonation au modèle. Aucune note automatique.")}</p>
+   <p class="w" translate="no">${esc(x[0])}</p><p class="sub">${esc(gl(x[1]))}</p>
+   <div class="mb"><p><b>${tr("Vitesse d’écoute")}</b></p>${[.8,1,1.15].map(v=>`<button class="chip${axRate()===v?" on":""}" aria-pressed="${axRate()===v}" onclick="axLabRate(${v})">×${v}</button>`).join(" ")}
+   <button class="chip${axVaried()?" on":""}" aria-pressed="${axVaried()}" onclick="axLabVar()">${tr("Voix variées")}</button>
+   <button class="btn" onclick="axLabListen()">🔊 ${tr("Écouter le modèle")}</button>
+   <p class="sub">${tr("Voix de synthèse ou enregistrements disponibles selon la langue.")}</p></div>
+   <div id="labrec"><button class="btn" onclick="axLabRecord()">🎤 ${tr("M’enregistrer")}</button><p class="sub">${tr("Maximum 30 secondes. Ton enregistrement reste sur cet appareil et disparaît en quittant l’atelier.")}</p></div>
+   <div id="labmsg" role="status"></div><button class="btn ghost" onclick="axLabNext()">${tr("Phrase suivante")}</button></div>`;if(a.url)axLabShowRec(a);
+}
+function axLabShowRec(a){
+  const z=document.getElementById("labrec"),m=document.getElementById("labmsg");if(!z||!m||LAB!==a)return;
+  z.innerHTML=`<button class="chip" onclick="axLabRecord()">🎤 ${tr("Réessayer")}</button>`;
+  if(a.url){const el=document.createElement("audio");el.controls=true;el.src=a.url;el.style.width="100%";el.onplay=()=>stopSp();z.append(el);m.textContent=tr("Réécoute ta voix, puis le modèle.")}
+  else m.textContent=tr("Aucun son enregistré.");
+}
+function axLabRate(v){if(LAB?.pending||LAB?.rec?.state==="recording")return;stopSp();ST.set("sobrate",String(v));axLabDraw()}
+function axLabVar(){if(LAB?.pending||LAB?.rec?.state==="recording")return;stopSp();ST.set("sobvar",axVaried()?"0":"1");axLabDraw()}
+function axLabListen(){if(!LAB)return;document.querySelector("#labrec audio")?.pause();aud("labmodel",[LAB.items[LAB.i][0]])}
+function axLabNext(){const a=LAB;if(!a)return;axLabStop();stopSp();LAB={l:a.l,items:a.items,i:(a.i+1)%a.items.length,url:"",stream:null,rec:null};axLabDraw()}
+async function axLabRecord(){
+  const a=LAB;if(!a||a.pending||a.rec?.state==="recording")return;
+  const m=document.getElementById("labmsg");if(!m)return;
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){m.textContent=tr("Enregistrement indisponible sur cet appareil.");return}
+  stopSp();a.pending=true;m.textContent=tr("Autorise le micro pour t’enregistrer.");
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(LAB!==a||document.hidden||!document.getElementById("labrec")){st.getTracks().forEach(t=>t.stop());a.pending=false;return}
+    a.stream=st;const r=a.rec=new MediaRecorder(st),parts=[];
+    r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    r.onerror=()=>{st.getTracks().forEach(t=>t.stop());if(LAB===a){m.textContent=tr("Enregistrement indisponible sur cet appareil.");axLabDraw()}};
+    r.onstop=()=>{clearTimeout(a.tm);st.getTracks().forEach(t=>t.stop());if(LAB!==a)return;
+      if(a.url)URL.revokeObjectURL(a.url);a.url=parts.length?URL.createObjectURL(new Blob(parts,{type:r.mimeType||parts[0]?.type})):null;
+      axLabShowRec(a);
+    };
+    r.start();a.pending=false;m.textContent=tr("Enregistrement en cours");
+    document.getElementById("labrec").innerHTML=`<button class="btn" onclick="axLabStop(false)">■ ${tr("Arrêter")}</button>`;
+    a.tm=setTimeout(()=>{if(LAB===a)axLabStop(false)},30000)
+  }catch(e){a.stream?.getTracks().forEach(t=>t.stop());a.pending=false;if(LAB===a)m.textContent=tr("Enregistrement indisponible sur cet appareil.")}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&LAB?.rec?.state==="recording")axLabStop(false);if(document.hidden)document.querySelector("#labrec audio")?.pause()});
+new MutationObserver(()=>{if(LAB&&!document.querySelector(".axlab"))axLabStop()}).observe(document.body,{childList:true,subtree:true});
+/* ===== Immersions à embranchements, hors ligne et indépendantes du relais IA =====
+   Deux scénarios, cinq langues. Chaque obstacle propose plusieurs solutions valables, pas un QCM à réponse unique.
+   Le texte libre est interprété uniquement comme intention : aucune note de grammaire ni preuve de transfert. */
+const BRANCH={
+ es:{resto:["Buenas tardes. ¿Qué desea tomar?","Quiero pollo, por favor.","Lo siento, no queda pollo. ¿Prefiere pescado o pasta?","El pescado, por favor.","La pasta, por favor.","No, gracias. ¿Me trae la cuenta?","Perfecto, le traigo el pescado.","Muy bien, le traigo la pasta.","De acuerdo. Que tenga buen día.","pescado|pez|merluza","pasta|espaguetis|macarrones","cuenta|nada|no gracias","pollo|ave"],viaje:["Buenos días. ¿Adónde quiere ir?","Quiero ir a Madrid.","El tren a Madrid se ha cancelado. ¿Prefiere viajar en autobús o esperar al siguiente tren?","Prefiero el autobús.","Espero al siguiente tren.","Quiero que me devuelvan el dinero.","Hay un autobús a las diez. Aquí tiene el billete.","El siguiente tren sale a las doce. Aquí tiene el billete.","De acuerdo, le devuelvo el dinero.","autobús|bus","tren|esperar|siguiente","dinero|devolución|reembolso","madrid"]},
+ va:{resto:["Bona vesprada. Què vol prendre?","Vull pollastre, per favor.","Ho sent, no queda pollastre. Preferix peix o pasta?","El peix, per favor.","La pasta, per favor.","No, gràcies. Em porta el compte?","Perfecte, li porte el peix.","Molt bé, li porte la pasta.","D'acord. Que tinga un bon dia.","peix|lluç","pasta|espaguetis|macarrons","compte|res|no gràcies","pollastre"],viaje:["Bon dia. On vol anar?","Vull anar a Madrid.","El tren a Madrid s'ha cancel·lat. Preferix viatjar en autobús o esperar el tren següent?","Preferisc l'autobús.","Espere el tren següent.","Vull que em tornen els diners.","Hi ha un autobús a les deu. Ací té el bitllet.","El tren següent ix a les dotze. Ací té el bitllet.","D'acord, li torne els diners.","autobús|bus","tren|esperar|següent|espere","diners|devolució|reembossament","madrid"]},
+ ca:{resto:["Bona tarda. Què vol prendre?","Vull pollastre, si us plau.","Ho sento, no queda pollastre. Prefereix peix o pasta?","El peix, si us plau.","La pasta, si us plau.","No, gràcies. Em porta el compte?","Perfecte, li porto el peix.","Molt bé, li porto la pasta.","D'acord. Que tingui un bon dia.","peix|lluç","pasta|espaguetis|macarrons","compte|res|no gràcies","pollastre"],viaje:["Bon dia. On vol anar?","Vull anar a Madrid.","El tren a Madrid s'ha cancel·lat. Prefereix viatjar amb autobús o esperar el tren següent?","Prefereixo l'autobús.","Esperaré el tren següent.","Vull que em tornin els diners.","Hi ha un autobús a les deu. Aquí té el bitllet.","El tren següent surt a les dotze. Aquí té el bitllet.","D'acord, li torno els diners.","autobús|bus","tren|esperar|següent|esperaré","diners|devolució|reemborsament","madrid"]},
+ gl:{resto:["Boa tarde. Que desexa tomar?","Quero polo, por favor.","Síntoo, non queda polo. Prefire peixe ou pasta?","O peixe, por favor.","A pasta, por favor.","Non, grazas. Tráeme a conta?","Perfecto, tráiolle o peixe.","Moi ben, tráiolle a pasta.","De acordo. Que teña bo día.","peixe|pescada","pasta|espaguetes|macarróns","conta|nada|non grazas","polo"],viaje:["Bos días. Onde quere ir?","Quero ir a Madrid.","O tren a Madrid cancelouse. Prefire viaxar en autobús ou esperar polo seguinte tren?","Prefiro o autobús.","Espero polo seguinte tren.","Quero que me devolvan os cartos.","Hai un autobús ás dez. Aquí ten o billete.","O seguinte tren sae ás doce. Aquí ten o billete.","De acordo, devólvolle os cartos.","autobús|bus","tren|esperar|seguinte|espero","cartos|diñeiro|devolución","madrid"]},
+ eu:{resto:["Arratsalde on. Zer hartu nahi duzu?","Oilaskoa nahi dut, mesedez.","Barkatu, ez dago oilaskorik. Arraina ala pasta nahi duzu?","Arraina, mesedez.","Pasta, mesedez.","Ez, eskerrik asko. Kontua, mesedez.","Oso ondo, arraina ekarriko dizut.","Oso ondo, pasta ekarriko dizut.","Ados. Egun ona izan.","arrain|arraina|arrainik","pasta|espagetiak","kontua|kontu|ez eskerrik asko","oilaskoa|oilasko"],viaje:["Egun on. Nora joan nahi duzu?","Madrilera joan nahi dut.","Madrilerako trena bertan behera geratu da. Autobusez joan nahi duzu ala hurrengo trenari itxaron?","Autobusez joan nahi dut.","Hurrengo trenari itxarongo diot.","Dirua itzultzea nahi dut.","Autobusa hamarretan dago. Hona hemen txartela.","Hurrengo trena hamabietan ateratzen da. Hona hemen txartela.","Ados, dirua itzuliko dizut.","autobus|autobusa|autobusez","tren|trena|trenari|itxaron|itxarongo","diru|dirua|itzultzea|itzuli","madril|madrilera"]}
+};
+function brIntent(v,patterns){
+  const t=" "+nzI(v).replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
+  const has=x=>t.includes(" "+nzI(x).trim()+" ");
+  // Negation, multiple or ambiguous intentions: request clarification, don't guess.
+  const neg=["no","non","ez","ne","not"].some(has);
+  const found=patterns.map((p,i)=>p.split("|").some(has)?i:-1).filter(i=>i>=0);
+  if(found.includes(2)&&found.length===1)return 2;
+  if(neg||found.length!==1)return -1;
+  return found[0];
+}
+function brStart(id){
+  const d=BRANCH[lg()]?.[id],sc=CVS.find(s=>s.id===id);if(!d||!sc)return;
+  stopSp();try{axUnlock()}catch(e){}
+  CV={s:sc,msgs:[{w:"npc",t:d[0]}],busy:0,n:0,auto:false,guided:false,goals:[],hints:[],branch:{d,at:0,help:false,tries:0},tq:0,rec:0};
+  SCR="home";cvDraw();
+}
+function brChoices(c){const b=c.branch,d=b.d;return b.at===0?[d[1]]:b.at===1?d.slice(3,6):[]}
+function brPanel(c){
+ const b=c.branch;
+ if(b.at===2)return `<div class="mb"><b>${tr("Situation terminée")}</b><p class="sub">${tr("Tu as choisi une solution. Cela ne constitue pas une note linguistique.")}</p><button class="btn" onclick="brStart('${c.s.id}')">${tr("Rejouer")}</button><button class="btn ghost" onclick="cvQuit()">${tr("Autres situations")}</button></div>`;
+ const goal=b.at===0?(c.s.id==="resto"?"Commande du poulet.":"Demande un billet pour Madrid."):"Trouve une solution à l’imprévu.";
+ return `<div class="mb"><p class="sub">${tr(goal)}</p>${b.at===1?`<p><b>${tr("Un imprévu !")}</b></p>`:""}${b.tries?`<p role="status" class="sub">${tr("Précise un seul choix pour continuer.")}</p>`:""}${b.help?brChoices(c).map((x,i)=>`<button class="chip" translate="no" onclick="brChoose(${i})">${esc(x)}</button>`).join(" "):`<button class="chip" onclick="CV.branch.help=true;cvDraw(1)">${tr("Des idées ?")}</button>`}</div>`;
+}
+function brChoose(i){const c=CV;if(!c?.branch)return;const t=brChoices(c)[i];if(t)brSend(t,i)}
+function brSend(v,chosen){
+ const c=CV,b=c?.branch;if(!b||b.at>=2)return;
+ const inEl=document.getElementById("cvin"),t=String(v??inEl?.value??"").trim();if(!t)return;
+ const d=b.d;stopSp();if(inEl)inEl.value="";
+ let k=Number.isInteger(chosen)?chosen:b.at===0?brIntent(t,[d[12]]):brIntent(t,d.slice(9,12));
+ c.msgs.push({w:"me",t});c.n++;b.help=false;
+ if(k<0){b.tries++;b.help=b.tries>=2;c.msgs.push({w:"npc",t:b.at===0?d[0]:d[2]})}
+ else{b.tries=0;if(b.at===0){b.at=1;c.msgs.push({w:"npc",t:d[2]})}else{b.at=2;c.fin=1;c.msgs.push({w:"npc",t:d[6+k]})}}
+ c.mood=k<0?"content":"bravo";cvDraw();
+ if(c.auto)cvPlay(c.msgs.length-1,1);
+}
+
 function cvCard(){
   const m=FX.A[S.mas||"gecko"].n,L=CVS.filter(x=>x.id!=="libre");
   const ex=[];
@@ -9737,7 +9874,7 @@ function cvCard(){
 function sceneGo(id){
   const gi=SC_MAP[id],cv=CVS.find(x=>x.id===id);if(!cv)return;
   const m=FX.A[S.mas||"gecko"].n;
-  $.innerHTML=head()+tabs("home")+notes()+`<div class="q"><h2>${cv.e} ${tr(cv.t)}</h2><p class="sub">${tr("Comment veux-tu t'entraîner ?")}</p><button class="opt" onclick="${gi===undefined?`cvStart('${id}',1)`:`scnStart(${gi})`}"><b>🎯 ${tr("Guidé")}</b><br><small>${tr("4 échanges · tu choisis la bonne réponse parmi 3 · facile, pour débuter")}</small></button><button class="opt" onclick="cvStart('${id}')"><b>💬 ${tr("Libre avec {0}",m)}</b><br><small>${tr("Tu écris ce que tu veux, {0} te répond et te corrige · plus difficile",m)}</small></button><button class="btn ghost" onclick="home()">${tr("Retour")}</button></div>`;
+  $.innerHTML=head()+tabs("home")+notes()+`<div class="q"><h2>${cv.e} ${tr(cv.t)}</h2><p class="sub">${tr("Comment veux-tu t'entraîner ?")}</p><button class="opt" onclick="${gi===undefined?`cvStart('${id}',1)`:`scnStart(${gi})`}"><b>🎯 ${tr("Guidé")}</b><br><small>${tr("4 échanges · tu choisis la bonne réponse parmi 3 · facile, pour débuter")}</small></button><button class="opt" onclick="cvStart('${id}')"><b>💬 ${tr("Libre avec {0}",m)}</b><br><small>${tr("Tu écris ce que tu veux, {0} te répond et te corrige · plus difficile",m)}</small></button>${lv()>=2&&BRANCH[lg()]?.[id]?`<button class="opt" onclick="brStart('${id}')"><b>${tr("Imprévus")}</b><br><small>${tr("Une situation interactive hors ligne : choisis ta solution et vois les conséquences.")}</small></button>`:""}<button class="btn ghost" onclick="home()">${tr("Retour")}</button></div>`;
 }
 function cvFree(){LK2=0;
   const m=FX.A[S.mas||"gecko"].n;
@@ -9850,7 +9987,7 @@ async function cvTurn(userText){
   if(c.auto)cvPlay(c.msgs.length-1,1)
 }
 function cvSend(txt,voice){
-  const c=CV;if(!c||c.busy)return;const i=document.getElementById("cvin");const v=(txt!=null?txt:(i?i.value:"")).trim();if(!v)return;
+  const c=CV;if(!c||c.busy)return;if(c.branch)return brSend(txt);const i=document.getElementById("cvin");const v=(txt!=null?txt:(i?i.value:"")).trim();if(!v)return;
   /* idée cliquée = hint ; message dicté au micro = production de l'apprenant (13/12) */
   stopSp();axUnlock();c.pend={hint:txt!=null&&!voice,voice:!!voice,pr:c.msgs.filter(x=>x.w==="npc").map(x=>x.t).concat(c.hints||[]).join(" ")};c.n++;c.hints=[];c.err="";
   /* le message part dans la conversation : le champ est vidé tout de suite (en cas d'échec, le message reste affiché et « Réessayer » le renvoie) */
@@ -9860,7 +9997,7 @@ function cvSend(txt,voice){
 async function cvPlay(i,auto){
   const c=CV;if(!c)return;const m=c.msgs[i];if(!m||!m.t)return;const lang=lg(),id="cv"+i;
   if(AU.id===id){stopSp();return}
-  if(tvSup(lang)){
+  if(!c.branch&&tvSup(lang)&&axRate()===1){
     stopSp();AU.id=id;const tok=AU.tok;auSync();let r=null;const first=!TV.w&&!TV.cache.size;if(first)tvNote(tr("Préparation de la voix (premier chargement ≈ 20 Mo, une seule fois)"),0,1);
     setTimeout(()=>{if(AU.tok===tok&&AU.id===id&&!AU.go){AU.ld=true;auSync()}},350);
     try{axUnlock();r=await tvGen(lang,m.t)}catch(e){r=null}
@@ -9878,7 +10015,7 @@ async function cvMic(){
   r.onend=()=>{clearTimeout(r.wd);micSess(0);c.rec=0;const i=document.getElementById("cvin");if(CV===c){cvDraw(1);if(fin.trim())cvSend(fin,1)}};
   r.onerror=e=>{micSess(0);const x=document.getElementById("cverr"),k=(e&&e.error)||"";if(x&&k&&k!=="no-speech"&&k!=="aborted")x.innerHTML=micErr(k,"")};
   if(IOSW){micSess(1);r.wd=setTimeout(()=>{try{r.stop()}catch(e){}},20000)}try{r.start();cvDraw(1)}catch(e){micSess(0);c.rec=0;const x=document.getElementById("cverr");if(x)x.innerHTML=micErr((e&&e.name)||"error","")}}
-function cvBub(){const c=CV;return c.msgs.map((x,i)=>x.w==="me"?`<div class="bub me">${esc(x.t)}</div>${x.fix?`<div class="cvfix">✏️ ${esc(x.fix)}</div>`:""}`:`<div class="brow"><span class="av">${mas(x.live&&!x.t?"content":(i===c.msgs.length-1&&i>0&&c.msgs[i-1].w==="me"&&!c.msgs[i-1].fix?"bravo":"content"),46)}</span><div class="bub npc cvn">${x.live&&!x.t?`<span class="smSpB" role="status" aria-label="${tr("Réponse en cours")}">${SPIN}</span>`:`${esc(x.t)}`}${x.t&&!x.live?`<div class="cvact"><button class="spk sm${AU.id==="cv"+i?" on":""}" data-a="cv${i}" onclick="cvPlay(${i})" aria-label="Écouter">🔊</button><button class="chip" onclick="cvTr(${i})">🌐 ${tr("Traduire")}</button></div>`:""}${x.show&&x.tr?`<div class="cvt">${esc(x.tr)}</div>`:""}</div></div>`).map((html,i)=>`<div class="cvmsg" data-msg="${i}">${html}</div>`).join("")}
+function cvBub(){const c=CV;return c.msgs.map((x,i)=>x.w==="me"?`<div class="bub me">${esc(x.t)}</div>${x.fix?`<div class="cvfix">✏️ ${esc(x.fix)}</div>`:""}`:`<div class="brow"><span class="av">${mas(x.live&&!x.t?"content":(i===c.msgs.length-1&&i>0&&c.msgs[i-1].w==="me"&&!c.msgs[i-1].fix?"bravo":"content"),46)}</span><div class="bub npc cvn">${x.live&&!x.t?`<span class="smSpB" role="status" aria-label="${tr("Réponse en cours")}">${SPIN}</span>`:`${esc(x.t)}`}${x.t&&!x.live?`<div class="cvact"><button class="spk sm${AU.id==="cv"+i?" on":""}" data-a="cv${i}" onclick="cvPlay(${i})" aria-label="Écouter">🔊</button>${x.tr?`<button class="chip" onclick="cvTr(${i})">🌐 ${tr("Traduire")}</button>`:""}</div>`:""}${x.show&&x.tr?`<div class="cvt">${esc(x.tr)}</div>`:""}</div></div>`).map((html,i)=>`<div class="cvmsg" data-msg="${i}">${html}</div>`).join("")}
 function cvDraw(keep){
   const c=CV;if(!c)return;const m=FX.A[S.mas||"gecko"].n;
   if(!document.getElementById("cvroot")){
@@ -9901,10 +10038,10 @@ function cvDraw(keep){
     while(ch.children.length>msgs.length)ch.lastElementChild.remove();
     ch.dataset.v=h;ch.scrollTop=near?ch.scrollHeight:sy
   }
-  const hints=c.guided?(c.fin?`<div class="q end" style="margin-top:12px"><p><b>${tr("Bien joué : tu as tenu toute la conversation !")}</b></p><button class="btn" onclick="cvEnd()">${tr("Terminer")}</button></div>`:(c.hints||[]).map(h=>`<button class="opt" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("")+(c.busy||!(c.hints||[]).length?"":`<p class="skl">${tr("Choisis ta réponse ({0}/4)",c.n+1)}</p>`)):(c.hints||[]).map(h=>`<button class="chip" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("");
+  const hints=c.branch?brPanel(c):c.guided?(c.fin?`<div class="q end" style="margin-top:12px"><p><b>${tr("Bien joué : tu as tenu toute la conversation !")}</b></p><button class="btn" onclick="cvEnd()">${tr("Terminer")}</button></div>`:(c.hints||[]).map(h=>`<button class="opt" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("")+(c.busy||!(c.hints||[]).length?"":`<p class="skl">${tr("Choisis ta réponse ({0}/4)",c.n+1)}</p>`)):(c.hints||[]).map(h=>`<button class="chip" onclick="cvSend(${escH(JSON.stringify(h))})">${esc(h)}</button>`).join("");
   {const el=st("cvhints",hints);if(el){el.innerHTML=hints;if(hints&&!matchMedia("(prefers-reduced-motion:reduce)").matches)el.animate?.([{opacity:.6},{opacity:1}],{duration:180})}}
   {const go=g("cvgo"),gh=(c.goals||[]).length?cvGoalsHtml(c):"";if(go&&go.dataset.v!==gh){go.dataset.v=gh;go.innerHTML=gh}}
-  const rw=document.querySelector(".cvrow");if(rw)rw.style.display=c.guided?"none":"";
+  const rw=document.querySelector(".cvrow");if(rw)rw.style.display=c.guided||c.branch?.at===2?"none":"";
   const em=c.err==="nosample"?tr("La conversation avec l'IA n'est pas disponible dans cette version de l'appli."):/not_granted|permission/i.test(c.err||"")?tr("L'accès à Claude n'a pas été accordé : autorise-le quand l'appli le demande, puis réessaie."):c.err==="rate_limited"?tr("Trop de demandes en peu de temps : attends quelques secondes, puis réessaie."):tr("Oups, pas de réponse.")+(c.err&&c.err!=="err"?" ("+tr("code : {0}",String(c.err).slice(0,40))+")":"");
   const errorHtml=c.err?`<div class="fb ko">${em}${c.err==="nosample"?"":` <button class="chip" onclick="cvTurn('')">${tr("Réessayer")}</button>`}</div>`:"";
   {const el=st("cverr",errorHtml);if(el)el.innerHTML=errorHtml}
@@ -10362,7 +10499,7 @@ function p2Seen(ks){const st=p2St(),t=dayN(),sd={};for(const k in (st.sd||{}))if
 function p2Use(keys,o){const t=dayN(),sr=S.sr||{},out={cr:[],tq:[],T:[]},FM=p2Fld(lg()),SD=p2St().sd||{};
   for(const k of keys){const e=sr[k];if(!e||e.p===undefined||e.g)continue;if(!p2Free(k,o))continue;
     /* consolidation : réemploi spontané d'une notion échue = révision faite (ni boîte, ni palier, ni facilité changés) */
-    if((e.p||0)>=2&&e.d<=t&&e.s!=null&&e.s<t){const dif=mkDif(k);e.d=t+Math.max(1,Math.round(SRI[Math.max(1,e.b||0)]*(e.m||1)*MKDF[dif]));e.u=t;out.cr.push(k)}
+    if((e.p||0)>=2&&e.d<=t&&e.s!=null&&e.s<t){const dif=mkDif(k);e.d=t+mkInterval(e,dif);e.u=t;out.cr.push(k)}
     /* transfert : utilisation acquise, rien pratiqué aujourd'hui sur cette notion, formules de politesse exclues */
     const f=FM.get(k);if(!(e.p>=CUTCFG.tP)||e.s==null||e.s>=t||SD[k]===t||(f&&f.size===1&&f.has("polite")))continue;
     if((e.tc||[]).includes(o.ctx))continue;const q=(e.tq||[]).filter(x=>x&&x.c!==o.ctx);

@@ -120,9 +120,9 @@ with sync_playwright() as p:
     ck("consolidation rétablie : test de nouveau proposé",g['retour'] is True,g)
     # ---- E. évaluation finale : 70 % dans la logique de validation ; test de placement inchangé (60 %)
     e=pg.evaluate("""()=>{const o={};
-      const mk=(from,cap,p)=>{S.lang='es';S.lvl=from;S.rat={};S.lvSnz=0;build();PLC=null;R={mode:'test'};T={l:from,list:[],i:0,p,m:10,skip:0,skipAll:0,res:{},pass:0,k:{},from,cap};tstage();return S.lvl};
+      const proof=()=>({ce:{n:3,c:2},co:{n:3,c:2},ee:{n:2,c:2}});const mk=(from,cap,p)=>{S.lang='es';S.lvl=from;S.rat={};S.lvSnz=0;build();PLC=null;R={mode:'test'};T={l:from,list:[],i:0,p,m:10,skip:0,skipAll:0,res:{},pass:0,k:proof(),from,cap};tstage();return S.lvl};
       o.cap80=mk(1,1,8);o.cap70=mk(2,1,7);o.cap69=mk(2,1,6.9);o.cap65=mk(1,1,6.5);
-      S.lang='es';S.lvl=1;build();R={mode:'test'};T={l:1,list:[],i:0,p:6.5,m:10,skip:0,skipAll:0,res:{},pass:0,k:{},from:0,cap:0};
+      S.lang='es';S.lvl=1;build();R={mode:'test'};T={l:1,list:[],i:0,p:6.5,m:10,skip:0,skipAll:0,res:{},pass:0,k:proof(),from:0,cap:0};
       const sv=window.ptList;window.ptList=()=>[];tstage();window.ptList=sv;o.place65=T.pass;
       // arrêt anticipé : 7/10 au bout de 6 questions ne suffit pas à conclure en dessous du seuil de 70 %
       S.lvl=1;R={mode:'test'};T={l:1,list:Array(10).fill({wt:1}),i:6,p:4,m:6,skip:0,skipAll:0,res:{},pass:0,k:{},from:1,cap:1};let st=0;const sv2=window.tstage;window.tstage=()=>{st=1};try{tnext()}catch(x){}window.tstage=sv2;o.early=st;

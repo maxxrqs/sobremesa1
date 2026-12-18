@@ -281,6 +281,8 @@ with sync_playwright() as p:
     # ---------- Immersions animées (situations et discussion, IA simulée)
     from immersions_anim import run_immersions
     run_immersions(b, BASE, ck)
+    from pedagogie_avancee import run_avancee
+    run_avancee(b, BASE, ck)
     # ---------- 7. PWA : manifeste, service worker, rechargement hors ligne
     # Hors ligne = serveur dédié arrêté (comme un site injoignable) : l'émulation réseau de Playwright (set_offline) n'est pas fiable
     # avec un service worker sous WebKit (« internal error » au rechargement), ce qui n'en dit rien sur l'appli.
