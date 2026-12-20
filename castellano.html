@@ -11002,8 +11002,8 @@ function poseAnc(k,s){
   if(k==='lora'&&['bravo','rire','triste','dodo','portrait'].includes(s))return {top:[100,42],eyes:[[78,89],[122,89]],sl:47,sr:153,sy:98,neck:144,nx:100,er:12,mouth:[100,119]};
   return ANC[k];
 }
-const ACB=new Set(["chef","paja","corona","barret","txap","chistera","estrella","laurel","cinta","aureola","auric"]);
-const ACO={gecko:{chef:[0,0],paja:[0,-2],corona:[0,-2],barret:[0,-8],txap:[0,-6],chistera:[0,-6],estrella:[0,-4],aureola:[0,-12],laurel:[0,-4],cinta:[0,-8],lazo:[-22,-6],flor:[-28,-6]},toro:{laurel:[0,-14],cinta:[0,-6]},lora:{laurel:[0,-12],cinta:[0,-4],auric:[-2,0]}};
+const ACB=new Set(["chef","paja","corona","barret","txap","chistera","estrella","laurel","cinta","aureola","auric","lazo","flor"]);
+const ACO={gecko:{chef:[0,0],paja:[0,-2],corona:[0,-2],barret:[0,-8],txap:[0,-6],chistera:[0,-6],estrella:[0,-4],aureola:[0,-12],laurel:[0,-4],cinta:[0,-8],lazo:[-30,-22],flor:[-36,-18]},toro:{laurel:[0,-14],cinta:[0,-6]},lora:{laurel:[0,-12],cinta:[0,-4],auric:[-2,0]}};
 function accSvg(k,id,s="content"){const r=accSvg0(k,id,s),o=(ACO[k]||{})[id];return o&&r?`<g transform="translate(${o[0]} ${o[1]})">${r}</g>`:r}
 function accSvg0(k,id,s){
   const a=poseAnc(k,s);if(!a||!id)return "";const [tx,ty]=a.top;
@@ -11252,7 +11252,7 @@ function play(k,st){
   /* la vibration est donnée par fxOk (une seule, pas deux qui s'annulent) */
 }
 
-return{svg,play,confetti,A:ANIM,ANC,rParts,RPAL,accSvg};
+return{svg,play,confetti,A:ANIM,ANC,rParts,RPAL,accSvg,ACB};
 })();
 const mas=(st,px,k,ax)=>`<span class="mas" data-st="${st||"content"}"${k?"":" data-d=\"1\""}${ax===undefined?"":` data-ax="${ax}"`} style="width:${px||64}px" aria-hidden="true">${FX.svg(k||(S.mas||"gecko"),st||"content",ax)}</span>`;
 /* lot 7 (05/12) : formules variées, jamais deux fois la même de suite pour un même cas */
@@ -14070,8 +14070,12 @@ function buddy(k,x,y,sz,pose='vivo',jump=0,angle=0,wave=0,squeeze=0,look=0,seed=
  ctx.restore()
  }ctx.restore()
  }}
+ /* accessoires : derrière la tête de Geco pour les chapeaux (sinon ils masquent ses yeux), et ils suivent les mouvements de la tête */
+ const acc=k===hero()&&profile().acc,back=acc&&k==='gecko'&&FX.ACB.has(acc),neck=['corbata','medalla','pajarita','bufanda','concha'].includes(acc);
+ const wear=()=>{ctx.save();if(!neck){if(k==='gecko'){rot(100,120,.035*sin(tick*2.75)+look*.045);ctx.translate(look*2,breath*57)}else rot(100,129,.025*sin(tick*3.1)+look*.03)}dress(k,pose);ctx.restore()};
+ if(back)wear();
  let cut=arr.findIndex(u=>u.type==='split');if(cut<0)render(arr);else{render(arr.slice(0,cut));render(arr.slice(cut+1))}
- if(k===hero()&&profile().acc) dress(k,pose);
+ if(acc&&!back)wear();
  },scale*(1+bob))
 }
 function leaf(x,y,s=1,angle=0,c='#369B6C'){group(x,y,s,angle,()=>{path('M0 0 Q-2 -20 27 -18 Q25 2 0 0Z',c,ink,1.75);path('M0 0 L15 -11',null,ink,1.4)})}
